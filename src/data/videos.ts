@@ -11,6 +11,20 @@ export interface Video {
   minutes: number;
 }
 
+// Video protagonista de la portada. Se carga solo cuando alguien pulsa play:
+// así la web sigue sin JavaScript de terceros hasta ese momento.
+export interface FeaturedVideo {
+  youtubeId: string;
+  title: string;
+  note: string; // una línea que dice de qué va, sin promesas
+}
+
+export const featuredVideo: FeaturedVideo = {
+  youtubeId: '3JMs-EYPVlE',
+  title: 'Marketing sin recetas mágicas: mi cuaderno de trabajo',
+  note: 'Cómo trabajo con campañas, datos y automatización, con los problemas incluidos.',
+};
+
 export const videos: Video[] = [
   // {
   //   title: 'Cómo automaticé mis reportes de Meta y Google Ads con IA',

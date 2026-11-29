@@ -17,11 +17,12 @@ function walkHtml(dir) {
 
 const htmlFiles = walkHtml(distDir);
 
-test('genera las 8 páginas esperadas y el sitemap', () => {
+test('genera las 9 páginas esperadas y el sitemap', () => {
   const expected = [
     'index.html',
     '404.html',
     path.join('bio', 'index.html'),
+    path.join('sobre-mi', 'index.html'),
     path.join('mentorias', 'index.html'),
     path.join('recursos', 'index.html'),
     path.join('recursos', 'antes-de-lanzar', 'index.html'),
@@ -60,7 +61,7 @@ test('todos los bloques JSON-LD son JSON válido', () => {
       }
     }
   }
-  assert.ok(count >= 8, `Se esperaban al menos 8 bloques JSON-LD y hubo ${count}`);
+  assert.ok(count >= 9, `Se esperaban al menos 9 bloques JSON-LD y hubo ${count}`);
 });
 
 test('todos los enlaces internos resuelven a una página o archivo en dist/', () => {
@@ -127,6 +128,57 @@ test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las
 test('la portada enlaza al canal de YouTube', () => {
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   assert.match(html, /https:\/\/www\.youtube\.com\/@esedgarnavarro/);
+});
+
+// Portada en 5 bloques (nov. 2026): el video protagonista abre la página y las secciones
+// quedan en este orden. Se mira dentro de <main> porque el menú repite /recursos/ y /mentorias/.
+test('la portada arranca con el video protagonista y respeta el orden de secciones', () => {
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+
+  assert.ok(html.includes('3JMs-EYPVlE'), 'La portada no muestra el video protagonista 3JMs-EYPVlE');
+  assert.ok(
+    html.includes('Marketing sin recetas mágicas: mi cuaderno de trabajo'),
+    'La portada no muestra el título del video protagonista',
+  );
+
+  const mainStart = html.indexOf('<main');
+  assert.ok(mainStart > -1, 'La portada no tiene <main>');
+  const main = html.slice(mainStart, html.indexOf('</main>', mainStart));
+
+  const order = [
+    ['el video protagonista', main.indexOf('3JMs-EYPVlE')],
+    ['la sección del blog (Substack)', main.indexOf('id="blog"')],
+    ['la sección de recursos', main.indexOf('id="recursos"')],
+    ['la sección de mentorías', main.indexOf('id="mentorias"')],
+    ['la newsletter', main.indexOf('id="newsletter"')],
+  ];
+
+  for (const [name, at] of order) {
+    assert.ok(at > -1, `Falta ${name} en la portada`);
+  }
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i - 1][1] < order[i][1], `${order[i][0]} debe ir después de ${order[i - 1][0]}`);
+  }
+});
+
+// El rediseño quitó estas dos secciones de la portada, pero los componentes siguen en el repo.
+test('la portada ya no tiene las secciones antiguas de temas ni la tarjeta de ejemplo', () => {
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  assert.ok(!html.includes('id="aprende"'), 'La portada todavía tiene la sección "aprende"');
+  assert.ok(!html.includes('id="demo"'), 'La portada todavía tiene la tarjeta de ejemplo ("demo")');
+});
+
+test('la página /sobre-mi/ tiene un solo h1 con "Sobre mí", el recorrido y las marcas', () => {
+  const aboutPath = path.join(distDir, 'sobre-mi', 'index.html');
+  assert.ok(fs.existsSync(aboutPath), 'Falta sobre-mi/index.html en dist/');
+  const html = fs.readFileSync(aboutPath, 'utf8');
+
+  const headings = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+  assert.equal(headings.length, 1, `Debe haber un solo <h1> en /sobre-mi/ y hubo ${headings.length}`);
+  assert.match(headings[0], /Sobre mí/);
+
+  assert.ok(html.includes('Conversion Moe'), 'Falta el recorrido (Conversion Moe) en /sobre-mi/');
+  assert.ok(html.includes('/logos/4geeks.webp'), 'Faltan las marcas en /sobre-mi/');
 });
 
 // Regresión de los dos fallos que aparecieron en producción (nov. 2026):

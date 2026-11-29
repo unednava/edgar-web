@@ -1,11 +1,25 @@
 ---
 import { about, brands, journey } from '../data/site';
+
+// `asPage`: cuando el bloque va solo en su página (/sobre-mi/), el título es el <h1>
+// de la página. En la portada sigue siendo un <h2>.
+interface Props {
+  asPage?: boolean;
+}
+
+const { asPage = false } = Astro.props;
 ---
 
-<section id="sobre-mi" class="wrap section about">
+<section id="sobre-mi" class:list={['wrap', 'section', 'about', { 'as-page': asPage }]}>
   <div class="top">
     <div class="text">
-      <h2 class="section-title">Sobre mí</h2>
+      {
+        asPage ? (
+          <h1 class="section-title page-title">Sobre mí</h1>
+        ) : (
+          <h2 class="section-title">Sobre mí</h2>
+        )
+      }
       <p class="lead">{about.lead}</p>
       {about.text.map((t) => <p>{t}</p>)}
     </div>
@@ -65,6 +79,14 @@ import { about, brands, journey } from '../data/site';
     gap: 64px;
     /* Va justo después del inicio, que ya deja aire debajo */
     padding-top: clamp(16px, 3vw, 32px);
+  }
+  /* En su propia página no hay nada encima: necesita aire bajo el encabezado */
+  .about.as-page {
+    padding-top: clamp(40px, 6vw, 72px);
+  }
+  .page-title {
+    font-size: clamp(2.125rem, 5vw, 3rem);
+    letter-spacing: -0.03em;
   }
   .top {
     display: grid;

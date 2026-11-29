@@ -78,16 +78,18 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
   En oscuro, los recortes llevan un contorno claro sutil (`--paper-shadow`) para no perderse.
 - **Colores: amarillo y negro del collage** (el verde anterior se retiró en nov. 2026). Botones y
   enlaces en negro `#141414` (en oscuro, botones amarillos con texto negro); amarillo `#fcd812`
-  (`--hl`) para tiras y relleno de la gráfica; rojo de los rayos `#9c301e`
-  (`--warn`) solo para "algo deja de funcionar" en la animación del inicio.
+  (`--hl`) para tiras y el botón de play; el rojo `--warn` (`#9c301e`) ya no se usa porque era
+  de los rayos de la gráfica de ejemplo.
   **Paleta vino / verde oliva / rosa: probada en la vista previa y descartada** (nov. 2026).
   Edgar prefiere el amarillo y negro; no volver a proponerla.
 - Tipografía única: **Plus Jakarta Sans** alojada en la propia web (paquete `@fontsource-variable/plus-jakarta-sans`, solo subconjuntos latino y latino extendido; sin Google Fonts), 18 px de base; títulos con tracking negativo.
-- Elemento distintivo: la tarjeta animada del inicio, "Así cuida la IA una campaña". Una gráfica
-  de clientes por semana (SVG propio, sin librerías) se dibuja sola: baja (1), la IA pausa lo que
-  falla (2) y se recupera (3); cada paso de la lista se ilumina a su tiempo y hay botón para repetir.
-  **Sin dinero, precios ni signos de moneda**: Edgar no quiere que parezca que cobra algo.
-- Movimiento sutil: aparición de esos pasos y botones que reaccionan al pulsar.
+- Elemento distintivo: **desde nov. 2026 es el reproductor del video protagonista** en la portada
+  (miniatura e imagen de marca, sin cargar nada de YouTube hasta el clic). Antes era la tarjeta
+  animada "Así cuida la IA una campaña": una gráfica de clientes por semana (SVG propio,
+  sin librerías) que se dibujaba sola con tres pasos y botón para repetir. Ya no se muestra en la
+  web; el componente y sus textos (`heroExample` en `site.ts`) siguen en el repo por si Edgar quiere
+  recuperarla. Aquella tarjeta **no llevaba dinero, precios ni signos de moneda**.
+- Movimiento sutil: botones y tarjetas que reaccionan al pulsar; el video solo se carga al hacer clic.
   Con `prefers-reduced-motion` todo aparece sin animación.
 - Barra superior translúcida (desenfoque), sólida con `prefers-reduced-transparency`.
 - **Menú en móvil** (≤ 760 px): botón ☰ que despliega los enlaces bajo la barra (se cierra con
@@ -119,10 +121,19 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
   logo en blanco, por eso va sobre su rojo de marca (`#c81414`). **Cruz Roja no aparece**: su emblema
   está protegido (Convenios de Ginebra) y requiere autorización expresa.
 - Todos los contrastes de texto ≥ 4.5:1 en ambos modos (valores en `global.css`).
-- Orden: inicio (saludo "Hola, soy Edgar Navarro" + titular + animación), Sobre mí (texto, lema,
-  recorrido y logos), De qué hablo, Los primeros videos (+ lo que traerá cada video),
-  Recursos (solo si hay productos), Mentorías (adelanto), Blog (si hay artículos), Newsletter.
-  Páginas aparte: `/recursos` (tienda), `/mentorias/` y `/bio/` (enlaces para redes).
+- Orden de la portada (nov. 2026, rediseño aprobado por Edgar; **5 bloques**):
+  1. **Presentación + video protagonista + marcas**: saludo, titular y presentación a la izquierda y,
+     a la derecha, el reproductor ligero del video (`3JMs-EYPVlE`, `featuredVideo` en
+     `src/data/videos.ts`) con la miniatura real; el `<iframe>` de `youtube-nocookie` solo se carga
+     al pulsar play. Al pie, la tira compacta con las 6 marcas.
+  2. **Blog**: lo último de Substack (solo si hay artículos).
+  3. **Recursos**: adelanto de la tienda (solo si hay productos).
+  4. **Mentorías**: adelanto de las tres mentorías.
+  5. **Newsletter**: invitación a suscribirse.
+  La gráfica animada de ejemplo, "De qué hablo" y "Los primeros videos" salieron de la portada
+  (sus componentes `Hero` antiguo, `Topics.astro` y `Videos.astro` siguen en el repo, sin usar).
+  Páginas aparte: `/sobre-mi/` (el "Sobre mí" completo), `/recursos` (tienda), `/mentorias/` y
+  `/bio/` (enlaces para redes).
 - Voz y estructura inspiradas en cómo comunica Vilma Núñez (adaptadas, no copiadas): saludo personal
   al inicio, tuteo cercano, lema propio visible ("Lo que funciona, lo que no y cuánto cuesta"),
   cada tema con su "qué" y su "cómo", recorrido real en pasos y newsletter como invitación ("¿Te sumas?").
@@ -145,7 +156,9 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 | Todos los textos, marcas y redes                 | `src/data/site.ts`              |
 | Dirección de Substack (blog y newsletter)        | `src/data/site.ts` → `site.substack` |
 | Videos (añadir al principio de la lista)         | `src/data/videos.ts`            |
+| Video protagonista de la portada                 | `src/data/videos.ts` → `featuredVideo` (id de YouTube, título y nota) |
 | Próximos videos (si `videos` está vacío)         | `src/data/videos.ts` → `upcoming` |
+| Página completa "Sobre mí" (`/sobre-mi/`)         | `src/pages/sobre-mi.astro` (textos en `site.ts` → `about`, `journey`, `brands`) |
 | Página de enlaces para redes (`/bio/`)    | `src/data/bio.ts` (enlaces, redes, textos y logo de la llama) |
 | Colores, tipografía, estilos base                | `src/styles/global.css`         |
 | Orden de las secciones                           | `src/pages/index.astro`         |
@@ -171,8 +184,9 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 | Caché y cabeceras de seguridad                   | `public/_headers`               |
 
 Componentes en `src/components/`: Header, Hero, About, Topics, Videos, ShopTeaser, ProductCard,
-Newsletter, Footer, Icon, BuyBox, Blog, MentoringTeaser. Páginas: `index`, `bio`, `recursos/index`,
-`recursos/[id]` (una por producto), `mentorias`, `404`.
+Newsletter, Footer, Icon, BuyBox, Blog, MentoringTeaser. Páginas: `index`, `sobre-mi`, `bio`,
+`recursos/index`, `recursos/[id]` (una por producto), `mentorias`, `404`. `Topics.astro` y
+`Videos.astro` siguen en el repo aunque la portada ya no los usa.
 
 ## Comandos
 
@@ -187,10 +201,11 @@ npm run preview   # sirve dist/ en local
 `npm run build` tiene que terminar con 0 errores, 0 warnings y 0 hints antes de hacer push.
 
 `npm test` usa el corredor de pruebas que ya trae Node 24 (`node --test`), sin paquetes añadidos.
-`tests/site.test.mjs` revisa sobre `dist/` las 8 páginas y el sitemap, que las imágenes referidas
+`tests/site.test.mjs` revisa sobre `dist/` las 9 páginas y el sitemap, que las imágenes referidas
 estén, el JSON-LD válido, los enlaces internos, el Gumroad Overlay, el calendario incrustado de
-mentorías y los enlaces de `/bio/`. Conviene correrlo después de `npm run build` (necesita `dist/`
-generado).
+mentorías, los enlaces de `/bio/` y el orden de los bloques de la portada (video protagonista →
+blog → recursos → mentorías → newsletter). Conviene correrlo después de `npm run build` (necesita
+`dist/` generado).
 
 ## Página de enlaces para redes (`/bio/`, activa desde nov. 2026)
 

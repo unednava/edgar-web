@@ -15,11 +15,7 @@ import Icon from './Icon.astro';
       <span class="brand-name">{site.name}</span>
     </a>
     <div class="links" id="site-menu">
-      <a href="/#sobre-mi">Sobre mí</a>
-      <a href="/#aprende">De qué hablo</a>
-      <a href="/#videos">Videos</a>
-      {hasMentoring && <a href="/mentorias/">Mentorías</a>}
-      {hasShop && <a href="/recursos/">Recursos</a>}
+      <a href="/sobre-mi/">Sobre mí</a>
       {
         substack && latestPosts.length > 0 && (
           <a href={substack.home} target="_blank" rel="noopener">
@@ -27,6 +23,8 @@ import Icon from './Icon.astro';
           </a>
         )
       }
+      {hasShop && <a href="/recursos/">Recursos</a>}
+      {hasMentoring && <a href="/mentorias/">Mentorías</a>}
       <a
         href={cta.href}
         class="menu-cta btn btn-primary"
