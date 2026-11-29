@@ -122,7 +122,7 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 - Orden: inicio (saludo "Hola, soy Edgar Navarro" + titular + animación), Sobre mí (texto, lema,
   recorrido y logos), De qué hablo, Los primeros videos (+ lo que traerá cada video),
   Recursos (solo si hay productos), Mentorías (adelanto), Blog (si hay artículos), Newsletter.
-  Páginas aparte: `/recursos` (tienda) y `/mentorias/`.
+  Páginas aparte: `/recursos` (tienda), `/mentorias/` y `/bio/` (enlaces para redes).
 - Voz y estructura inspiradas en cómo comunica Vilma Núñez (adaptadas, no copiadas): saludo personal
   al inicio, tuteo cercano, lema propio visible ("Lo que funciona, lo que no y cuánto cuesta"),
   cada tema con su "qué" y su "cómo", recorrido real en pasos y newsletter como invitación ("¿Te sumas?").
@@ -146,6 +146,7 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 | Dirección de Substack (blog y newsletter)        | `src/data/site.ts` → `site.substack` |
 | Videos (añadir al principio de la lista)         | `src/data/videos.ts`            |
 | Próximos videos (si `videos` está vacío)         | `src/data/videos.ts` → `upcoming` |
+| Página de enlaces para redes (`/bio/`)    | `src/data/bio.ts` (enlaces, redes, textos y logo de la llama) |
 | Colores, tipografía, estilos base                | `src/styles/global.css`         |
 | Orden de las secciones                           | `src/pages/index.astro`         |
 | Textos de la animación del inicio                | `src/data/site.ts` → `heroExample` (la gráfica y sus tiempos en `Hero.astro`) |
@@ -170,7 +171,7 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 | Caché y cabeceras de seguridad                   | `public/_headers`               |
 
 Componentes en `src/components/`: Header, Hero, About, Topics, Videos, ShopTeaser, ProductCard,
-Newsletter, Footer, Icon, BuyBox, Blog, MentoringTeaser. Páginas: `index`, `recursos/index`,
+Newsletter, Footer, Icon, BuyBox, Blog, MentoringTeaser. Páginas: `index`, `bio`, `recursos/index`,
 `recursos/[id]` (una por producto), `mentorias`, `404`.
 
 ## Comandos
@@ -186,9 +187,32 @@ npm run preview   # sirve dist/ en local
 `npm run build` tiene que terminar con 0 errores, 0 warnings y 0 hints antes de hacer push.
 
 `npm test` usa el corredor de pruebas que ya trae Node 24 (`node --test`), sin paquetes añadidos.
-`tests/site.test.mjs` revisa sobre `dist/` las 7 páginas y el sitemap, que las imágenes referidas
-existan, el JSON-LD válido, los enlaces internos, el Gumroad Overlay y el calendario incrustado de
-mentorías. Conviene correrlo después de `npm run build` (necesita `dist/` generado).
+`tests/site.test.mjs` revisa sobre `dist/` las 8 páginas y el sitemap, que las imágenes referidas
+estén, el JSON-LD válido, los enlaces internos, el Gumroad Overlay, el calendario incrustado de
+mentorías y los enlaces de `/bio/`. Conviene correrlo después de `npm run build` (necesita `dist/`
+generado).
+
+## Página de enlaces para redes (`/bio/`, activa desde nov. 2026)
+
+Es la página tipo Linktree que Edgar pone en la biografía de sus redes sociales: una sola columna,
+**sin menú ni pie largo** (solo un botón de sol/luna, la llama de `public/brand/llama.webp`, el
+nombre, los enlaces y, al final, las redes activas y el lema). Entra en el sitemap y las pruebas la
+revisan como una página más.
+
+El orden y los textos se editan en **`src/data/bio.ts`** (`bioLinks`):
+
+1. Mi web (`/`, es el botón destacado)
+2. Substack
+3. Antes de lanzar (Gratis)
+4. Recursos
+5. Mentorías 1 a 1
+6. WhatsApp (con el mensaje ya escrito, tomado de `shop.whatsapp`)
+
+Después van las redes (`bioSocial`): **YouTube ya está activo
+(`https://www.youtube.com/@esedgarnavarro`)**, además de LinkedIn, Instagram y TikTok. Un enlace con
+`href` vacío no aparece, así que basta con rellenarlo en `src/data/site.ts` (`site.social.*`) para
+que salga. La página es `src/pages/bio.astro`; el diseño sigue `global.css` (destacado negro con
+texto blanco en claro y amarillo con negro en oscuro, foco visible y `prefers-reduced-motion`).
 
 ## Cómo se publica
 

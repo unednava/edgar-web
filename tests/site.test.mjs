@@ -17,10 +17,11 @@ function walkHtml(dir) {
 
 const htmlFiles = walkHtml(distDir);
 
-test('genera las 7 páginas esperadas y el sitemap', () => {
+test('genera las 8 páginas esperadas y el sitemap', () => {
   const expected = [
     'index.html',
     '404.html',
+    path.join('bio', 'index.html'),
     path.join('mentorias', 'index.html'),
     path.join('recursos', 'index.html'),
     path.join('recursos', 'antes-de-lanzar', 'index.html'),
@@ -59,7 +60,7 @@ test('todos los bloques JSON-LD son JSON válido', () => {
       }
     }
   }
-  assert.ok(count >= 7, `Se esperaban al menos 7 bloques JSON-LD y hubo ${count}`);
+  assert.ok(count >= 8, `Se esperaban al menos 8 bloques JSON-LD y hubo ${count}`);
 });
 
 test('todos los enlaces internos resuelven a una página o archivo en dist/', () => {
@@ -89,6 +90,43 @@ test('recursos cargan Gumroad Overlay y mentorías incrustan el calendario', () 
   const mentHtml = fs.readFileSync(path.join(distDir, 'mentorias', 'index.html'), 'utf8');
   assert.match(mentHtml, /calendar\.google\.com\/calendar\/appointments\/schedules\/.*\?gv=true/);
   assert.match(mentHtml, /wa\.me\/584140277848/);
+});
+
+// Página de enlaces para redes (/bio/): la abre quien llega desde Instagram, TikTok
+// o LinkedIn, así que el orden de los enlaces y el logo son parte del diseño.
+test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las 4 redes', () => {
+  const bioPath = path.join(distDir, 'bio', 'index.html');
+  assert.ok(fs.existsSync(bioPath), 'Falta bio/index.html en dist/');
+  const html = fs.readFileSync(bioPath, 'utf8');
+
+  assert.match(html, /src="\/brand\/llama\.webp"/, 'La página /bio/ no muestra el logo de la llama');
+
+  // Orden pedido: primero la web (destacada) y después Substack. Se mira solo la lista
+  // de enlaces: en la cabecera hay otros datos (JSON-LD) que también nombran Substack.
+  const listStart = html.indexOf('class="bio-links"');
+  assert.ok(listStart > -1, 'La página /bio/ no tiene la lista de enlaces');
+  const links = html.slice(listStart, html.indexOf('</ul>', listStart));
+  const webAt = links.indexOf('href="/"');
+  const substackAt = links.indexOf('edgarnavarro.substack.com');
+  assert.ok(webAt > -1, 'La página /bio/ no enlaza a la web ("/")');
+  assert.ok(substackAt > -1, 'La página /bio/ no enlaza a Substack');
+  assert.ok(webAt < substackAt, 'En /bio/ la web debe ir antes que Substack');
+
+  assert.match(html, /wa\.me\/584140277848/, 'La página /bio/ no tiene el enlace de WhatsApp');
+
+  for (const social of [
+    'https://www.youtube.com/@esedgarnavarro',
+    'https://www.linkedin.com/in/edgnavarros',
+    'https://www.instagram.com/esedgarnavarro/',
+    'https://www.tiktok.com/@esedgarnavarro',
+  ]) {
+    assert.ok(html.includes(social), `Falta la red ${social} en /bio/`);
+  }
+});
+
+test('la portada enlaza al canal de YouTube', () => {
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  assert.match(html, /https:\/\/www\.youtube\.com\/@esedgarnavarro/);
 });
 
 // Regresión de los dos fallos que aparecieron en producción (nov. 2026):

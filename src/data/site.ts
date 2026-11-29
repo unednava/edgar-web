@@ -42,7 +42,7 @@ export const site = {
 
   social: {
     // Deja vacío lo que aún no exista: el enlace se oculta solo.
-    youtube: '',
+    youtube: 'https://www.youtube.com/@esedgarnavarro',
     linkedin: 'https://www.linkedin.com/in/edgnavarros',
     instagram: 'https://www.instagram.com/esedgarnavarro/',
     tiktok: 'https://www.tiktok.com/@esedgarnavarro',

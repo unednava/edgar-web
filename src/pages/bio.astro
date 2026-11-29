@@ -1,0 +1,316 @@
+---
+// Página de enlaces para los perfiles de redes sociales: una sola columna, sin el
+// menú ni el pie completo de la web. El diseño y los contrastes siguen global.css.
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { bio, bioLinks, bioSocial, isExternal } from '../data/bio';
+
+// La tira amarilla del collage va detrás de una sola palabra del nombre.
+const word = bio.nameHighlight;
+const at = word && bio.name.includes(word) ? bio.name.indexOf(word) : -1;
+const nameBefore = at >= 0 ? bio.name.slice(0, at) : bio.name;
+const nameHighlight = at >= 0 ? word : '';
+const nameAfter = at >= 0 ? bio.name.slice(at + word.length) : '';
+---
+
+<Base title={bio.title} description={bio.description}>
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+
+  <div class="top">
+    <button type="button" class="theme" id="theme-toggle" aria-label="Activar modo oscuro">
+      <span class="i-moon"><Icon name="moon" size={20} /></span>
+      <span class="i-sun"><Icon name="sun" size={20} /></span>
+    </button>
+  </div>
+
+  <main id="contenido" class="bio">
+    <div class="column">
+      <header class="intro">
+        <img
+          class="llama"
+          src={bio.llama.src}
+          alt=""
+          width={bio.llama.width}
+          height={bio.llama.height}
+        />
+        <h1>{nameBefore}{nameHighlight && <span class="hl">{nameHighlight}</span>}{nameAfter}</h1>
+        <p class="subtitle">{bio.subtitle}</p>
+      </header>
+
+      <ul class="bio-links">
+        {
+          bioLinks.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class:list={['link', { featured: link.featured }]}
+                {...isExternal(link.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+              >
+                <span class="text">
+                  <span class="label">{link.label}</span>
+                  <span class="note">{link.note}</span>
+                </span>
+                <span class="go"><Icon name="arrow" size={20} /></span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <footer class="end">
+        {
+          bioSocial.length > 0 && (
+            <nav class="social" aria-label="Redes sociales">
+              {bioSocial.map((social) => (
+                <a href={social.href} target="_blank" rel="noopener noreferrer">
+                  {social.label}
+                </a>
+              ))}
+            </nav>
+          )
+        }
+        <p class="motto">{bio.motto}</p>
+      </footer>
+    </div>
+  </main>
+</Base>
+
+<style>
+  /* Barra mínima: solo el botón de tema, alineado con la columna */
+  .top {
+    display: flex;
+    justify-content: flex-end;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px 20px 0;
+  }
+  .theme {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      transform 160ms var(--ease-out),
+      color 200ms ease;
+  }
+  .theme:hover {
+    color: var(--ink);
+  }
+  .theme:active {
+    transform: scale(0.92);
+    transition-duration: 80ms;
+  }
+  .i-moon,
+  .i-sun {
+    display: grid;
+  }
+  .i-sun,
+  :global([data-theme='dark']) .i-moon {
+    display: none;
+  }
+  :global([data-theme='dark']) .i-sun {
+    display: grid;
+  }
+
+  main {
+    overflow-x: clip;
+  }
+  .column {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 8px 20px 56px;
+  }
+
+  /* Cabecera: logo, nombre y una línea corta, todo centrado */
+  .intro {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 8px 0 28px;
+    text-align: center;
+  }
+  .llama {
+    display: block;
+    width: 48px;
+    height: 56px;
+  }
+  h1 {
+    font-size: clamp(1.75rem, 7vw, 2.125rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+  .subtitle {
+    max-width: 34ch;
+    color: var(--ink-2);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  /* Lista de enlaces */
+  .bio-links {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 68px;
+    padding: 15px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      transform 160ms var(--ease-out),
+      border-color 200ms ease;
+  }
+  .link:hover {
+    border-color: var(--field-border);
+  }
+  .link:active {
+    transform: scale(0.985);
+    transition-duration: 80ms;
+  }
+  .text {
+    display: grid;
+    gap: 3px;
+  }
+  .label {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .note {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    color: var(--ink-2);
+  }
+
+  /* Destacado: negro con texto blanco en claro, amarillo con texto negro en oscuro */
+  .featured {
+    background: #141414;
+    border-color: #141414;
+    color: #ffffff;
+  }
+  .featured:hover {
+    border-color: #2f2f2f;
+  }
+  .featured .note {
+    color: #cfcfcb;
+  }
+  .featured .go {
+    color: #fcd812;
+  }
+  :global([data-theme='dark']) .featured {
+    background: var(--hl);
+    border-color: var(--hl);
+    color: #141414;
+  }
+  :global([data-theme='dark']) .featured:hover {
+    border-color: #b39a0e;
+  }
+  :global([data-theme='dark']) .featured .note {
+    color: #303030;
+  }
+  :global([data-theme='dark']) .featured .go {
+    color: #141414;
+  }
+
+  /* Pie de la columna: redes activas y el lema */
+  .end {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding-top: 30px;
+    text-align: center;
+  }
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 18px;
+  }
+  .social a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .social a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .motto {
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link:active,
+    .theme:active {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  // Mismo patrón que el encabezado: la elección se guarda en localStorage y se
+  // aplica con data-theme en <html>; el color de la barra del navegador va en #theme-color.
+  const root = document.documentElement;
+  const button = document.getElementById('theme-toggle');
+  const meta = document.getElementById('theme-color');
+
+  function storedTheme(): string | null {
+    try {
+      return localStorage.getItem('theme');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sync() {
+    const dark = root.dataset.theme === 'dark';
+    button?.setAttribute('aria-label', dark ? 'Activar modo claro' : 'Activar modo oscuro');
+    meta?.setAttribute('content', dark ? '#121212' : '#f2f2ef');
+  }
+
+  // Si la persona eligió el oscuro la última vez, se mantiene al entrar a la bio.
+  if (storedTheme() === 'dark') root.dataset.theme = 'dark';
+
+  button?.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark';
+    else delete root.dataset.theme;
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch (e) {}
+    sync();
+  });
+
+  sync();
+</script>
