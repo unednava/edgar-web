@@ -31,7 +31,12 @@ Inspiración: fazt.dev (lo mismo, pero para desarrollo con IA).
 - Idioma: español neutro.
 - **Voz de Edgar (nov. 2026):** los textos se reescribieron con la skill `escribir-como-edgar`
   (artesano, no gurú: calmado, sin promesas, los problemas se llaman problemas, frases cortas).
-  Úsala para cualquier texto nuevo. Titular actual: "Cómo hago crecer negocios con datos y campañas."
+  Úsala para cualquier texto nuevo. Titular actual: "En marketing sobran las recetas mágicas." (la tira
+  amarilla va en `mágicas`; el `h1` va corto a propósito). El resto del mensaje vive en la entradilla:
+  empieza por "Y falta gente que te muestre lo que pasa cuando de verdad inviertes dinero" y sigue
+  con "Soy growth marketer: llevo más de 7 años con presupuesto real en Meta y Google…".
+  El Hero tiene una sola llamada principal ("Suscribirme gratis") y el enlace "Conoce mi recorrido";
+  no vuelvas a meter "Ver recursos" ahí (ya está en el menú y en su bloque).
   En la introducción se presenta como "growth marketer" y lo explica en la misma frase.
 - **No cambies el concepto visual, los textos ni el tono sin preguntar a Edgar.** Si algo es mejorable,
   propónlo primero.
@@ -179,7 +184,7 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
 | Iconos                                           | `src/components/Icon.astro`     |
 | SEO, Open Graph, fuentes                         | `src/layouts/Base.astro`        |
 | URL pública (`site`), integraciones              | `astro.config.mjs`              |
-| Imagen Open Graph (1200×630)                     | `public/og.png`, plantilla en `scripts/og.html` |
+| Imagen Open Graph (1200×630)                     | `public/og.png`, plantilla en `scripts/og.html` (rehacerla cuando cambie el titular; el texto alternativo está en `Base.astro`) |
 | Despliegue en Cloudflare                         | `wrangler.jsonc`                |
 | Caché y cabeceras de seguridad                   | `public/_headers`               |
 

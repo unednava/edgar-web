@@ -33,12 +33,12 @@ export const site = {
   title: 'Edgar Navarro · Growth marketing, explicado fácil',
   description:
     'Soy growth marketer: ayudo a negocios a conseguir más clientes con campañas, datos y automatización. Aquí cuento cómo lo hago: lo que funciona, lo que no y cuánto cuesta.',
-  headline: 'Cómo hago crecer negocios con datos y campañas.',
-  headlineHighlight: 'crecer', // palabra del titular con tira amarilla de collage
+  headline: 'En marketing sobran las recetas mágicas.',
+  headlineHighlight: 'mágicas', // palabra del titular con tira amarilla de collage (una sola palabra: la tira no puede partirse)
   greeting: 'Hola, soy Edgar Navarro',
   motto: 'Lo que aprendí gastando presupuesto de verdad.', // lema del logo (pie de página e imagen para redes)
   intro:
-    'Soy growth marketer: ayudo a negocios a conseguir más clientes con campañas en Meta y Google, datos y automatización. Llevo más de 7 años haciéndolo y aquí te cuento cómo, con los problemas incluidos.',
+    'Y falta gente que te muestre lo que pasa cuando de verdad inviertes dinero. Soy growth marketer: llevo más de 7 años con presupuesto real en Meta y Google, y aquí cuento lo que funciona… y lo que no.',
 
   social: {
     // Deja vacío lo que aún no exista: el enlace se oculta solo.

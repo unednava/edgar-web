@@ -161,6 +161,46 @@ test('la portada arranca con el video protagonista y respeta el orden de seccion
   }
 });
 
+// Textos de la portada (nov. 2026): titular nuevo, tira amarilla en una sola palabra,
+// una sola llamada principal y el botón «Ver el video» bajo el reproductor.
+test('la portada usa el titular corto, la tira en «mágicas» y el botón «Ver el video»', () => {
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  const mainStart = html.indexOf('<main');
+  assert.ok(mainStart > -1, 'La portada no tiene <main>');
+  const main = html.slice(mainStart, html.indexOf('</main>', mainStart));
+
+  assert.ok(main.includes('En marketing sobran las recetas'), 'Falta el titular corto en la portada');
+  assert.match(main, /<span class="hl"[^>]*>mágicas<\/span>/, 'La tira amarilla no está en «mágicas»');
+  assert.ok(
+    main.includes('falta gente que te muestre lo que pasa cuando de verdad inviertes dinero'),
+    'La entradilla no recoge la segunda parte del mensaje',
+  );
+  assert.ok(
+    main.includes('Soy growth marketer'),
+    'La entradilla no presenta a Edgar como growth marketer',
+  );
+  assert.ok(
+    main.includes('Lo que funciona, lo que no y cuánto cuesta de verdad.'),
+    'Falta la nota del video protagonista',
+  );
+  assert.ok(main.includes('data-play-video'), 'Falta el botón «Ver el video» del reproductor');
+  assert.ok(main.includes('Ver el video'), 'El botón del reproductor no dice «Ver el video»');
+  assert.ok(!main.includes('Sin humo'), 'La portada volvió a usar el eslogan «Sin humo»');
+  assert.ok(!main.includes('Ver recursos'), 'El Hero volvió a tener el botón «Ver recursos»');
+});
+
+// La imagen para redes se genera desde scripts/og.html: si cambia el titular hay que rehacerla.
+test('la imagen para redes es 1200×630 y su texto alternativo sigue el titular', () => {
+  const png = fs.readFileSync(path.join(distDir, 'og.png'));
+  assert.equal(png.readUInt32BE(16), 1200, 'og.png no mide 1200 de ancho');
+  assert.equal(png.readUInt32BE(20), 630, 'og.png no mide 630 de alto');
+
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  const alt = /property="og:image:alt" content="([^"]*)"/.exec(html);
+  assert.ok(alt, 'La portada no declara og:image:alt');
+  assert.match(alt[1], /recetas mágicas/, 'El texto alternativo de la imagen no menciona el titular actual');
+});
+
 // El rediseño quitó estas dos secciones de la portada, pero los componentes siguen en el repo.
 test('la portada ya no tiene las secciones antiguas de temas ni la tarjeta de ejemplo', () => {
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');

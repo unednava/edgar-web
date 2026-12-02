@@ -34,7 +34,6 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
         <a href={cta.href} class="btn btn-primary" {...cta.external ? { target: '_blank', rel: 'noopener' } : {}}>
           {cta.label}
         </a>
-        <a href="/recursos/" class="btn btn-ghost">Ver recursos</a>
       </div>
       <a class="walk" href="/sobre-mi/">Conoce mi recorrido <Icon name="arrow" size={18} /></a>
     </div>
@@ -70,9 +69,20 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
         <figcaption class="video-text">
           <h2 class="video-title">{featuredVideo.title}</h2>
           <p class="video-note">{featuredVideo.note}</p>
-          <a class="watch" href={watchUrl} target="_blank" rel="noopener noreferrer">
-            Ver en YouTube <Icon name="arrow" size={18} />
-          </a>
+          <div class="video-actions">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              data-play-video
+              data-video-id={featuredVideo.youtubeId}
+              data-video-title={featuredVideo.title}
+            >
+              Ver el video
+            </button>
+            <a class="watch" href={watchUrl} target="_blank" rel="noopener noreferrer">
+              Ver en YouTube <Icon name="arrow" size={18} />
+            </a>
+          </div>
         </figcaption>
       </figure>
     </div>
@@ -138,6 +148,11 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
     letter-spacing: -0.035em;
     font-weight: 800;
     text-wrap: balance;
+  }
+  /* La tira de collage cubre también el descendente de la «g» de «mágicas»
+     y no pisa el punto final (mismo trazo que la imagen para redes). */
+  .hl::before {
+    inset: 0.05em -0.05em -0.15em -0.07em;
   }
   .intro {
     font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
@@ -254,6 +269,19 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
     display: grid;
     gap: 4px;
   }
+  .video-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 8px;
+  }
+  /* Botón secundario del video: mismo trazo que el resto, un poco más pequeño */
+  .video-actions .btn {
+    min-height: 44px;
+    padding-inline: 20px;
+    font-size: 0.9375rem;
+  }
   .video-title {
     font-size: 1.125rem;
     line-height: 1.3;
@@ -270,12 +298,10 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    margin-top: 2px;
     color: var(--ink-2);
     font-size: 0.9375rem;
     font-weight: 600;
     text-decoration: none;
-    justify-self: start;
   }
   .watch:hover {
     color: var(--ink);
@@ -373,20 +399,30 @@ const watchUrl = `https://www.youtube.com/watch?v=${featuredVideo.youtubeId}`;
 <script>
   // Reproductor ligero: hasta el clic no se carga nada de YouTube.
   const frame = document.getElementById('video-frame');
-  const play = document.getElementById('video-play') as HTMLButtonElement | null;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  play?.addEventListener('click', () => {
-    const id = play.dataset.videoId;
-    if (!id || !frame) return;
+  function playVideo(trigger: HTMLElement) {
+    const id = trigger.dataset.videoId;
+    if (!id || !frame || frame.querySelector('iframe')) return;
 
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
-    iframe.title = play.dataset.videoTitle ?? 'Video de Edgar Navarro';
+    iframe.title = trigger.dataset.videoTitle ?? 'Video de Edgar Navarro';
     iframe.allow =
-      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.allowFullscreen = true;
 
     frame.replaceChildren(iframe);
-  });
+
+    // Si el clic viene del botón de debajo, sube el reproductor a la vista.
+    if (!frame.contains(trigger)) {
+      frame.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+
+  // Dos disparadores con el mismo efecto: la miniatura con play y el botón «Ver el video».
+  document
+    .querySelectorAll<HTMLElement>('#video-play, [data-play-video]')
+    .forEach((trigger) => trigger.addEventListener('click', () => playVideo(trigger)));
 </script>

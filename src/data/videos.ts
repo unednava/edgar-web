@@ -22,7 +22,7 @@ export interface FeaturedVideo {
 export const featuredVideo: FeaturedVideo = {
   youtubeId: '3JMs-EYPVlE',
   title: 'Marketing sin recetas mágicas: mi cuaderno de trabajo',
-  note: 'Cómo trabajo con campañas, datos y automatización, con los problemas incluidos.',
+  note: 'Lo que funciona, lo que no y cuánto cuesta de verdad.',
 };
 
 export const videos: Video[] = [

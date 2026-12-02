@@ -25,7 +25,7 @@ const {
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Imagen para redes: la de la página o, si no hay, la general (1200×630, desde scripts/og.html).
 const ogImage = new URL(image ?? '/og.png', Astro.site).href;
-const ogImageAlt = imageAlt ?? 'Edgar Navarro · Cómo hago crecer negocios con datos y campañas.';
+const ogImageAlt = imageAlt ?? 'Edgar Navarro · En marketing sobran las recetas mágicas.';
 const ogIsDefault = !image;
 // Medidas para redes: las que pase la página o, en la imagen general, las de og.png (1200×630).
 const ogImageWidth = imageWidth ?? (ogIsDefault ? 1200 : undefined);

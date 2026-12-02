@@ -34,7 +34,7 @@ const allLinks: BioLink[] = [
     label: 'Mi web',
     href: '/',
     featured: true,
-    note: 'Cómo hago crecer negocios con datos y campañas.',
+    note: 'Resultados con método, no con suerte.',
   },
   {
     id: 'substack',
