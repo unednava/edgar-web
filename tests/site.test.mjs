@@ -282,4 +282,6 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.ok(home.includes('data-open-about'), 'Sobre mí debe abrirse en modal');
   assert.ok(home.includes('data-ask-ai-btn'), 'Falta el botón Preguntar IA en el buscador');
   assert.ok(!bio.includes('id="lab-modal"'), 'El modal no debe cargarse en /bio/');
+  assert.ok(home.includes('"tiktokId":"7719350105681267988"'), 'Falta tiktokId en lab-modal-data para el reproductor vertical');
+  assert.ok(!home.includes('<iframe'), 'No debe haber iframes precargados en la portada antes del clic');
 });
