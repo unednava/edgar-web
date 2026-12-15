@@ -30,7 +30,7 @@ const statusClass =
   <a
     href={item.href}
     class="card-link"
-    {...item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+    data-modal-id={item.id}
   >
     <div class="meta-top">
       {
@@ -95,8 +95,16 @@ const statusClass =
         {item.tags.slice(0, 3).map((t) => <span class="tag">#{t}</span>)}
       </div>
       <span class="date mono">
-        {formatShortDate(item.date)}
-        <span class="go" aria-hidden="true">{item.external ? ' ↗' : ' →'}</span>
+        {
+          item.kind === 'mazo'
+            ? 'Probar cartas'
+            : item.kind === 'video'
+              ? 'Ver resumen'
+              : item.kind === 'substack'
+                ? 'Leer resumen'
+                : formatShortDate(item.date)
+        }
+        <span class="go" aria-hidden="true"> →</span>
       </span>
     </div>
   </a>

@@ -17,18 +17,18 @@ const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.s
     </a>
 
     <div class="links" id="site-menu">
-      <a href="/lab/" aria-current={isActive('/lab/') ? 'page' : undefined}>Lab</a>
-      <a href="/videos/" aria-current={isActive('/videos/') ? 'page' : undefined}>Videos</a>
-      <a href="/recursos/" aria-current={isActive('/recursos/') ? 'page' : undefined}>Mazos</a>
+      <a href="/lab/" data-nav-filter="todo" aria-current={isActive('/lab/') ? 'page' : undefined}>Lab</a>
+      <a href="/videos/" data-nav-filter="video" aria-current={isActive('/videos/') ? 'page' : undefined}>Videos</a>
+      <a href="/recursos/" data-nav-filter="mazo" aria-current={isActive('/recursos/') ? 'page' : undefined}>Mazos</a>
       {
         substack && (
-          <a href={substack.home} target="_blank" rel="noopener noreferrer" class="ext">
+          <a href={substack.home} data-nav-filter="substack" target="_blank" rel="noopener noreferrer" class="ext">
             Substack <span aria-hidden="true">↗</span>
           </a>
         )
       }
-      <a href="/bitacora/" aria-current={isActive('/bitacora/') ? 'page' : undefined}>Bitácora</a>
-      <a href="/sobre-mi/" aria-current={isActive('/sobre-mi/') ? 'page' : undefined}>Sobre mí</a>
+      <a href="/bitacora/" data-nav-filter="bitacora" aria-current={isActive('/bitacora/') ? 'page' : undefined}>Bitácora</a>
+      <a href="/sobre-mi/" data-open-about aria-current={isActive('/sobre-mi/') ? 'page' : undefined}>Sobre mí</a>
     </div>
 
     <button
@@ -270,7 +270,16 @@ const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.s
 
   menuBtn?.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
   menu?.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('a')) setMenu(false);
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a');
+    if (!link) return;
+    const filterKind = link.dataset.navFilter;
+    if (filterKind && document.querySelector('[data-explorer] [data-kind-btn]')) {
+      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        document.dispatchEvent(new CustomEvent('lab:filter-kind', { detail: { kind: filterKind } }));
+      }
+    }
+    setMenu(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menuBtn?.getAttribute('aria-expanded') === 'true') {

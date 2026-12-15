@@ -1,0 +1,1200 @@
+---
+// Modal nativo (<dialog>) de Edhatsu Lab:
+// Abre cualquier ficha (mazo, video, Substack, experimento, bitácora) o "Sobre mí"
+// encima de la vista actual sin sacar al visitante de la página.
+// Sigue las guías nativas: dialog + prevent-page-scroll-under-modal-dialog (sin librerías).
+import {
+  getCatalog,
+  platformLabels,
+  statusLabels,
+  formatShortDate,
+} from '../lib/catalog';
+import { site, about, journey, brands, substack } from '../data/site';
+import { shop } from '../data/shop';
+import Icon from './Icon.astro';
+
+const catalog = await getCatalog();
+const whatsappDigits = shop.whatsapp.replace(/\D/g, '');
+const aboutData = {
+  greeting: site.greeting,
+  lead: about.lead,
+  text: about.text,
+  mottoLabel: about.mottoLabel,
+  motto: about.motto,
+  journey,
+  brands: brands.map((b) => b.name),
+  substackUrl: substack?.subscribe ?? site.social.linkedin,
+  whatsappUrl: whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hola, Edgar. Te escribo desde Edhatsu Lab.')}`
+    : '',
+  social: site.social,
+};
+
+const modalPayload = JSON.stringify({
+  items: catalog.map((item) => ({
+    ...item,
+    dateLabel: formatShortDate(item.date),
+    platformLabel: item.platform ? platformLabels[item.platform] : undefined,
+    altPlatformLabel: item.altPlatform ? platformLabels[item.altPlatform] : undefined,
+    statusLabel: item.status ? statusLabels[item.status] : undefined,
+  })),
+  about: aboutData,
+}).replace(/</g, '\\u003c');
+---
+
+<dialog id="lab-modal" class="lab-modal" closedby="any" aria-labelledby="lab-modal-title">
+  <div class="modal-shell">
+    <header class="modal-head">
+      <div class="modal-badges mono" id="lab-modal-badges"></div>
+      <form method="dialog">
+        <button type="submit" class="modal-close" aria-label="Cerrar ficha">
+          <Icon name="close" size={18} />
+        </button>
+      </form>
+    </header>
+
+    <div class="modal-body" id="lab-modal-body">
+      <h2 id="lab-modal-title" class="modal-title"></h2>
+      <p id="lab-modal-summary" class="modal-summary"></p>
+      <div id="lab-modal-tags" class="modal-tags"></div>
+      <div id="lab-modal-content" class="modal-content"></div>
+    </div>
+
+    <footer class="modal-foot" id="lab-modal-foot">
+      <div class="modal-tools">
+        <button type="button" class="tool-btn" id="modal-read-btn">
+          <Icon name="audio" size={15} />
+          <span>Leer en voz alta</span>
+        </button>
+        <button type="button" class="tool-btn" id="modal-copy-btn">
+          <Icon name="copy" size={15} />
+          <span id="modal-copy-label">Copiar para IA</span>
+        </button>
+      </div>
+      <div class="modal-ctas" id="lab-modal-ctas"></div>
+    </footer>
+  </div>
+</dialog>
+
+<script type="application/json" id="lab-modal-data" set:html={modalPayload} />
+
+<style>
+  /* Reglas obligatorias de modern-web-guidance: dialog + prevent-page-scroll-under-modal-dialog */
+  dialog.lab-modal:modal {
+    overscroll-behavior: contain;
+  }
+  dialog.lab-modal::backdrop {
+    background: rgba(14, 16, 19, 0.56);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .lab-modal {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--ink);
+    width: min(680px, calc(100vw - 24px));
+    max-height: min(86vh, 760px);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .lab-modal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-shell {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+    min-height: 0;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px 14px;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+
+  .modal-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .modal-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+  .modal-close:hover {
+    border-color: var(--field-border);
+  }
+  .modal-close:active {
+    transform: scale(0.94);
+  }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-title {
+    font-size: clamp(1.25rem, 2.6vw, 1.55rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .modal-summary {
+    font-size: 0.96rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .modal-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Componentes internos renderizados dinámicamente */
+  .lab-modal :global(.m-badge) {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .lab-modal :global(.m-badge-hl) {
+    background: var(--hl);
+    color: #141414;
+  }
+  .lab-modal :global(.m-badge-soft) {
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .lab-modal :global(.m-badge-ok) {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .lab-modal :global(.m-badge-fail) {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .lab-modal :global(.m-box) {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--hl);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-modal :global(.m-box-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .lab-modal :global(.m-box p) {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .lab-modal :global(.m-bullets) {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.91rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* Visor interactivo de 1 carta a la vez (estilo captura de mazo) */
+  .lab-modal :global(.m-tabs) {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    align-self: flex-start;
+  }
+  .lab-modal :global(.m-tab) {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 600 0.82rem/1 var(--font);
+    cursor: pointer;
+  }
+  .lab-modal :global(.m-tab.active) {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .lab-modal :global(.deck-stage) {
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .lab-modal :global(.deck-stage-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .lab-modal :global(.flip-single) {
+    width: 100%;
+    min-height: 148px;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+  }
+  .lab-modal :global(.flip-single:hover) {
+    border-color: var(--field-border);
+  }
+  .lab-modal :global(.flip-single.flipped) {
+    border-color: var(--hl);
+    background: color-mix(in srgb, var(--hl) 10%, var(--surface));
+  }
+  .lab-modal :global(.flip-code) {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .lab-modal :global(.flip-text) {
+    font-size: 1.02rem;
+    line-height: 1.45;
+    font-weight: 700;
+    color: var(--ink);
+    flex: 1;
+  }
+  .lab-modal :global(.flip-single.flipped .flip-text) {
+    font-weight: 500;
+    font-size: 0.96rem;
+  }
+  .lab-modal :global(.flip-hint) {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    color: var(--muted);
+  }
+  .lab-modal :global(.deck-nav) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .lab-modal :global(.deck-nav-btn) {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.82rem/1 var(--font);
+    cursor: pointer;
+  }
+  .lab-modal :global(.deck-nav-btn:hover) {
+    border-color: var(--field-border);
+  }
+  .lab-modal :global(.deck-counter) {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Prompt editable dentro del modal */
+  .lab-modal :global(.m-prompt-grid) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lab-modal :global(.m-field) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lab-modal :global(.m-field span) {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .lab-modal :global(.m-input) {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--field-border);
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 0.85rem/1.2 var(--font);
+    width: 100%;
+  }
+  .lab-modal :global(.m-prompt-out) {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    color: var(--ink);
+  }
+
+  /* Reproductor ligero de YouTube dentro del modal */
+  .lab-modal :global(.yt-lite) {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0e1013;
+  }
+  .lab-modal :global(.yt-lite img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0.88;
+  }
+  .lab-modal :global(.yt-play) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: fit-content;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--hl);
+    color: #141414;
+    font: 800 0.9rem/1 var(--font);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .lab-modal :global(.yt-lite iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  /* Recorrido compacto en modal Sobre mí */
+  .lab-modal :global(.about-steps) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lab-modal :global(.about-step) {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lab-modal :global(.about-step strong) {
+    font-size: 0.88rem;
+    color: var(--ink);
+  }
+  .lab-modal :global(.about-step span) {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .lab-modal :global(.about-brands) {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  /* Barra inferior fija del modal */
+  .modal-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    flex: none;
+  }
+  .modal-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.82rem/1 var(--font);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .tool-btn:hover {
+    border-color: var(--field-border);
+    background: var(--surface-2);
+  }
+  .modal-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-ctas :global(.btn) {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 0.86rem;
+  }
+
+  @media (max-width: 640px) {
+    .lab-modal {
+      width: calc(100vw - 16px);
+      max-height: 90vh;
+      border-radius: 16px;
+    }
+    .modal-head,
+    .modal-body,
+    .modal-foot {
+      padding-inline: 16px;
+    }
+    .lab-modal :global(.m-prompt-grid),
+    .lab-modal :global(.about-steps) {
+      grid-template-columns: 1fr;
+    }
+    .modal-foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .modal-tools,
+    .modal-ctas {
+      width: 100%;
+    }
+    .modal-tools .tool-btn {
+      flex: 1;
+      justify-content: center;
+    }
+    .modal-ctas :global(.btn) {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+</style>
+
+<script>
+  interface SampleCard {
+    code: string;
+    front: string;
+    back: string;
+  }
+
+  interface ModalItem {
+    id: string;
+    kind: 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
+    title: string;
+    summary: string;
+    date: string;
+    dateLabel: string;
+    href: string;
+    external: boolean;
+    tags: string[];
+    code?: string;
+    status?: 'funciono' | 'fallo' | 'en-curso';
+    statusLabel?: string;
+    cost?: string;
+    hypothesis?: string;
+    result?: string;
+    platform?: string;
+    platformLabel?: string;
+    altPlatformLabel?: string;
+    videoUrl?: string;
+    altUrl?: string;
+    youtubeId?: string;
+    duration?: string;
+    downloadUrl?: string;
+    downloadLabel?: string;
+    priceLabel?: string;
+    formatLabel?: string;
+    gumroad?: string;
+    whatsappUrl?: string | null;
+    includes?: string[];
+    sampleCards?: SampleCard[];
+    hasPromptPlayground?: boolean;
+    category?: string;
+    bodyParagraphs?: string[];
+    bullets?: string[];
+    copyText: string;
+    readText: string;
+  }
+
+  interface AboutPayload {
+    greeting: string;
+    lead: string;
+    text: string[];
+    mottoLabel: string;
+    motto: string;
+    journey: { title: string; text: string }[];
+    brands: string[];
+    substackUrl: string;
+    whatsappUrl: string;
+  }
+
+  const dialog = document.getElementById('lab-modal') as HTMLDialogElement | null;
+  const dataEl = document.getElementById('lab-modal-data');
+  const badgesEl = document.getElementById('lab-modal-badges');
+  const titleEl = document.getElementById('lab-modal-title');
+  const summaryEl = document.getElementById('lab-modal-summary');
+  const tagsEl = document.getElementById('lab-modal-tags');
+  const contentEl = document.getElementById('lab-modal-content');
+  const ctasEl = document.getElementById('lab-modal-ctas');
+  const readBtn = document.getElementById('modal-read-btn') as HTMLButtonElement | null;
+  const copyBtn = document.getElementById('modal-copy-btn') as HTMLButtonElement | null;
+  const copyLabel = document.getElementById('modal-copy-label');
+
+  if (dialog && dataEl) {
+    const parsed = JSON.parse(dataEl.textContent || '{}') as {
+      items: ModalItem[];
+      about: AboutPayload;
+    };
+    const itemMap = new Map(parsed.items.map((it) => [it.id, it]));
+
+    let currentCopyText = '';
+    let currentReadHeading = '';
+    let currentReadText = '';
+
+    // Fallback de closedby="any" para navegadores sin soporte (p. ej. Safari)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e: PointerEvent, el: HTMLDialogElement) => {
+        const r = el.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, dialog)) dialog.close();
+      });
+    }
+
+    function setUrlParam(key: string | null, value: string | null) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('ficha');
+        url.searchParams.delete('modal');
+        if (key && value) url.searchParams.set(key, value);
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      } catch {}
+    }
+
+    function makeBadge(text: string, cls = 'm-badge-soft') {
+      const s = document.createElement('span');
+      s.className = `m-badge ${cls}`;
+      s.textContent = text;
+      return s;
+    }
+
+    function makeLink(label: string, href: string, cls: string, external = true) {
+      const a = document.createElement('a');
+      a.className = cls;
+      a.href = href;
+      a.textContent = label;
+      if (external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      return a;
+    }
+
+    function renderDeckInteractive(item: ModalItem) {
+      if (!contentEl) return;
+      const cards = item.sampleCards ?? [];
+      let cardIndex = 0;
+      let flipped = false;
+
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.gap = '12px';
+
+      let stageEl: HTMLElement | null = null;
+      let promptEl: HTMLElement | null = null;
+
+      if (item.hasPromptPlayground && cards.length > 0) {
+        const tabs = document.createElement('div');
+        tabs.className = 'm-tabs';
+        const btnCards = document.createElement('button');
+        btnCards.type = 'button';
+        btnCards.className = 'm-tab active';
+        btnCards.textContent = 'Probar cartas';
+        const btnPrompt = document.createElement('button');
+        btnPrompt.type = 'button';
+        btnPrompt.className = 'm-tab';
+        btnPrompt.textContent = 'Probar prompt editable';
+        tabs.append(btnCards, btnPrompt);
+        wrap.appendChild(tabs);
+
+        btnCards.addEventListener('click', () => {
+          btnCards.classList.add('active');
+          btnPrompt.classList.remove('active');
+          if (stageEl) stageEl.hidden = false;
+          if (promptEl) promptEl.hidden = true;
+        });
+        btnPrompt.addEventListener('click', () => {
+          btnPrompt.classList.add('active');
+          btnCards.classList.remove('active');
+          if (stageEl) stageEl.hidden = true;
+          if (promptEl) promptEl.hidden = false;
+        });
+      }
+
+      if (cards.length > 0) {
+        const stage = document.createElement('div');
+        stage.className = 'deck-stage';
+        stageEl = stage;
+
+        const head = document.createElement('div');
+        head.className = 'deck-stage-head';
+        const headLeft = document.createElement('span');
+        headLeft.textContent = 'VISTA PREVIA INTERACTIVA · TOCA LA CARTA';
+        const headRight = document.createElement('span');
+        head.append(headLeft, headRight);
+
+        const cardBtn = document.createElement('button');
+        cardBtn.type = 'button';
+        cardBtn.className = 'flip-single';
+        cardBtn.setAttribute('aria-pressed', 'false');
+
+        const codeEl = document.createElement('span');
+        codeEl.className = 'flip-code';
+        const textEl = document.createElement('span');
+        textEl.className = 'flip-text';
+        const hintEl = document.createElement('span');
+        hintEl.className = 'flip-hint';
+        cardBtn.append(codeEl, textEl, hintEl);
+
+        const nav = document.createElement('div');
+        nav.className = 'deck-nav';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'deck-nav-btn';
+        prevBtn.textContent = '← Anterior';
+        const counterEl = document.createElement('span');
+        counterEl.className = 'deck-counter';
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'deck-nav-btn';
+        nextBtn.textContent = 'Siguiente →';
+        nav.append(prevBtn, counterEl, nextBtn);
+
+        function paintCard() {
+          const c = cards[cardIndex];
+          headRight.textContent = `${String(cardIndex + 1).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
+          counterEl.textContent = `Carta ${cardIndex + 1} de ${cards.length}`;
+          cardBtn.classList.toggle('flipped', flipped);
+          cardBtn.setAttribute('aria-pressed', String(flipped));
+          codeEl.textContent = `${c.code} · ${flipped ? 'REVERSO' : 'FRENTE'}`;
+          textEl.textContent = flipped ? c.back : c.front;
+          hintEl.textContent = flipped ? '↻ Toca para volver al frente' : '↻ Toca para voltear y ver la regla';
+        }
+
+        cardBtn.addEventListener('click', () => {
+          flipped = !flipped;
+          paintCard();
+        });
+        prevBtn.addEventListener('click', () => {
+          cardIndex = (cardIndex - 1 + cards.length) % cards.length;
+          flipped = false;
+          paintCard();
+        });
+        nextBtn.addEventListener('click', () => {
+          cardIndex = (cardIndex + 1) % cards.length;
+          flipped = false;
+          paintCard();
+        });
+
+        paintCard();
+        stage.append(head, cardBtn, nav);
+        wrap.appendChild(stage);
+      }
+
+      if (item.hasPromptPlayground) {
+        const pStage = document.createElement('div');
+        pStage.className = 'deck-stage';
+        pStage.hidden = cards.length > 0;
+        promptEl = pStage;
+
+        const pHead = document.createElement('div');
+        pHead.className = 'deck-stage-head';
+        const pTitle = document.createElement('span');
+        pTitle.textContent = 'PROMPT EDITABLE · CAMBIA TUS DATOS';
+        const pCopy = document.createElement('button');
+        pCopy.type = 'button';
+        pCopy.className = 'deck-nav-btn';
+        pCopy.textContent = 'Copiar prompt';
+        pHead.append(pTitle, pCopy);
+
+        const grid = document.createElement('div');
+        grid.className = 'm-prompt-grid';
+
+        const mkField = (label: string, value: string) => {
+          const l = document.createElement('label');
+          l.className = 'm-field';
+          const s = document.createElement('span');
+          s.textContent = label;
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'm-input';
+          inp.value = value;
+          l.append(s, inp);
+          grid.appendChild(l);
+          return inp;
+        };
+
+        const fBiz = mkField('Negocio', 'escuela online de programación');
+        const fGoal = mkField('Objetivo', 'conseguir más registros calificados');
+        const fBudget = mkField('Presupuesto', '$500 USD / mes');
+
+        const pre = document.createElement('pre');
+        pre.className = 'm-prompt-out';
+
+        const buildPrompt = () =>
+          `Actúa como especialista en campañas de pago.\nNegocio: ${fBiz.value.trim() || '[tu negocio]'}.\nObjetivo: ${fGoal.value.trim() || '[tu objetivo]'}.\nPresupuesto: ${fBudget.value.trim() || '[tu presupuesto]'}.\n\nDame 3 ángulos de anuncio en Meta Ads con gancho, texto corto y qué revisar antes de encender.`;
+
+        const syncPrompt = () => {
+          pre.textContent = buildPrompt();
+        };
+        fBiz.addEventListener('input', syncPrompt);
+        fGoal.addEventListener('input', syncPrompt);
+        fBudget.addEventListener('input', syncPrompt);
+        syncPrompt();
+
+        pCopy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(buildPrompt());
+            pCopy.textContent = 'Copiado ✓';
+            setTimeout(() => {
+              pCopy.textContent = 'Copiar prompt';
+            }, 1600);
+          } catch {}
+        });
+
+        pStage.append(pHead, grid, pre);
+        wrap.appendChild(pStage);
+      }
+
+      if (item.includes && item.includes.length > 0) {
+        const box = document.createElement('div');
+        box.className = 'm-box';
+        const bh = document.createElement('div');
+        bh.className = 'm-box-head';
+        bh.textContent = 'QUÉ INCLUYE EL PDF';
+        const ul = document.createElement('ul');
+        ul.className = 'm-bullets';
+        for (const inc of item.includes.slice(0, 4)) {
+          const li = document.createElement('li');
+          li.textContent = inc;
+          ul.appendChild(li);
+        }
+        box.append(bh, ul);
+        wrap.appendChild(box);
+      }
+
+      contentEl.appendChild(wrap);
+    }
+
+    function openItem(id: string) {
+      const item = itemMap.get(id);
+      if (!item || !dialog || !badgesEl || !titleEl || !summaryEl || !tagsEl || !contentEl || !ctasEl) return;
+
+      badgesEl.replaceChildren();
+      tagsEl.replaceChildren();
+      contentEl.replaceChildren();
+      ctasEl.replaceChildren();
+
+      // Cabecera según tipo
+      if (item.kind === 'mazo') {
+        badgesEl.append(document.createTextNode(item.formatLabel ? `MAZO · ${item.formatLabel}` : 'MAZO'));
+        if (item.priceLabel) badgesEl.append(makeBadge(item.priceLabel === '$0+' ? 'GRATIS / $0+' : item.priceLabel, 'm-badge-hl'));
+      } else if (item.kind === 'video') {
+        badgesEl.append(document.createTextNode(`VIDEO · ${item.platformLabel ?? 'VIDEO'}`));
+        if (item.duration) badgesEl.append(makeBadge(item.duration, 'm-badge-soft'));
+      } else if (item.kind === 'substack') {
+        badgesEl.append(document.createTextNode('SUBSTACK · ENSAYO'));
+        if (item.dateLabel) badgesEl.append(makeBadge(item.dateLabel, 'm-badge-hl'));
+      } else if (item.kind === 'experimento') {
+        badgesEl.append(document.createTextNode(item.code ?? 'EXPERIMENTO'));
+        if (item.statusLabel) {
+          const cls = item.status === 'funciono' ? 'm-badge-ok' : item.status === 'fallo' ? 'm-badge-fail' : 'm-badge-hl';
+          badgesEl.append(makeBadge(item.statusLabel, cls));
+        }
+        if (item.cost) badgesEl.append(makeBadge(`Costo: ${item.cost}`, 'm-badge-soft'));
+      } else {
+        badgesEl.append(document.createTextNode('> FUERA DE TURNO'));
+        if (item.category) badgesEl.append(makeBadge(item.category, 'm-badge-soft'));
+      }
+
+      titleEl.textContent = item.title;
+      summaryEl.textContent = item.summary;
+
+      for (const t of item.tags) {
+        const span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = `#${t}`;
+        tagsEl.appendChild(span);
+      }
+
+      // Cuerpo según tipo
+      if (item.kind === 'mazo') {
+        renderDeckInteractive(item);
+        if (item.gumroad) {
+          ctasEl.appendChild(
+            makeLink(
+              item.priceLabel === 'Gratis' ? 'Descargar PDF gratis ↗' : 'Descargar PDF imprimible ($0+) ↗',
+              item.gumroad,
+              'btn btn-primary',
+              true,
+            ),
+          );
+        }
+        if (item.whatsappUrl) {
+          ctasEl.appendChild(makeLink('Aportar en Bs', item.whatsappUrl, 'btn btn-ghost', true));
+        }
+      } else if (item.kind === 'video') {
+        if (item.youtubeId) {
+          const yt = document.createElement('div');
+          yt.className = 'yt-lite';
+          const img = document.createElement('img');
+          img.src = `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`;
+          img.alt = item.title;
+          img.loading = 'lazy';
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'yt-play';
+          play.textContent = '▶ Reproducir video';
+          play.addEventListener('click', () => {
+            const ifr = document.createElement('iframe');
+            ifr.src = `https://www.youtube-nocookie.com/embed/${item.youtubeId}?autoplay=1`;
+            ifr.title = item.title;
+            ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+            ifr.allowFullscreen = true;
+            yt.replaceChildren(ifr);
+          });
+          yt.append(img, play);
+          contentEl.appendChild(yt);
+        }
+
+        const box = document.createElement('div');
+        box.className = 'm-box';
+        const bh = document.createElement('div');
+        bh.className = 'm-box-head';
+        const bl = document.createElement('span');
+        bl.textContent = 'RESUMEN DEL VIDEO';
+        const br = document.createElement('span');
+        br.textContent = item.dateLabel;
+        bh.append(bl, br);
+        box.appendChild(bh);
+
+        for (const pText of item.bodyParagraphs ?? []) {
+          const p = document.createElement('p');
+          p.textContent = pText;
+          box.appendChild(p);
+        }
+        if (item.bullets && item.bullets.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'm-bullets';
+          for (const b of item.bullets) {
+            const li = document.createElement('li');
+            li.textContent = b;
+            ul.appendChild(li);
+          }
+          box.appendChild(ul);
+        }
+        contentEl.appendChild(box);
+
+        if (item.videoUrl) {
+          ctasEl.appendChild(
+            makeLink(`Ver en ${item.platformLabel ?? 'plataforma'} ↗`, item.videoUrl, 'btn btn-primary', true),
+          );
+        }
+        if (item.altUrl) {
+          ctasEl.appendChild(
+            makeLink(`Ver en ${item.altPlatformLabel ?? 'alternativa'} ↗`, item.altUrl, 'btn btn-ghost', true),
+          );
+        }
+      } else if (item.kind === 'substack') {
+        const box = document.createElement('div');
+        box.className = 'm-box';
+        const bh = document.createElement('div');
+        bh.className = 'm-box-head';
+        const bl = document.createElement('span');
+        bl.textContent = 'PUBLICADO EN SUBSTACK';
+        const br = document.createElement('span');
+        br.textContent = 'Resumen indexado en el Lab';
+        bh.append(bl, br);
+        const p = document.createElement('p');
+        p.textContent = item.summary;
+        box.append(bh, p);
+        contentEl.appendChild(box);
+
+        ctasEl.appendChild(makeLink('Leer completo en Substack ↗', item.href, 'btn btn-primary', true));
+      } else {
+        const box = document.createElement('div');
+        box.className = 'm-box';
+        const bh = document.createElement('div');
+        bh.className = 'm-box-head';
+        bh.textContent = item.kind === 'experimento' ? 'HIPÓTESIS Y RESULTADO' : 'NOTAS RÁPIDAS';
+        box.appendChild(bh);
+        if (item.hypothesis) {
+          const p = document.createElement('p');
+          p.textContent = `Hipótesis: ${item.hypothesis}`;
+          box.appendChild(p);
+        }
+        if (item.result) {
+          const p = document.createElement('p');
+          p.textContent = `Resultado: ${item.result}`;
+          box.appendChild(p);
+        }
+        for (const pText of item.bodyParagraphs ?? []) {
+          const p = document.createElement('p');
+          p.textContent = pText;
+          box.appendChild(p);
+        }
+        if (item.bullets && item.bullets.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'm-bullets';
+          for (const b of item.bullets) {
+            const li = document.createElement('li');
+            li.textContent = b;
+            ul.appendChild(li);
+          }
+          box.appendChild(ul);
+        }
+        contentEl.appendChild(box);
+
+        if (item.downloadUrl) {
+          ctasEl.appendChild(makeLink(item.downloadLabel ?? 'Descargar archivo ↗', item.downloadUrl, 'btn btn-primary', true));
+        }
+      }
+
+      currentCopyText = item.copyText;
+      currentReadHeading = item.title;
+      currentReadText = item.readText;
+      if (copyBtn) copyBtn.hidden = false;
+      if (copyLabel) copyLabel.textContent = 'Copiar para IA';
+
+      setUrlParam('ficha', item.id);
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function openAbout() {
+      if (!dialog || !badgesEl || !titleEl || !summaryEl || !tagsEl || !contentEl || !ctasEl) return;
+      const a = parsed.about;
+      badgesEl.replaceChildren(document.createTextNode('EDHATSU LAB · SOBRE MÍ'));
+      titleEl.textContent = a.greeting;
+      summaryEl.textContent = a.lead;
+      tagsEl.replaceChildren();
+      contentEl.replaceChildren();
+      ctasEl.replaceChildren();
+
+      const box = document.createElement('div');
+      box.className = 'm-box';
+      const bh = document.createElement('div');
+      bh.className = 'm-box-head';
+      bh.textContent = a.mottoLabel;
+      const motto = document.createElement('p');
+      motto.style.fontWeight = '700';
+      motto.textContent = a.motto;
+      box.append(bh, motto);
+      for (const line of a.text) {
+        const p = document.createElement('p');
+        p.textContent = line;
+        box.appendChild(p);
+      }
+      contentEl.appendChild(box);
+
+      const steps = document.createElement('div');
+      steps.className = 'about-steps';
+      for (const st of a.journey) {
+        const card = document.createElement('div');
+        card.className = 'about-step';
+        const strong = document.createElement('strong');
+        strong.textContent = st.title;
+        const span = document.createElement('span');
+        span.textContent = st.text;
+        card.append(strong, span);
+        steps.appendChild(card);
+      }
+      contentEl.appendChild(steps);
+
+      if (a.brands.length > 0) {
+        const br = document.createElement('p');
+        br.className = 'about-brands';
+        br.textContent = `Marcas con las que he trabajado: ${a.brands.join(' · ')}`;
+        contentEl.appendChild(br);
+      }
+
+      if (a.whatsappUrl) {
+        ctasEl.appendChild(makeLink('WhatsApp ↗', a.whatsappUrl, 'btn btn-ghost', true));
+      }
+      ctasEl.appendChild(makeLink('Suscribirme en Substack ↗', a.substackUrl, 'btn btn-primary', true));
+
+      currentCopyText = `# ${a.greeting}\n${a.lead}\n\n${a.motto}\n\n${a.text.join('\n')}`;
+      currentReadHeading = a.greeting;
+      currentReadText = [a.greeting, a.lead, a.motto, ...a.text].join('. ');
+      if (copyBtn) copyBtn.hidden = true;
+
+      setUrlParam('modal', 'sobre-mi');
+      if (!dialog.open) dialog.showModal();
+    }
+
+    dialog.addEventListener('close', () => {
+      dialog.returnValue = '';
+      setUrlParam(null, null);
+    });
+
+    readBtn?.addEventListener('click', () => {
+      document.dispatchEvent(
+        new CustomEvent('lab:speak', {
+          detail: { heading: currentReadHeading, text: currentReadText },
+        }),
+      );
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!currentCopyText) return;
+      try {
+        await navigator.clipboard.writeText(currentCopyText);
+        if (copyLabel) copyLabel.textContent = 'Copiado ✓';
+        setTimeout(() => {
+          if (copyLabel) copyLabel.textContent = 'Copiar para IA';
+        }, 1600);
+      } catch {}
+    });
+
+    // Eventos globales para abrir modales desde cualquier tarjeta, menú o Chat del Lab
+    document.addEventListener('lab:open-item', (e) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (id) openItem(id);
+    });
+
+    document.addEventListener('lab:open-about', () => openAbout());
+
+    // Intercepta clics en tarjetas y disparadores con data-modal-id / data-open-about
+    document.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      const modalTrigger = target?.closest<HTMLElement>('[data-modal-id]');
+      if (modalTrigger) {
+        const id = modalTrigger.dataset.modalId;
+        if (id && itemMap.has(id)) {
+          e.preventDefault();
+          openItem(id);
+          return;
+        }
+      }
+      const aboutTrigger = target?.closest<HTMLElement>('[data-open-about]');
+      if (aboutTrigger) {
+        e.preventDefault();
+        openAbout();
+      }
+    });
+
+    // Apertura directa si la URL trae ?ficha=<id> o ?modal=sobre-mi
+    const params = new URLSearchParams(window.location.search);
+    const initialFicha = params.get('ficha');
+    const initialModal = params.get('modal');
+    if (initialFicha && itemMap.has(initialFicha)) {
+      openItem(initialFicha);
+    } else if (initialModal === 'sobre-mi') {
+      openAbout();
+    }
+  }
+</script>

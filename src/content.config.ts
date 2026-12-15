@@ -28,6 +28,8 @@ const videos = defineCollection({
     date: z.string(), // YYYY-MM-DD
     platform: z.enum(['youtube', 'tiktok', 'instagram']),
     url: z.string(),
+    altPlatform: z.enum(['youtube', 'tiktok', 'instagram']).optional(),
+    altUrl: z.string().optional(),
     youtubeId: z.string().optional(),
     duration: z.string(), // ej. "7 min", "0:55"
     summary: z.string(),

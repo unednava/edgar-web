@@ -1,0 +1,800 @@
+---
+// Dock flotante inferior de Edhatsu Lab (Fase 2):
+// 1. Lector de audio nativo del navegador (Web Speech API, sin .mp3) con selector de voz y velocidad (0.85x a 2x).
+// 2. Chat del Lab (panel lateral en escritorio / bottom sheet en móvil) conectado a /search-index.json.
+import Icon from './Icon.astro';
+---
+
+<div class="lab-dock" id="lab-dock" role="region" aria-label="Herramientas del laboratorio">
+  <button
+    type="button"
+    class="dock-btn"
+    id="dock-audio-btn"
+    aria-expanded="false"
+    aria-controls="audio-panel"
+  >
+    <Icon name="audio" size={17} />
+    <span>Escuchar</span>
+    <span class="pulse" aria-hidden="true"></span>
+  </button>
+
+  <span class="dock-sep" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    class="dock-btn dock-chat-btn"
+    id="dock-chat-btn"
+    aria-expanded="false"
+    aria-controls="chat-sheet"
+  >
+    <Icon name="chat" size={17} />
+    <span>Chat del Lab</span>
+  </button>
+</div>
+
+<!-- Panel flotante del lector de audio -->
+<section class="audio-panel card" id="audio-panel" aria-label="Lector de audio" hidden>
+  <header class="panel-head">
+    <div class="panel-title-wrap">
+      <p class="mono panel-kicker">LECTOR DE VOZ · NATIVO</p>
+      <p class="audio-now" id="audio-now">Listo para leer esta página</p>
+    </div>
+    <button type="button" class="icon-close" id="audio-close" aria-label="Cerrar lector">
+      <Icon name="close" size={18} />
+    </button>
+  </header>
+
+  <div class="audio-controls">
+    <button type="button" class="btn btn-primary audio-play" id="audio-play">Reproducir</button>
+    <button type="button" class="btn btn-ghost audio-stop" id="audio-stop" disabled>Detener</button>
+  </div>
+
+  <div class="audio-fields">
+    <label class="field">
+      <span class="mono">Voz disponible en tu dispositivo</span>
+      <select id="audio-voice" class="select">
+        <option value="">Voz predeterminada</option>
+      </select>
+    </label>
+
+    <div class="field">
+      <span class="mono">Velocidad</span>
+      <div class="rate-row" role="group" aria-label="Velocidad de lectura">
+        <button type="button" class="rate-btn mono" data-rate="0.85">0.85x</button>
+        <button type="button" class="rate-btn mono active" data-rate="1">1x</button>
+        <button type="button" class="rate-btn mono" data-rate="1.25">1.25x</button>
+        <button type="button" class="rate-btn mono" data-rate="1.5">1.5x</button>
+        <button type="button" class="rate-btn mono" data-rate="2">2x</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Panel lateral / bottom sheet del Chat del Lab -->
+<div class="sheet-backdrop" id="chat-backdrop" hidden></div>
+<aside
+  class="chat-sheet"
+  id="chat-sheet"
+  role="dialog"
+  aria-modal="false"
+  aria-labelledby="chat-title"
+  hidden
+>
+  <header class="chat-head">
+    <div>
+      <p class="mono panel-kicker">EDHATSU LAB // ASISTENTE</p>
+      <h2 id="chat-title">Chat del Lab</h2>
+    </div>
+    <button type="button" class="icon-close" id="chat-close" aria-label="Cerrar Chat del Lab">
+      <Icon name="close" size={18} />
+    </button>
+  </header>
+
+  <div class="chat-body" id="chat-messages" aria-live="polite">
+    <div class="msg msg-bot">
+      <p>
+        Pregúntame qué buscas en el laboratorio y te devuelvo las fichas, videos o mazos exactos con su enlace
+        directo.
+      </p>
+      <div class="chips">
+        <button type="button" class="chip" data-chat-q="¿Qué mazos gratis hay?">¿Qué mazos gratis hay?</button>
+        <button type="button" class="chip" data-chat-q="Videos sobre Meta Ads">Videos sobre Meta Ads</button>
+        <button type="button" class="chip" data-chat-q="Prompts o IA para campañas">Prompts o IA para campañas</button>
+      </div>
+    </div>
+  </div>
+
+  <form class="chat-form" id="chat-form">
+    <label for="chat-input" class="sr-only">Pregunta sobre el contenido de Edhatsu Lab</label>
+    <input
+      id="chat-input"
+      type="text"
+      class="chat-input"
+      placeholder="Ej. checklist antes de lanzar, IA, Meta..."
+      autocomplete="off"
+    />
+    <button type="submit" class="btn btn-primary chat-send">Enviar</button>
+  </form>
+</aside>
+
+<style>
+  /* Espacio extra al pie para que el dock no tape el último enlace */
+  :global(body) {
+    padding-bottom: 84px;
+  }
+
+  .lab-dock {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    max-width: calc(100vw - 24px);
+  }
+
+  .dock-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 0.875rem/1 var(--font);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .dock-btn:hover {
+    background: var(--surface-2);
+  }
+  .dock-btn[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .dock-btn .pulse {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hl);
+  }
+  .dock-btn.speaking .pulse {
+    display: inline-block;
+  }
+  .dock-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--line);
+  }
+
+  .panel-kicker {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .icon-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  /* Panel de audio */
+  .audio-panel {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
+    transform: translateX(-50%);
+    z-index: 65;
+    width: min(420px, calc(100vw - 24px));
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--shadow-lg);
+  }
+  .audio-panel[hidden] {
+    display: none;
+  }
+  .panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .panel-title-wrap {
+    min-width: 0;
+  }
+  .audio-now {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .audio-controls {
+    display: flex;
+    gap: 8px;
+  }
+  .audio-controls .btn {
+    min-height: 40px;
+    flex: 1;
+    padding: 0 14px;
+    font-size: 0.875rem;
+  }
+  .audio-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rate-row {
+    display: flex;
+    gap: 6px;
+  }
+  .rate-btn {
+    flex: 1;
+    min-height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rate-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field span {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .select {
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.82rem;
+    max-width: 100%;
+  }
+
+  /* Chat del Lab: panel lateral en escritorio / bottom sheet en móvil */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .sheet-backdrop[hidden] {
+    display: none;
+  }
+  .chat-sheet {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 75;
+    width: min(410px, calc(100vw - 24px));
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .chat-sheet[hidden] {
+    display: none;
+  }
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .chat-head h2 {
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+  .chat-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .msg {
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    max-width: 92%;
+  }
+  .msg-bot {
+    align-self: flex-start;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .msg-user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chip {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 0.78rem/1.2 var(--font);
+    cursor: pointer;
+    text-align: left;
+  }
+  .chip:hover {
+    border-color: var(--field-border);
+  }
+  .chat-body :global(.res-list) {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-body :global(.res-link) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .chat-body :global(.res-link:hover) {
+    border-color: var(--field-border);
+  }
+  .chat-body :global(.res-kind) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .chat-body :global(.res-title) {
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .chat-form {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--field-border);
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 0.92rem/1.2 var(--font);
+  }
+  .chat-send {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 640px) {
+    .chat-sheet {
+      top: auto;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: auto;
+      height: min(76vh, 540px);
+      border-radius: 18px;
+    }
+  }
+</style>
+
+<script>
+  // ---- 1. Lector de voz nativo (Web Speech API) ----
+  const audioBtn = document.getElementById('dock-audio-btn') as HTMLButtonElement | null;
+  const audioPanel = document.getElementById('audio-panel') as HTMLElement | null;
+  const audioClose = document.getElementById('audio-close') as HTMLButtonElement | null;
+  const audioPlay = document.getElementById('audio-play') as HTMLButtonElement | null;
+  const audioStop = document.getElementById('audio-stop') as HTMLButtonElement | null;
+  const audioRateBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-rate]')];
+  const audioVoice = document.getElementById('audio-voice') as HTMLSelectElement | null;
+  const audioNow = document.getElementById('audio-now') as HTMLElement | null;
+  const dockSep = document.querySelector<HTMLElement>('.dock-sep');
+
+  const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+
+  if (!synth) {
+    if (audioBtn) audioBtn.hidden = true;
+    if (dockSep) dockSep.hidden = true;
+  } else {
+    let voices: SpeechSynthesisVoice[] = [];
+    let speaking = false;
+    let paused = false;
+    let currentRate = 1;
+    let customSpeech: { heading: string; text: string } | null = null;
+
+    function populateVoices() {
+      if (!synth || !audioVoice) return;
+      const list = synth.getVoices();
+      if (!list.length) return;
+      voices = [...list].sort((a, b) => {
+        const aEs = a.lang.toLowerCase().startsWith('es') ? 0 : 1;
+        const bEs = b.lang.toLowerCase().startsWith('es') ? 0 : 1;
+        return aEs - bEs || a.name.localeCompare(b.name);
+      });
+      const current = audioVoice.value;
+      audioVoice.replaceChildren();
+      for (const v of voices) {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        audioVoice.appendChild(opt);
+      }
+      if (current && voices.some((v) => v.voiceURI === current)) {
+        audioVoice.value = current;
+      }
+    }
+
+    populateVoices();
+    synth.addEventListener?.('voiceschanged', populateVoices);
+
+    function getReadableText(): { heading: string; text: string } {
+      const main = document.querySelector('main');
+      const h1 = main?.querySelector('h1')?.textContent?.trim() || document.title;
+      if (!main) return { heading: h1, text: h1 };
+      const nodes = main.querySelectorAll('h1, h2, h3, p, li');
+      const parts: string[] = [];
+      for (const n of nodes) {
+        if (n.closest('nav, button, script, style, [hidden], .sr-only')) continue;
+        const t = n.textContent?.replace(/\s+/g, ' ').trim();
+        if (t && t.length > 2) parts.push(t);
+      }
+      return { heading: h1, text: parts.join('. ').slice(0, 6000) };
+    }
+
+    function syncAudioUI() {
+      audioBtn?.classList.toggle('speaking', speaking && !paused);
+      if (audioPlay) {
+        audioPlay.textContent = !speaking ? 'Reproducir' : paused ? 'Reanudar' : 'Pausar';
+      }
+      if (audioStop) audioStop.disabled = !speaking;
+    }
+
+    function stopSpeech() {
+      synth?.cancel();
+      speaking = false;
+      paused = false;
+      if (audioNow) audioNow.textContent = 'Listo para leer esta página';
+      syncAudioUI();
+    }
+
+    function startSpeech(override?: { heading: string; text: string }) {
+      if (!synth) return;
+      synth.cancel();
+      if (override) customSpeech = override;
+      const { heading, text } = customSpeech ?? getReadableText();
+      if (!text) return;
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.rate = currentRate;
+      const selected = voices.find((v) => v.voiceURI === audioVoice?.value);
+      if (selected) {
+        utt.voice = selected;
+        utt.lang = selected.lang;
+      } else {
+        utt.lang = 'es-ES';
+      }
+      utt.onstart = () => {
+        speaking = true;
+        paused = false;
+        if (audioNow) audioNow.textContent = `Leyendo: ${heading}`;
+        syncAudioUI();
+      };
+      utt.onend = () => stopSpeech();
+      utt.onerror = () => stopSpeech();
+      synth.speak(utt);
+    }
+
+    audioPlay?.addEventListener('click', () => {
+      if (!speaking) {
+        startSpeech();
+      } else if (!paused) {
+        synth.pause();
+        paused = true;
+        if (audioNow) audioNow.textContent = 'En pausa';
+        syncAudioUI();
+      } else {
+        synth.resume();
+        paused = false;
+        syncAudioUI();
+      }
+    });
+
+    audioStop?.addEventListener('click', () => {
+      customSpeech = null;
+      stopSpeech();
+    });
+    for (const rBtn of audioRateBtns) {
+      rBtn.addEventListener('click', () => {
+        currentRate = Number(rBtn.dataset.rate || '1');
+        for (const b of audioRateBtns) b.classList.toggle('active', b === rBtn);
+        if (speaking) startSpeech();
+      });
+    }
+    audioVoice?.addEventListener('change', () => {
+      if (speaking) startSpeech();
+    });
+
+    document.addEventListener('lab:speak', (e) => {
+      const detail = (e as CustomEvent<{ heading?: string; text?: string }>).detail;
+      if (!detail?.text) return;
+      toggleAudio(true);
+      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text });
+    });
+
+    function toggleAudio(open: boolean) {
+      if (!audioPanel || !audioBtn) return;
+      audioPanel.hidden = !open;
+      audioBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        populateVoices();
+        const h1 = document.querySelector('main h1')?.textContent?.trim();
+        if (!speaking && audioNow && h1) audioNow.textContent = h1;
+      }
+    }
+
+    audioBtn?.addEventListener('click', () => {
+      const open = Boolean(audioPanel?.hidden);
+      toggleAudio(open);
+    });
+    audioClose?.addEventListener('click', () => toggleAudio(false));
+    window.addEventListener('beforeunload', () => synth.cancel());
+  }
+
+  // ---- 2. Chat del Lab sobre /search-index.json ----
+  interface IndexItem {
+    id: string;
+    kind: string;
+    title: string;
+    summary: string;
+    href: string;
+    external: boolean;
+    tags: string[];
+    priceLabel?: string;
+    searchText: string;
+  }
+
+  const chatBtn = document.getElementById('dock-chat-btn') as HTMLButtonElement | null;
+  const chatSheet = document.getElementById('chat-sheet') as HTMLElement | null;
+  const chatBackdrop = document.getElementById('chat-backdrop') as HTMLElement | null;
+  const chatClose = document.getElementById('chat-close') as HTMLButtonElement | null;
+  const chatForm = document.getElementById('chat-form') as HTMLFormElement | null;
+  const chatInput = document.getElementById('chat-input') as HTMLInputElement | null;
+  const chatMessages = document.getElementById('chat-messages') as HTMLElement | null;
+
+  let indexCache: IndexItem[] | null = null;
+
+  async function loadIndex(): Promise<IndexItem[]> {
+    if (indexCache) return indexCache;
+    try {
+      const res = await fetch('/search-index.json');
+      if (res.ok) {
+        indexCache = (await res.json()) as IndexItem[];
+        return indexCache;
+      }
+    } catch {}
+    return [];
+  }
+
+  function norm(str: string): string {
+    return str
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  const stopWords = new Set([
+    'que',
+    'hay',
+    'sobre',
+    'para',
+    'como',
+    'donde',
+    'cual',
+    'tienes',
+    'busco',
+    'quiero',
+    'algo',
+    'con',
+    'del',
+    'las',
+    'los',
+    'una',
+    'uno',
+    'por',
+  ]);
+
+  function findMatches(query: string, items: IndexItem[]): IndexItem[] {
+    const q = norm(query);
+    const words = q
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 2 && !stopWords.has(w));
+
+    const scored = items
+      .map((item) => {
+        const hay = norm(`${item.title} ${item.summary} ${item.kind} ${item.tags.join(' ')} ${item.searchText}`);
+        let score = 0;
+        if (q.includes('mazo') || q.includes('gratis') || q.includes('carta') || q.includes('recurso')) {
+          if (item.kind === 'mazo') score += 4;
+        }
+        if (q.includes('video') || q.includes('youtube') || q.includes('tiktok') || q.includes('reel')) {
+          if (item.kind === 'video') score += 4;
+        }
+        if (q.includes('blog') || q.includes('substack') || q.includes('articulo') || q.includes('ensayo')) {
+          if (item.kind === 'substack') score += 4;
+        }
+        for (const w of words) {
+          if (norm(item.title).includes(w)) score += 5;
+          else if (item.tags.some((t) => norm(t).includes(w))) score += 4;
+          else if (hay.includes(w)) score += 2;
+        }
+        return { item, score };
+      })
+      .filter((s) => s.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((s) => s.item);
+
+    return scored;
+  }
+
+  function appendMessage(role: 'user' | 'bot', text: string, matches?: IndexItem[]) {
+    if (!chatMessages) return;
+    const div = document.createElement('div');
+    div.className = `msg ${role === 'user' ? 'msg-user' : 'msg-bot'}`;
+    const p = document.createElement('p');
+    p.textContent = text;
+    div.appendChild(p);
+
+    if (matches && matches.length > 0) {
+      const ul = document.createElement('ul');
+      ul.className = 'res-list';
+      for (const m of matches) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.className = 'res-link';
+        a.href = m.href;
+        a.dataset.modalId = m.id;
+        a.addEventListener('click', () => setChat(false));
+        const k = document.createElement('span');
+        k.className = 'res-kind';
+        k.textContent = `${m.kind}${m.priceLabel ? ` · ${m.priceLabel}` : ''}${m.external ? ' ↗' : ' →'}`;
+        const t = document.createElement('span');
+        t.className = 'res-title';
+        t.textContent = m.title;
+        a.append(k, t);
+        li.appendChild(a);
+        ul.appendChild(li);
+      }
+      div.appendChild(ul);
+    }
+
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  async function askLab(question: string) {
+    const q = question.trim();
+    if (!q) return;
+    appendMessage('user', q);
+    const items = await loadIndex();
+    const matches = findMatches(q, items);
+    if (matches.length > 0) {
+      appendMessage('bot', `Encontré ${matches.length === 1 ? 'esta ficha' : `estas ${matches.length} fichas`} en Edhatsu Lab:`, matches);
+    } else {
+      appendMessage(
+        'bot',
+        'No encontré una coincidencia exacta todavía. Prueba buscar por «MetaAds», «IA», «mazos» o abrir el archivo completo en /lab/.',
+        items.slice(0, 2),
+      );
+    }
+  }
+
+  function setChat(open: boolean) {
+    if (!chatSheet || !chatBackdrop || !chatBtn) return;
+    chatSheet.hidden = !open;
+    chatBackdrop.hidden = !open;
+    chatBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      loadIndex();
+      chatInput?.focus();
+    }
+  }
+
+  chatBtn?.addEventListener('click', () => setChat(Boolean(chatSheet?.hidden)));
+  chatClose?.addEventListener('click', () => setChat(false));
+  chatBackdrop?.addEventListener('click', () => setChat(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (chatSheet && !chatSheet.hidden) setChat(false);
+      if (audioPanel && !audioPanel.hidden) {
+        audioPanel.hidden = true;
+        audioBtn?.setAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+
+  chatForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!chatInput) return;
+    const q = chatInput.value;
+    chatInput.value = '';
+    askLab(q);
+  });
+
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('[data-chat-q]')) {
+    chip.addEventListener('click', () => askLab(chip.dataset.chatQ ?? ''));
+  }
+
+  document.addEventListener('lab:open-chat', (e) => {
+    const q = (e as CustomEvent<{ query?: string }>).detail?.query?.trim() || '';
+    setChat(true);
+    if (q) askLab(q);
+  });
+</script>

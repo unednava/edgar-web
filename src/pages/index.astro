@@ -32,14 +32,14 @@ const latest = catalog[0];
           <a
             href={latest.href}
             class="latest-card card"
-            {...latest.external ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+            data-modal-id={latest.id}
           >
             <span class="latest-kicker mono">
               Última publicación · {kindLabels[latest.kind]}
             </span>
             <strong class="latest-title">{latest.title}</strong>
             <span class="latest-meta mono">
-              {formatShortDate(latest.date)} {latest.external ? '↗' : '→'}
+              {formatShortDate(latest.date)} · Abrir ficha →
             </span>
           </a>
         )
@@ -47,7 +47,7 @@ const latest = catalog[0];
     </section>
 
     <section class="wrap feed-section">
-      <CatalogExplorer items={catalog} tags={tags} initialLimit={6} showArchiveLink={true} />
+      <CatalogExplorer items={catalog} tags={tags} initialLimit={12} showArchiveLink={catalog.length > 12} />
     </section>
 
     {
@@ -63,7 +63,7 @@ const latest = catalog[0];
               <a href={substack.subscribe} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
                 Suscribirme gratis ↗
               </a>
-              <a href="/sobre-mi/" class="btn btn-ghost">
+              <a href="/sobre-mi/" class="btn btn-ghost" data-open-about>
                 Quién está detrás
               </a>
             </div>

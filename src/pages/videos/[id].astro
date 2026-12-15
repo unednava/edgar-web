@@ -71,6 +71,13 @@ const aiMarkdown = [
           Abrir en {platformLabels[d.platform]} ↗
         </a>
         {
+          d.altUrl && d.altPlatform && (
+            <a href={d.altUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+              Ver en {platformLabels[d.altPlatform]} ↗
+            </a>
+          )
+        }
+        {
           d.downloadUrl && (
             <a href={d.downloadUrl} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
               {d.downloadLabel ?? 'Descargar archivo'} ↗

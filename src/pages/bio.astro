@@ -13,7 +13,7 @@ const nameHighlight = at >= 0 ? word : '';
 const nameAfter = at >= 0 ? bio.name.slice(at + word.length) : '';
 ---
 
-<Base title={bio.title} description={bio.description}>
+<Base title={bio.title} description={bio.description} hideDock={true}>
   <a href="#contenido" class="skip-link">Saltar al contenido</a>
 
   <div class="top">

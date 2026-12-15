@@ -1,0 +1,169 @@
+---
+// Interactividad Nivel 2: prompt editable con variables antes de copiarlo a ChatGPT o Claude.
+import Icon from './Icon.astro';
+---
+
+<section class="pg card" aria-labelledby="pg-title" data-prompt-playground>
+  <header class="pg-head">
+    <p class="mono kicker">PROMPT EDITABLE · PRUÉBALO ANTES DE COPIAR</p>
+    <h2 id="pg-title">Personaliza esta instrucción con tus datos</h2>
+    <p class="pg-sub">Rellena los 3 campos y copia el prompt listo para pegar en ChatGPT o Claude.</p>
+  </header>
+
+  <div class="pg-fields">
+    <label class="pg-field">
+      <span class="mono">Tu negocio o producto</span>
+      <input type="text" data-var="negocio" placeholder="Ej. Clínica dental en Caracas" />
+    </label>
+    <label class="pg-field">
+      <span class="mono">Objetivo de la campaña</span>
+      <input type="text" data-var="objetivo" placeholder="Ej. Conseguir citas por WhatsApp" />
+    </label>
+    <label class="pg-field">
+      <span class="mono">Presupuesto diario</span>
+      <input type="text" data-var="presupuesto" placeholder="Ej. $15 USD/día en Meta" />
+    </label>
+  </div>
+
+  <pre class="pg-preview mono" data-pg-output></pre>
+
+  <div class="pg-foot">
+    <button type="button" class="btn btn-primary" data-pg-copy>
+      <Icon name="copy" size={16} />
+      <span data-pg-copy-txt>Copiar prompt listo</span>
+    </button>
+    <p class="pg-ojo">
+      <strong>Ojo:</strong> revisa que el anuncio no prometa resultados imposibles antes de publicarlo.
+    </p>
+  </div>
+</section>
+
+<style>
+  .pg {
+    margin-top: clamp(32px, 5vw, 48px);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .pg-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .pg-head h2 {
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+  .pg-sub {
+    font-size: 0.95rem;
+    color: var(--ink-2);
+  }
+  .pg-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pg-field span {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pg-field input {
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--field-border);
+    background: var(--bg);
+    color: var(--ink);
+    font: 500 0.92rem/1.2 var(--font);
+  }
+  .pg-preview {
+    margin: 0;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .pg-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .pg-ojo {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  @media (max-width: 760px) {
+    .pg-fields {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-prompt-playground]')) {
+    if (root.dataset.bound) continue;
+    root.dataset.bound = '1';
+
+    const inputs = {
+      negocio: root.querySelector<HTMLInputElement>('[data-var="negocio"]'),
+      objetivo: root.querySelector<HTMLInputElement>('[data-var="objetivo"]'),
+      presupuesto: root.querySelector<HTMLInputElement>('[data-var="presupuesto"]'),
+    };
+    const out = root.querySelector<HTMLElement>('[data-pg-output]');
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-pg-copy]');
+    const copyTxt = root.querySelector<HTMLElement>('[data-pg-copy-txt]');
+
+    function renderPrompt(): string {
+      const negocio = inputs.negocio?.value.trim() || '[tu negocio o producto]';
+      const objetivo = inputs.objetivo?.value.trim() || '[tu objetivo de campaña]';
+      const presupuesto = inputs.presupuesto?.value.trim() || '[tu presupuesto diario]';
+      const text = `Actúa como especialista en publicidad digital con foco en resultados medibles.
+
+Negocio: ${negocio}
+Objetivo principal: ${objetivo}
+Presupuesto disponible: ${presupuesto}
+
+Dame:
+1. 3 ángulos de anuncio directos (sin humo ni promesas exageradas).
+2. Qué métrica única debería vigilar los primeros 5 días.
+3. Señal clara para pausar un anuncio si no está funcionando.`;
+      if (out) out.textContent = text;
+      return text;
+    }
+
+    Object.values(inputs).forEach((el) => el?.addEventListener('input', renderPrompt));
+    renderPrompt();
+
+    copyBtn?.addEventListener('click', async () => {
+      const text = renderPrompt();
+      try {
+        await navigator.clipboard.writeText(text);
+        if (copyTxt) copyTxt.textContent = 'Prompt copiado ✓';
+      } catch {
+        if (copyTxt) copyTxt.textContent = 'No se pudo copiar';
+      }
+      window.setTimeout(() => {
+        if (copyTxt) copyTxt.textContent = 'Copiar prompt listo';
+      }, 2000);
+    });
+  }
+</script>

@@ -8,6 +8,8 @@ import ProductCard from '../../components/ProductCard.astro';
 import Icon from '../../components/Icon.astro';
 import BuyBox from '../../components/BuyBox.astro';
 import CopyForAI from '../../components/CopyForAI.astro';
+import FlipCards from '../../components/FlipCards.astro';
+import PromptPlayground from '../../components/PromptPlayground.astro';
 import { products, productUrl, formatPrice, type Product } from '../../data/shop';
 import { site } from '../../data/site';
 
@@ -137,6 +139,9 @@ const jsonLd = JSON.stringify([
         </div>
       )
     }
+
+    {p.sampleCards && p.sampleCards.length > 0 && <FlipCards cards={p.sampleCards} />}
+    {p.hasPromptPlayground && <PromptPlayground />}
 
     {
       p.details && p.details.length > 0 && (

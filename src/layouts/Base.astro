@@ -1,22 +1,26 @@
 ---
 import '../styles/global.css';
 import { site, substack } from '../data/site';
+import LabDock from '../components/LabDock.astro';
+import LabModal from '../components/LabModal.astro';
 import fontLatin from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
 
 interface Props {
   title?: string;
   description?: string;
-  noindex?: boolean; // páginas que no deben aparecer en buscadores (p. ej. la tienda vacía)
-  image?: string; // imagen para redes propia de la página (p. ej. la portada de un producto)
+  noindex?: boolean;
+  hideDock?: boolean;
+  image?: string;
   imageAlt?: string;
-  imageWidth?: number; // ancho real de esa imagen, para declararlo en og:image:width
-  imageHeight?: number; // alto real de esa imagen, para declararlo en og:image:height
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 const {
   title = site.title,
   description = site.description,
   noindex = false,
+  hideDock = false,
   image,
   imageAlt,
   imageWidth,
@@ -87,5 +91,7 @@ const personJsonLd = JSON.stringify({
   </head>
   <body>
     <slot />
+    {!hideDock && <LabModal />}
+    {!hideDock && <LabDock />}
   </body>
 </html>
