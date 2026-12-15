@@ -82,9 +82,9 @@ export const bioSocial: BioSocial[] = [
 export const bio = {
   title: `${site.name} · Enlaces`,
   description:
-    'Todos los enlaces de Edgar Navarro en un solo lugar: su web, la newsletter, los recursos gratis, las mentorías y su WhatsApp.',
+    'Todos los enlaces de Edhatsu (Edgar Navarro) en un solo lugar: su web, la newsletter, los recursos gratis, las mentorías y su WhatsApp.',
   name: site.name,
-  nameHighlight: 'Navarro', // palabra del nombre con la tira amarilla del collage
+  nameHighlight: '', // marca de una sola palabra: cabecera limpia, sin tira amarilla
   subtitle: 'Growth marketer. Campañas, datos y automatización, con los problemas incluidos.',
   motto: site.motto,
   llama: { src: '/brand/llama.webp', width: 48, height: 56 }, // misma proporción que el logo (24×28)

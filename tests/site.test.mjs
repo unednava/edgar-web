@@ -115,10 +115,13 @@ test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las
 
   assert.match(html, /wa\.me\/584140277848/, 'La página /bio/ no tiene el enlace de WhatsApp');
 
+  assert.match(html, /<h1[^>]*>Edhatsu<\/h1>/, 'La cabecera de /bio/ debe mostrar la marca Edhatsu sin tira amarilla');
+  assert.ok(!html.includes('<span class="hl">Edhatsu</span>'), '/bio/ no debe llevar tira amarilla en la marca');
+
   for (const social of [
     'https://www.youtube.com/@esedgarnavarro',
     'https://www.linkedin.com/in/edgnavarros',
-    'https://www.instagram.com/esedgarnavarro/',
+    'https://www.instagram.com/edhatsu/',
     'https://www.tiktok.com/@esedgarnavarro',
   ]) {
     assert.ok(html.includes(social), `Falta la red ${social} en /bio/`);
@@ -128,6 +131,15 @@ test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las
 test('la portada enlaza al canal de YouTube', () => {
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   assert.match(html, /https:\/\/www\.youtube\.com\/@esedgarnavarro/);
+});
+
+test('la marca Edhatsu se ve en la portada y en los metadatos', () => {
+  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  assert.match(html, /<span class="brand-name"[^>]*>Edhatsu<\/span>/, 'El encabezado no muestra el nombre Edhatsu');
+  assert.match(html, /<title>Edhatsu · Growth marketing, explicado fácil<\/title>/, 'El título de la portada no usa Edhatsu');
+  assert.match(html, /property="og:site_name" content="Edhatsu"/, 'og:site_name no usa Edhatsu');
+  assert.match(html, /"name":"Edgar Navarro"/, 'El JSON-LD Person debe mantener el nombre personal Edgar Navarro');
+  assert.match(html, /"alternateName":"Edhatsu"/, 'El JSON-LD Person debe incluir alternateName Edhatsu');
 });
 
 // Portada en 5 bloques (nov. 2026): el video protagonista abre la página y las secciones
@@ -198,7 +210,11 @@ test('la imagen para redes es 1200×630 y su texto alternativo sigue el titular'
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   const alt = /property="og:image:alt" content="([^"]*)"/.exec(html);
   assert.ok(alt, 'La portada no declara og:image:alt');
-  assert.match(alt[1], /recetas mágicas/, 'El texto alternativo de la imagen no menciona el titular actual');
+  assert.equal(
+    alt[1],
+    'Edhatsu · En marketing sobran las recetas mágicas.',
+    'El texto alternativo de la imagen no usa la marca Edhatsu y el titular actual',
+  );
 });
 
 // El rediseño quitó estas dos secciones de la portada, pero los componentes siguen en el repo.

@@ -29,8 +29,8 @@ export interface JourneyStep {
 }
 
 export const site = {
-  name: 'Edgar Navarro',
-  title: 'Edgar Navarro · Growth marketing, explicado fácil',
+  name: 'Edhatsu',
+  title: 'Edhatsu · Growth marketing, explicado fácil',
   description:
     'Soy growth marketer: ayudo a negocios a conseguir más clientes con campañas, datos y automatización. Aquí cuento cómo lo hago: lo que funciona, lo que no y cuánto cuesta.',
   headline: 'En marketing sobran las recetas mágicas.',
@@ -44,7 +44,7 @@ export const site = {
     // Deja vacío lo que aún no exista: el enlace se oculta solo.
     youtube: 'https://www.youtube.com/@esedgarnavarro',
     linkedin: 'https://www.linkedin.com/in/edgnavarros',
-    instagram: 'https://www.instagram.com/esedgarnavarro/',
+    instagram: 'https://www.instagram.com/edhatsu/',
     tiktok: 'https://www.tiktok.com/@esedgarnavarro',
   },
 

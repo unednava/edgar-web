@@ -1,4 +1,4 @@
-# CLAUDE.md — Web de Edgar Navarro
+# CLAUDE.md — Web de Edhatsu (Edgar Navarro)
 
 Contexto para futuras sesiones. Léelo antes de tocar nada.
 
@@ -101,8 +101,12 @@ sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "pa
   la X, Escape, tocar fuera o elegir un enlace). En ≤ 560 px el botón "Suscribirme" de la barra
   pasa al final del menú, porque no caben todos los botones. Los enlaces que se añadan en
   `Header.astro` salen solos en escritorio y en el menú.
-- **Logo (nov. 2026):** llama amarilla con borde negro y flecha roja hacia arriba + "Edgar Navarro"
-  en Plus Jakarta Sans 800. En la web: la llama como imagen (`public/brand/llama.webp`, versión
+- **Logo (nov. 2026):** llama amarilla con borde negro y flecha roja hacia arriba + "Edhatsu"
+  en Plus Jakarta Sans 800. La marca de la web es **Edhatsu** (`site.name`, logo, títulos,
+  `og:site_name` e imagen para redes); el nombre personal **Edgar Navarro** se mantiene en el
+  saludo ("Hola, soy Edgar Navarro"), `/sobre-mi/`, los mensajes de WhatsApp y el `Person` de
+  datos estructurados como `name` (con `alternateName: 'Edhatsu'`). El Instagram es
+  `@edhatsu` (`https://www.instagram.com/edhatsu/`); YouTube, LinkedIn y TikTok siguen igual. En la web: la llama como imagen (`public/brand/llama.webp`, versión
   con borde claro, sirve en claro y oscuro) y el nombre como texto. Va en el encabezado, en el
   pie de página, en el favicon (`favicon.png`, `apple-touch-icon.png`)
   y en la imagen para redes. Originales en `assets-src/logo/` (horizontal claro/oscuro, con y sin
@@ -229,7 +233,9 @@ El orden y los textos se editan en **`src/data/bio.ts`** (`bioLinks`):
 6. WhatsApp (con el mensaje ya escrito, tomado de `shop.whatsapp`)
 
 Después van las redes (`bioSocial`): **YouTube ya está activo
-(`https://www.youtube.com/@esedgarnavarro`)**, además de LinkedIn, Instagram y TikTok. Un enlace con
+(`https://www.youtube.com/@esedgarnavarro`)**, además de LinkedIn, Instagram
+(`https://www.instagram.com/edhatsu/`, `@edhatsu`) y TikTok. En `/bio/` la cabecera muestra solo
+"Edhatsu" (`bio.nameHighlight` vacío, sin tira amarilla). Un enlace con
 `href` vacío no aparece, así que basta con rellenarlo en `src/data/site.ts` (`site.social.*`) para
 que salga. La página es `src/pages/bio.astro`; el diseño sigue `global.css` (destacado negro con
 texto blanco en claro y amarillo con negro en oscuro, foco visible y `prefers-reduced-motion`).

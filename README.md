@@ -1,4 +1,4 @@
-# Web de Edgar Navarro
+# Web de Edhatsu (Edgar Navarro)
 
 Astro 7 + TypeScript, sitio estático. Sin frameworks de UI ni dependencias extra.
 
