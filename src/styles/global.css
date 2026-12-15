@@ -17,61 +17,75 @@
 }
 
 /*
-  Sistema visual: claro y cercano, con toques de collage (recortes de papel y tiras
-  amarillas). Colores sacados del collage: amarillo #fcd812, rojo de los rayos #9c301e.
-  Modo claro por defecto; el oscuro se activa con el botón del encabezado
-  (atributo data-theme="dark" en <html>).
-  Contrastes medidos (texto ≥ 4.5:1 en ambos modos; bordes de campos ≥ 3:1).
+  Sistema visual Edhatsu Lab:
+  - Modo Día (defecto): cuaderno técnico claro con retícula sutil de puntos (campañas y datos).
+  - Modo Noche (data-theme="dark"): consola oscura de laboratorio (automatizaciones e IA).
+  Contrastes verificados >= 4.5:1 en ambos modos; bordes de campos >= 3:1.
 */
 :root {
   color-scheme: light;
 
-  --bg: #f2f2ef; /* gris papel */
+  --bg: #f4f4f0;
+  --dot: rgba(20, 20, 20, 0.12);
   --surface: #ffffff;
-  --ink: #141414; /* 16.4:1 sobre --bg */
-  --ink-2: #45474d; /* 8.3:1 */
-  --muted: #5e6068; /* 5.6:1 */
-  --line: #e2e2dd;
-  --accent: #141414; /* negro: botones y enlaces */
-  --on-accent: #ffffff; /* 18.4:1 sobre --accent */
-  --hl: #fcd812; /* amarillo del collage: tiras detrás de palabras (texto negro encima, 13.1:1) */
-  --accent-soft: #fff3b8; /* amarillo pálido */
-  --warn: #9c301e; /* rojo de los rayos: 6.6:1 */
-  --warn-soft: #f6e3dc;
-  --field-border: #8a8c92; /* 3.4:1 sobre --surface */
-  --header-bg: rgba(242, 242, 239, 0.75);
-  --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 8px 24px rgba(20, 20, 20, 0.07);
-  --shadow-lg: 0 2px 4px rgba(20, 20, 20, 0.05), 0 24px 48px rgba(20, 20, 20, 0.12);
-  --paper-shadow: drop-shadow(0 6px 10px rgba(20, 20, 20, 0.18));
+  --surface-2: #ecece6;
+  --ink: #141414;
+  --ink-2: #3f4249;
+  --muted: #595d66;
+  --line: #dcdcd5;
+  --accent: #141414;
+  --on-accent: #ffffff;
+  --hl: #fcd812;
+  --accent-soft: #fff3b8;
+  --warn: #a62b17;
+  --warn-soft: #fce8e4;
+  --ok: #126b42;
+  --ok-soft: #e2f5ec;
+  --wip: #855600;
+  --wip-soft: #fff2c2;
+  --console: #1a4b78;
+  --console-soft: #e5eff8;
+  --field-border: #7d818a;
+  --header-bg: rgba(244, 244, 240, 0.84);
+  --shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 8px 24px rgba(20, 20, 20, 0.06);
+  --shadow-lg: 0 2px 4px rgba(20, 20, 20, 0.05), 0 24px 48px rgba(20, 20, 20, 0.11);
+  --paper-shadow: drop-shadow(0 6px 10px rgba(20, 20, 20, 0.16));
 
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --wrap: 1120px;
-  --radius: 20px;
-  --radius-sm: 12px;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --wrap: 1080px;
+  --radius: 16px;
+  --radius-sm: 10px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-
 :root[data-theme='dark'] {
-    color-scheme: dark;
-    --bg: #121212;
-    --surface: #1c1c1c;
-    --ink: #f2f2ef;
-    --ink-2: #c4c4c0;
-    --muted: #9e9e99;
-    --line: #2e2e2b;
-    --accent: #fcd812; /* en oscuro, los botones van en amarillo con texto negro */
-    --on-accent: #141414;
-    --hl: #fcd812;
-    --accent-soft: #3a3410;
-    --warn: #ff8a70;
-    --warn-soft: #3a211b;
-    --field-border: #6b6b66;
-    --header-bg: rgba(18, 18, 18, 0.75);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-    --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 48px rgba(0, 0, 0, 0.35);
-    /* en oscuro, contorno claro sutil para que las piezas negras no se pierdan */
-    --paper-shadow: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+  color-scheme: dark;
+  --bg: #0e1013;
+  --dot: rgba(240, 242, 245, 0.11);
+  --surface: #15181e;
+  --surface-2: #1e232c;
+  --ink: #f0f2f5;
+  --ink-2: #c2c8d1;
+  --muted: #939ba8;
+  --line: #282e38;
+  --accent: #fcd812;
+  --on-accent: #101214;
+  --hl: #fcd812;
+  --accent-soft: #332c10;
+  --warn: #ff8e7a;
+  --warn-soft: #361915;
+  --ok: #5ee2a0;
+  --ok-soft: #122d22;
+  --wip: #fcd812;
+  --wip-soft: #332c10;
+  --console: #7cc4ff;
+  --console-soft: #132538;
+  --field-border: #636b78;
+  --header-bg: rgba(14, 16, 19, 0.84);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 48px rgba(0, 0, 0, 0.45);
+  --paper-shadow: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
 }
 
 *,
@@ -82,21 +96,22 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 88px;
+  scroll-padding-top: 84px;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 22px 22px;
   color: var(--ink);
   font-family: var(--font);
-  font-size: 1.125rem; /* 18px: lectura cómoda para cualquier público */
+  font-size: 1.0625rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  /* Cambio de tema suave, sin saltos bruscos de brillo */
   transition:
-    background-color 300ms ease,
-    color 300ms ease;
+    background-color 260ms ease,
+    color 260ms ease;
 }
 
 a {
@@ -107,30 +122,35 @@ a {
 h1,
 h2,
 h3,
+h4,
 p {
   margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
 }
 
 .wrap {
   max-width: var(--wrap);
   margin: 0 auto;
-  padding-inline: 24px;
+  padding-inline: 20px;
 }
 
 .section {
-  padding-block: clamp(48px, 7vw, 80px);
+  padding-block: clamp(36px, 6vw, 68px);
 }
 
 .section-title {
-  font-size: clamp(1.875rem, 4vw, 2.625rem);
+  font-size: clamp(1.625rem, 3.6vw, 2.375rem);
   line-height: 1.12;
   letter-spacing: -0.025em;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .lead {
   color: var(--ink-2);
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
 }
 
 .btn {
@@ -138,19 +158,19 @@ p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 0 26px;
+  min-height: 46px;
+  padding: 0 22px;
   border-radius: 999px;
-  font: 600 1rem/1 var(--font);
+  font: 600 0.9375rem/1 var(--font);
   text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
     transform 160ms var(--ease-out),
     box-shadow 200ms var(--ease-out),
-    background-color 200ms ease;
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
-/* Respuesta inmediata al pulsar */
 .btn:active {
   transform: scale(0.97);
   transition-duration: 80ms;
@@ -161,7 +181,7 @@ p {
 }
 .btn-primary:hover {
   color: var(--on-accent);
-  background: color-mix(in srgb, var(--accent) 82%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 84%, var(--bg));
 }
 .btn-ghost {
   background: var(--surface);
@@ -180,14 +200,54 @@ p {
   box-shadow: var(--shadow);
 }
 
-/* ---------- Collage ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
 
-/* Los recortes pueden asomar por los bordes: nunca deben causar scroll horizontal */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1.5px solid currentColor;
+  transform: rotate(-2.5deg);
+}
+.stamp-ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.stamp-fail {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.stamp-wip {
+  color: var(--wip);
+  background: var(--wip-soft);
+}
+
+/* Evita desbordamiento horizontal en móvil */
 main {
   overflow-x: clip;
 }
 
-/* Tira de papel amarillo detrás de una palabra (usar en pocas palabras, no en todos los títulos) */
+/* Tira amarilla de acento */
 .hl {
   position: relative;
   z-index: 0;
@@ -204,8 +264,6 @@ main {
   border-radius: 2px;
 }
 
-/* Recorte de papel: pieza del collage, un poco girada y con sombra de papel.
-   Uso: <img class="cutout" style="--rot: -6deg" ...>. Son decorativas: alt="". */
 .cutout {
   display: block;
   height: auto;

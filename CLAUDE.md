@@ -1,4 +1,4 @@
-# CLAUDE.md — Web de Edhatsu (Edgar Navarro)
+# CLAUDE.md — Web de Edhatsu Lab (Edgar Navarro)
 
 Contexto para futuras sesiones. Léelo antes de tocar nada.
 
@@ -11,9 +11,54 @@ Herramientas: Google Ads, Meta Ads, GA4, Looker Studio, n8n, LLMs y OpenRouter.
 LinkedIn: https://www.linkedin.com/in/edgnavarros
 
 Está creando una marca personal como **growth marketer** (nov. 2026: Edgar prefiere presentarse así
-antes que como experto en IA; la IA es una herramienta más). Antes se planteó como **marketing real con IA**: paid media, datos y automatización
-explicados en videos de YouTube de ~7 minutos, con números reales y plantillas de n8n descargables.
-Inspiración: fazt.dev (lo mismo, pero para desarrollo con IA).
+antes que como experto en IA; la IA es una herramienta más). Inspiración: fazt.dev (lo mismo, pero
+para desarrollo con IA).
+
+**Marca actual (dic. 2026): Edhatsu Lab.** La marca visible es «Edhatsu» / «Edhatsu Lab»;
+`site.name = 'Edhatsu Lab'`, `site.brandShort = 'Edhatsu'` y `site.title =
+'Edhatsu Lab · Campañas, datos y automatizaciones'`. El nombre personal **Edgar Navarro** se mantiene
+en el saludo («Hola, soy Edgar Navarro»), `/sobre-mi/`, los mensajes de WhatsApp y el `Person` de
+datos estructurados (`name: 'Edgar Navarro'`, `alternateName: ['Edhatsu', 'Edhatsu Lab']`).
+Instagram es `@edhatsu` (`https://www.instagram.com/edhatsu/`); YouTube (`@esedgarnavarro`), LinkedIn
+(`https://www.linkedin.com/in/edgnavarros`) y TikTok (`@esedgarnavarro`) siguen igual. WhatsApp: `+58 414 0277848`.
+
+## Edhatsu Lab v1 (dic. 2026)
+
+La web pasó de ser una página personal clásica a un **laboratorio técnico abierto y buscable**,
+100 % estático (sin servidor ni frameworks de UI):
+
+- **Concepto:** cuaderno de trabajo de campañas, datos y automatizaciones. Todo lo publicado
+  (experimentos, videos, mazos, ensayos de Substack y bitácora) se reúne en un catálogo común con
+  identidad visual propia por formato.
+- **Portada mobile-first:** cabecera compacta, propuesta de dos líneas («De día hago campañas de
+  publicidad. De noche, automatizaciones.» + «Lo que funciona, lo que no y cuánto cuesta.»), tarjeta
+  de última publicación, buscador instantáneo, pastillas deslizables de formato y tema, feed inicial
+  de 6 fichas y enlace al archivo completo (`/lab/`). Al final, un bloque de Substack.
+- **Buscador sin servidor:** el índice estático `/search-index.json` se genera al compilar desde
+  `src/lib/catalog.ts` (`getCatalog()`) y alimenta `CatalogExplorer.astro` (filtro por texto,
+  formato y etiquetas en el navegador, sin dependencias).
+- **Colecciones:** `src/content/{lab,videos,bitacora}` en Markdown (Astro Content Collections,
+  definidas en `src/content.config.ts`). Los mazos vienen de `src/data/shop.ts` y los ensayos de
+  Substack de `src/data/blog.ts` (RSS en compilación); todo se suma en el catálogo común.
+  `lab` y `bitacora` todavía no tienen entradas publicadas: sus carpetas incluyen `_plantilla.md`
+  con `draft: true` para que Astro no avise de colecciones vacías. Los borradores se filtran en
+  `getCatalog()` y en los `getStaticPaths`, así que no se publican ni aparecen en el índice.
+- **Fichas con botón «Copiar para IA» (`CopyForAI.astro`):** cada ficha (experimento, video, mazo y
+  bitácora) ofrece un resumen en Markdown listo para pegar en ChatGPT o Claude.
+- **Mazos gratis / `$0+`:** los tres mazos (`antes-de-lanzar`, `campanas-en-claro`,
+  `pideselo-a-la-ia`) tienen `priceUsd: 0`; «Antes de lanzar» es gratis y los otros dos son «paga
+  lo que quieras» (`pricingModel: 'pwyw'`, se muestran como `$0+`). Se descargan con Gumroad Overlay
+  y, si quieren aportar en bolívares, hay enlace opcional a WhatsApp.
+- **Mentorías retiradas:** no existe `/mentorias/`; `public/_redirects` redirige `/mentorias` y
+  `/mentorias/` con 301 a `/` para no romper enlaces viejos. No volver a enlazar Mentorías en menú,
+  pie, portada ni `/bio/`. `src/data/mentoring.ts` y `MentoringTeaser.astro` quedan en el repo sin uso.
+- **Substack sin promesa semanal:** el copy dice «sin calendario fijo» y «solo cuando hay algo que
+  vale la pena». No prometer envíos «una vez por semana» ni frecuencia fija.
+- **Rutas generadas (12 páginas HTML):** `/`, `/lab/`, `/videos/`, `/videos/<id>/` (hoy
+  `/videos/marketing-sin-recetas-magicas/`), `/bitacora/`, `/recursos/`, las 3 fichas
+  `/recursos/<id>/`, `/sobre-mi/`, `/bio/` y `/404.html`. Además: `/sitemap-index.xml`,
+  `/search-index.json` y `/_redirects`. Las fichas de `/lab/<id>/` y `/bitacora/<id>/` se generan
+  solas cuando existan entradas publicadas.
 
 ## Tono y estrategia (obligatorio en cualquier texto)
 
@@ -21,181 +66,123 @@ Inspiración: fazt.dev (lo mismo, pero para desarrollo con IA).
   sin emojis de hype.
 - Se muestra lo que funciona, lo que no y cuánto cuesta.
 - Etapa inicial: la web prioriza credibilidad, contenido gratis y captar correos.
-  **Cambio de nov. 2026 (decisión de Edgar):** se pueden vender **recursos** (plantillas, guías,
-  automatizaciones) en la tienda `/recursos`. Solo ahí hay precios; el resto de la web no vende.
-  **Mentorías (nov. 2026, decisión de Edgar):** página `/mentorias/` con tres mentorías uno a uno
-  (anuncios en Meta y Google, hacer crecer tu negocio, marketing con IA), $40 USD la sesión de 1 hora
-  por Google Meet. Se reservan en su calendario de Google; el pago se coordina después (dólares con
-  tarjeta o bolívares a la tasa del día). Sin promesas de resultados (bloque "Lo que no te prometo").
-  Sigue sin haber plan PRO.
+  Los **mazos** son gratis o `$0+` (pago opcional); no volver a ponerles precio fijo. Lo que se
+  venda en el futuro debe ir solo en su ficha, sin promesas de resultados. No hay plan PRO.
 - Idioma: español neutro.
-- **Voz de Edgar (nov. 2026):** los textos se reescribieron con la skill `escribir-como-edgar`
+- **Voz de Edgar (nov. 2026):** los textos se escriben con la skill `escribir-como-edgar`
   (artesano, no gurú: calmado, sin promesas, los problemas se llaman problemas, frases cortas).
-  Úsala para cualquier texto nuevo. Titular actual: "En marketing sobran las recetas mágicas." (la tira
-  amarilla va en `mágicas`; el `h1` va corto a propósito). El resto del mensaje vive en la entradilla:
-  empieza por "Y falta gente que te muestre lo que pasa cuando de verdad inviertes dinero" y sigue
-  con "Soy growth marketer: llevo más de 7 años con presupuesto real en Meta y Google…".
-  El Hero tiene una sola llamada principal ("Suscribirme gratis") y el enlace "Conoce mi recorrido";
-  no vuelvas a meter "Ver recursos" ahí (ya está en el menú y en su bloque).
-  En la introducción se presenta como "growth marketer" y lo explica en la misma frase.
-- **No cambies el concepto visual, los textos ni el tono sin preguntar a Edgar.** Si algo es mejorable,
-  propónlo primero.
+  Titular clásico de la marca: "En marketing sobran las recetas mágicas." (la tira amarilla va en
+  `mágicas`). En el Lab la portada usa la propuesta de dos líneas:
+  "De día hago campañas de publicidad. De noche, automatizaciones." y
+  "Lo que funciona, lo que no y cuánto cuesta."
+- **No cambies el concepto visual, los textos ni el tono sin preguntar a Edgar.** Si algo es
+  mejorable, propónlo primero.
 - No añadas dependencias innecesarias: la web tiene que seguir siendo ligera.
 - Pide confirmación antes de cualquier acción irreversible o que use sus cuentas
   (crear repos, desplegar, borrar archivos).
 
-## Concepto visual
+## Concepto visual (Edhatsu Lab v1)
 
-Rediseño (nov. 2026), hecho con las skills `apple-design` y `apple-design-hig`.
-**El público no es técnico**: nada de referencias a programación (sin fuentes monoespaciadas,
-sin `nombres_con_guiones`, sin nombres de archivo, sin jerga como CPA, LLM o "paid media").
+Sistema visual de **laboratorio técnico**: retícula sutil de puntos, etiquetas y metadatos
+monoespaciados, y dos atmósferas reales que cambian con el tema.
 
-- Tono visual: **amigable y elegante, con toques de collage** (nov. 2026, pedido por Edgar).
-  Fondo gris papel `#f2f2ef`, esquinas redondeadas, botones en forma de píldora. Casi todo va
-  plano (filas, listas, bordes finos); la única tarjeta con sombra es la animación del inicio.
-- **Collage, solo "toques"** (Edgar eligió esto frente a un collage completo): 1 recorte por
-  sección, algo girado y con sombra de papel (clase `.cutout`, giro con `--rot`), y una tira de
-  papel amarillo detrás de **una** palabra (clase `.hl`) en el titular, la newsletter y la 404.
-  No llenar la web de piezas ni poner tiras en todos los títulos.
-  Piezas en uso (`public/collage/`): bombilla con estrellas (inicio, asomando sobre la tarjeta),
-  mano con pluma (sobre el lema de "Sobre mí"), diana (adelanto de mentorías), mujer con lupa y
-  gráfica (página de mentorías), megáfono / lupa / cerebro (temas de "De qué
-  hablo", definidos en `topics[].cutout`), pila de libros ("Junto a cada video"), bocadillo con
-  boca (newsletter) y hombre con bombilla (404).
-  **Biblioteca de recortes:** `assets-src/collage/` (no se publica), 126 piezas de 10 láminas en
-  `lamina-1/` … `lamina-10/`, con `catalogo-lamina-N.webp` para verlas de un vistazo y un
-  `README.md` con todos los nombres (megáfonos, lupas, manos, móviles, laptops, cámaras, trofeo,
-  reloj, cohete, Mona Lisa, mujer con lupa, diana, embudo, imán, cronómetro, ojo, microscopios, etc.). Edgar **tiene licencia** de las láminas; se
-  excluyeron las piezas con marca de agua de bancos de imágenes (detalle en ese README).
-  `main` tiene `overflow-x: clip` para que ningún recorte cause scroll horizontal.
-- **Que no parezca hecha con IA ni con plantilla** (revisión de nov. 2026). No volver a meter:
-  etiquetas tipo píldora con punto encima del título; texto verde pequeño encima de cada sección;
-  filas de tres tarjetas con icono en un cuadradito de color; tiras de "número grande sobre texto
-  pequeño"; miniaturas de video de relleno; sombras o brillos en todo. En los textos, evitar las
-  cadencias típicas: grupos de tres por costumbre, "no solo X, también Y", titulares con dos puntos
-  que "revelan", eslóganes vacíos ("Sin humo", "A tu ritmo"). Los títulos de sección van sin punto.
-  **Nunca prometer en presente lo que aún no existe** (videos, plantillas, newsletter): en futuro.
-  Lo que más humaniza la web y falta: un caso real con sus números.
-- Mientras `site.substack` esté vacío, los botones principales llevan a LinkedIn (`primaryCta`
-  en `site.ts`) y la sección de newsletter dice que arranca pronto; al pegar la dirección cambia sola.
-- **Modo claro por defecto.** El oscuro (fondo `#121212`) se activa con el botón de luna/sol del
-  encabezado; se guarda la elección en el navegador (`localStorage`) y se aplica antes de pintar.
-  En oscuro, los recortes llevan un contorno claro sutil (`--paper-shadow`) para no perderse.
-- **Colores: amarillo y negro del collage** (el verde anterior se retiró en nov. 2026). Botones y
-  enlaces en negro `#141414` (en oscuro, botones amarillos con texto negro); amarillo `#fcd812`
-  (`--hl`) para tiras y el botón de play; el rojo `--warn` (`#9c301e`) ya no se usa porque era
-  de los rayos de la gráfica de ejemplo.
-  **Paleta vino / verde oliva / rosa: probada en la vista previa y descartada** (nov. 2026).
-  Edgar prefiere el amarillo y negro; no volver a proponerla.
-- Tipografía única: **Plus Jakarta Sans** alojada en la propia web (paquete `@fontsource-variable/plus-jakarta-sans`, solo subconjuntos latino y latino extendido; sin Google Fonts), 18 px de base; títulos con tracking negativo.
-- Elemento distintivo: **desde nov. 2026 es el reproductor del video protagonista** en la portada
-  (miniatura e imagen de marca, sin cargar nada de YouTube hasta el clic). Antes era la tarjeta
-  animada "Así cuida la IA una campaña": una gráfica de clientes por semana (SVG propio,
-  sin librerías) que se dibujaba sola con tres pasos y botón para repetir. Ya no se muestra en la
-  web; el componente y sus textos (`heroExample` en `site.ts`) siguen en el repo por si Edgar quiere
-  recuperarla. Aquella tarjeta **no llevaba dinero, precios ni signos de moneda**.
-- Movimiento sutil: botones y tarjetas que reaccionan al pulsar; el video solo se carga al hacer clic.
-  Con `prefers-reduced-motion` todo aparece sin animación.
-- Barra superior translúcida (desenfoque), sólida con `prefers-reduced-transparency`.
-- **Menú en móvil** (≤ 760 px): botón ☰ que despliega los enlaces bajo la barra (se cierra con
-  la X, Escape, tocar fuera o elegir un enlace). En ≤ 560 px el botón "Suscribirme" de la barra
-  pasa al final del menú, porque no caben todos los botones. Los enlaces que se añadan en
-  `Header.astro` salen solos en escritorio y en el menú.
-- **Logo (nov. 2026):** llama amarilla con borde negro y flecha roja hacia arriba + "Edhatsu"
-  en Plus Jakarta Sans 800. La marca de la web es **Edhatsu** (`site.name`, logo, títulos,
-  `og:site_name` e imagen para redes); el nombre personal **Edgar Navarro** se mantiene en el
-  saludo ("Hola, soy Edgar Navarro"), `/sobre-mi/`, los mensajes de WhatsApp y el `Person` de
-  datos estructurados como `name` (con `alternateName: 'Edhatsu'`). El Instagram es
-  `@edhatsu` (`https://www.instagram.com/edhatsu/`); YouTube, LinkedIn y TikTok siguen igual. En la web: la llama como imagen (`public/brand/llama.webp`, versión
-  con borde claro, sirve en claro y oscuro) y el nombre como texto. Va en el encabezado, en el
-  pie de página, en el favicon (`favicon.png`, `apple-touch-icon.png`)
-  y en la imagen para redes. Originales en `assets-src/logo/` (horizontal claro/oscuro, con y sin
-  el lema "Lo que aprendí gastando presupuesto de verdad.", icono cuadrado).
-  El lema (`site.motto` en `site.ts`) va en el pie de página, bajo el logo, y en la imagen para redes.
-  El saludo del inicio va solo en texto (la llama se quitó de ahí para no repetirla con la del
-  encabezado); cuando haya foto de Edgar, va junto al saludo.
-- **Ilustraciones chibi de Edgar: probadas y descartadas** (nov. 2026). Se colocaron en el
-  encabezado, el saludo, "Sobre mí", la newsletter, la 404 y la imagen para redes, y a Edgar no
-  le gustó; se quitaron todas. Los archivos siguen en el historial de git (commit `71cb0eb`,
-  carpeta `public/edgar/`). No volver a ponerlas salvo que Edgar lo pida. Las versiones con
-  Bulbasaur no deben usarse nunca (personaje de Pokémon, con derechos de autor).
-- **Avatar de Edgar (nov. 2026):** ilustraciones en estilo cómic en `assets-src/avatar/` (no se
-  publica): 5 expresiones (riendo, enojado, dudando, pulgar arriba, sorprendido) y, en `pngtuber/`,
-  dos juegos (`con-mano/` y `sin-mano/`) de 4 posiciones de boca con el mismo encuadre (boca cerrada,
-  boca en «o», hablando, hablando fuerte); `sin-mano/` tiene además dos de parpadeo (ojos cerrados).
-  PNG 1024×1024 con el halo blanco del borde ya corregido (detalle en su README). Edgar las agregó a los
-  recursos del proyecto; **no están en la web**. Antes de colocarlas en alguna parte, preguntarle.
-- Logos de marcas en "Sobre mí", con sus colores originales sobre tarjetas blancas (en ambos modos).
-  Sacados de la web oficial de cada marca; Edgar confirmó que puede mostrarlos. Avior solo publica su
-  logo en blanco, por eso va sobre su rojo de marca (`#c81414`). **Cruz Roja no aparece**: su emblema
-  está protegido (Convenios de Ginebra) y requiere autorización expresa.
-- Todos los contrastes de texto ≥ 4.5:1 en ambos modos (valores en `global.css`).
-- Orden de la portada (nov. 2026, rediseño aprobado por Edgar; **5 bloques**):
-  1. **Presentación + video protagonista + marcas**: saludo, titular y presentación a la izquierda y,
-     a la derecha, el reproductor ligero del video (`3JMs-EYPVlE`, `featuredVideo` en
-     `src/data/videos.ts`) con la miniatura real; el `<iframe>` de `youtube-nocookie` solo se carga
-     al pulsar play. Al pie, la tira compacta con las 6 marcas.
-  2. **Blog**: lo último de Substack (solo si hay artículos).
-  3. **Recursos**: adelanto de la tienda (solo si hay productos).
-  4. **Mentorías**: adelanto de las tres mentorías.
-  5. **Newsletter**: invitación a suscribirse.
-  La gráfica animada de ejemplo, "De qué hablo" y "Los primeros videos" salieron de la portada
-  (sus componentes `Hero` antiguo, `Topics.astro` y `Videos.astro` siguen en el repo, sin usar).
-  Páginas aparte: `/sobre-mi/` (el "Sobre mí" completo), `/recursos` (tienda), `/mentorias/` y
-  `/bio/` (enlaces para redes).
-- Voz y estructura inspiradas en cómo comunica Vilma Núñez (adaptadas, no copiadas): saludo personal
-  al inicio, tuteo cercano, lema propio visible ("Lo que funciona, lo que no y cuánto cuesta"),
-  cada tema con su "qué" y su "cómo", recorrido real en pasos y newsletter como invitación ("¿Te sumas?").
-  Tono **modesto**: Edgar comparte lo que aprende; no se presenta como mentor ni gurú.
-  Sin mayúsculas de hype, sin ventas y sin cifras de audiencia que aún no existen.
-  Recorrido: solo hechos que Edgar confirmó. Empezó en **Conversion Moe**, una agencia de campañas
-  de conversión (nombre confirmado por Edgar).
+- **Retícula de puntos:** el `body` lleva un fondo de puntos sutil (`radial-gradient` con
+  `--dot`, separación de 22 px) sobre papel `#f4f4f0` en Modo Día y sobre grafito `#0e1013` en
+  Modo Noche. No quitarla: es la textura base del Lab.
+- **Modo Día (por defecto): cuaderno técnico.** Fondo papel `#f4f4f0`, superficies blancas,
+  texto `#141414`, líneas `#dcdcd5` y amarillo `#fcd812` como acento (`--hl`). Es el aspecto de
+  cuaderno de campañas y datos.
+- **Modo Noche (consola oscura).** Fondo `#0e1013`, superficies `#15181e`, texto `#f0f2f5`,
+  acento amarillo `#fcd812` y azul de consola `#7cc4ff` (`--console`) para kickers y estados.
+  Se activa con el botón sol/luna del encabezado, se guarda en `localStorage` (`theme`) y se
+  aplica antes de pintar desde `Base.astro`.
+- **Tipografía:** Plus Jakarta Sans alojada en la propia web (paquete
+  `@fontsource-variable/plus-jakarta-sans`, solo latino y latino extendido; sin Google Fonts) para
+  la lectura; **fuente monoespaciada del sistema (`--font-mono`) permitida y usada para códigos
+  (`EXP-001`), fechas, etiquetas, contadores, pills y metadatos**. El texto de lectura larga no va
+  en mono. Se mantiene el lenguaje sencillo para el público general (evitar jerga como CPA, LLM o
+  "paid media" en textos explicativos; los nombres de herramientas y las etiquetas del Lab sí van).
+- **Colores:** amarillo `#fcd812` + negro `#141414` + papel/grafito. El rojo `--warn` (`#a62b17` en
+  claro, `#ff8e7a` en oscuro) se usa en estados de error/fallo; verde `--ok` para éxito y `--wip`
+  para «en curso». **Paleta vino / verde oliva / rosa: descartada** (nov. 2026); no volver a proponerla.
+- **Marca en encabezado y pie:** llama (`public/brand/llama.webp`, versión con borde claro que
+  sirve en ambos modos) + «Edhatsu» + etiqueta amarilla `LAB` en monoespaciada. En el pie:
+  «Edhatsu Lab», el lema (`site.motto`: «Lo que aprendí gastando presupuesto de verdad.») y los
+  enlaces de secciones y redes.
+- **Tarjetas diferenciadas por formato (`CatalogCard.astro`):** experimento con código, sello de
+  estado y costo; video con plataforma, duración y «+ Archivo» si aplica; mazo con formato y precio
+  (`Gratis` / `$0+`); Substack como lectura larga externa; bitácora con etiqueta `> FUERA DE TURNO`.
+- **Interacción:** el buscador y los filtros de `CatalogExplorer.astro` funcionan en el navegador
+  (texto, formato, etiquetas y enlace a `/lab/`). Los botones y tarjetas reaccionan al pulsar; con
+  `prefers-reduced-motion` todo aparece sin animación. El video de YouTube usa reproductor ligero:
+  el `<iframe>` de `youtube-nocookie` solo se carga al pulsar play/«Reproducir video».
+- **Collage:** los toques de collage se conservan en `/sobre-mi/` (mano con pluma), la 404
+  (hombre con bombilla) y la biblioteca de `public/collage/` / `assets-src/collage/` (126 piezas
+  con licencia de Edgar; ver README). En la portada del Lab manda la retícula de puntos y el
+  lenguaje de laboratorio, sin llenar de recortes. No usar ilustraciones chibi de Edgar (probadas y
+  descartadas), ni versiones con Bulbasaur, ni el emblema de Cruz Roja (protegido).
+- **Ubicación del avatar de Edgar:** `assets-src/avatar/` (no se publica). No colocarlo en la web
+  sin preguntarle.
+- **Logos de marcas** en `/sobre-mi/`, con sus colores originales sobre tarjetas blancas; Avior
+  sobre su rojo de marca (`#c81414`). Cruz Roja no aparece.
+- **Accesibilidad y contraste:** contrastes de texto ≥ 4.5:1 en ambos modos, foco visible
+  (`:focus-visible`), enlace «Saltar al contenido», iconos decorativos con `aria-hidden="true"` y
+  cero scroll horizontal en 375 px. El modo oscuro se aplica antes del primer pintado.
+- **Barra superior:** translúcida con desenfoque, sólida con `prefers-reduced-transparency`. En
+  móvil hay menú desplegable (☰) que se cierra con la X, Escape, tocar fuera o elegir enlace.
+- **Que no parezca una plantilla genérica:** evitar etiquetas con punto decorativas sin propósito,
+  filas de tres tarjetas con iconos en cuadraditos de color, sombras en todo, eslóganes vacíos
+  («Sin humo», «A tu ritmo») y promesas en presente de lo que aún no existe. Los títulos de sección
+  van sin punto final.
 
 ## Stack
 
 - Astro 7 + TypeScript strict, sitio 100 % estático (`output: 'static'`).
 - Sin frameworks de UI, sin Tailwind. CSS propio con variables en `src/styles/global.css`.
-- Única integración: `@astrojs/sitemap`.
+- Única integración: `@astrojs/sitemap`. Sin dependencias añadidas para el buscador ni el catálogo:
+  JavaScript propio en los `.astro` (islas nativas) y `/search-index.json` generado en compilación.
+- Contenido en **Astro Content Collections** (`src/content.config.ts`): colecciones `lab`, `videos`
+  y `bitacora` con loader `glob` de Markdown. Los `draft: true` no se publican.
 - Node 24.18.0 (fijado en `.node-version`). Es el que trae preinstalado Workers Builds; Astro 7 exige ≥ 22.23.4.
 
 ## Dónde se edita cada cosa
 
 | Qué                                              | Archivo                         |
 |--------------------------------------------------|---------------------------------|
-| Todos los textos, marcas y redes                 | `src/data/site.ts`              |
-| Dirección de Substack (blog y newsletter)        | `src/data/site.ts` → `site.substack` |
-| Videos (añadir al principio de la lista)         | `src/data/videos.ts`            |
-| Video protagonista de la portada                 | `src/data/videos.ts` → `featuredVideo` (id de YouTube, título y nota) |
-| Próximos videos (si `videos` está vacío)         | `src/data/videos.ts` → `upcoming` |
-| Página completa "Sobre mí" (`/sobre-mi/`)         | `src/pages/sobre-mi.astro` (textos en `site.ts` → `about`, `journey`, `brands`) |
-| Página de enlaces para redes (`/bio/`)    | `src/data/bio.ts` (enlaces, redes, textos y logo de la llama) |
-| Colores, tipografía, estilos base                | `src/styles/global.css`         |
-| Orden de las secciones                           | `src/pages/index.astro`         |
-| Textos de la animación del inicio                | `src/data/site.ts` → `heroExample` (la gráfica y sus tiempos en `Hero.astro`) |
-| Saludo e introducción del inicio                 | `src/data/site.ts` → `site.greeting`, `site.intro` |
-| Botón principal (LinkedIn o newsletter)          | `src/data/site.ts` → `primaryCta` |
-| Texto y lema de "Sobre mí"                       | `src/data/site.ts` → `about` |
-| Recorrido en "Sobre mí"                          | `src/data/site.ts` → `journey` |
-| Temas ("De qué hablo")                           | `src/data/site.ts` → `topics` |
-| Lo que traerá cada video                         | `src/data/site.ts` → `extras` |
-| Página de error                                  | `src/pages/404.astro`           |
-| Productos de la tienda y número de WhatsApp      | `src/data/shop.ts`              |
-| Mentorías: textos, precio, enlace del calendario | `src/data/mentoring.ts` (`booking` vacío = no aparecen) |
-| Logos de marcas (archivos en `public/logos/`)    | `src/data/site.ts` → `brands` |
-| Recortes de collage                              | `public/collage/` (biblioteca completa en `assets-src/collage/`, ver su README) |
-| Palabra con tira amarilla en el titular          | `src/data/site.ts` → `site.headlineHighlight` |
-| Textos de la newsletter                          | `src/data/site.ts` → `newsletter` |
+| Textos, marca, lema y redes                      | `src/data/site.ts`              |
+| Dirección de Substack (RSS y botones)            | `src/data/site.ts` → `site.substack` |
+| Mazos: textos, precio (`Gratis` / `$0+`), Gumroad| `src/data/shop.ts`              |
+| Catálogo unificado y etiquetas (`getCatalog`)    | `src/lib/catalog.ts`            |
+| Índice estático de búsqueda                      | `src/pages/search-index.json.ts` → `/search-index.json` |
+| Colecciones de contenido                         | `src/content.config.ts` y `src/content/{lab,videos,bitacora}/*.md` |
+| Entrada de video (YouTube, TikTok, Reels)        | `src/content/videos/<id>.md`    |
+| Experimento del Lab                              | `src/content/lab/<id>.md`       |
+| Entrada de bitácora («Fuera de turno»)          | `src/content/bitacora/<id>.md`  |
+| Últimos artículos de Substack (RSS)              | `src/data/blog.ts`              |
+| Colores, retícula, tipografía y estilos base     | `src/styles/global.css`         |
+| Portada (hero, buscador, bloque Substack)        | `src/pages/index.astro`         |
+| Archivo completo `/lab/`                         | `src/pages/lab/index.astro`     |
+| Directorio `/videos/` y fichas de video          | `src/pages/videos/index.astro`, `src/pages/videos/[id].astro` |
+| Fichas de experimento y bitácora                 | `src/pages/lab/[id].astro`, `src/pages/bitacora/[id].astro` |
+| Página de enlaces para redes (`/bio/`)           | `src/data/bio.ts` (enlaces, redes, textos) y `src/pages/bio.astro` |
+| Página «Sobre mí» y sus textos                   | `src/pages/sobre-mi.astro`, `src/data/site.ts` (`about`, `journey`, `brands`) |
+| Tienda de mazos y fichas                         | `src/pages/recursos/index.astro`, `src/pages/recursos/[id].astro`, `src/data/shop.ts` |
+| Página 404                                       | `src/pages/404.astro`           |
 | Iconos                                           | `src/components/Icon.astro`     |
 | SEO, Open Graph, fuentes                         | `src/layouts/Base.astro`        |
-| URL pública (`site`), integraciones              | `astro.config.mjs`              |
-| Imagen Open Graph (1200×630)                     | `public/og.png`, plantilla en `scripts/og.html` (rehacerla cuando cambie el titular; el texto alternativo está en `Base.astro`) |
+| URL pública (`site`)                             | `astro.config.mjs`              |
+| Imagen Open Graph (1200×630)                     | `public/og.png`, plantilla en `scripts/og.html` (regenerar con Chrome si cambia el texto) |
+| Redirecciones                                    | `public/_redirects`             |
 | Despliegue en Cloudflare                         | `wrangler.jsonc`                |
 | Caché y cabeceras de seguridad                   | `public/_headers`               |
 
-Componentes en `src/components/`: Header, Hero, About, Topics, Videos, ShopTeaser, ProductCard,
-Newsletter, Footer, Icon, BuyBox, Blog, MentoringTeaser. Páginas: `index`, `sobre-mi`, `bio`,
-`recursos/index`, `recursos/[id]` (una por producto), `mentorias`, `404`. `Topics.astro` y
-`Videos.astro` siguen en el repo aunque la portada ya no los usa.
+Componentes activos en `src/components/`: `Header`, `Footer`, `CatalogExplorer`, `CatalogCard`,
+`CopyForAI`, `About`, `Newsletter`, `ProductCard`, `BuyBox`, `Icon`. Páginas: `index`, `lab/index`,
+`lab/[id]`, `videos/index`, `videos/[id]`, `bitacora/index`, `bitacora/[id]`, `recursos/index`,
+`recursos/[id]`, `sobre-mi`, `bio`, `404` y el endpoint `search-index.json.ts`.
+Componentes/datos antiguos que siguen en el repo sin uso: `Hero.astro`, `Topics.astro`,
+`Videos.astro`, `Blog.astro`, `ShopTeaser.astro`, `MentoringTeaser.astro`, `src/data/mentoring.ts`
+y `src/data/videos.ts` (no se renderizan; no rompen el build).
 
 ## Comandos
 
@@ -207,175 +194,159 @@ npm test          # pruebas del sitio: node --test tests/site.test.mjs (0 depend
 npm run preview   # sirve dist/ en local
 ```
 
-`npm run build` tiene que terminar con 0 errores, 0 warnings y 0 hints antes de hacer push.
+`npm run build` tiene que terminar con **0 errores, 0 warnings y 0 hints** antes de hacer push.
+Si aparecen avisos de colecciones vacías, revisar que existan los `_plantilla.md` con `draft: true`
+en `src/content/lab/` y `src/content/bitacora/`; no borrarlos sin tener entradas reales.
 
 `npm test` usa el corredor de pruebas que ya trae Node 24 (`node --test`), sin paquetes añadidos.
-`tests/site.test.mjs` revisa sobre `dist/` las 9 páginas y el sitemap, que las imágenes referidas
-estén, el JSON-LD válido, los enlaces internos, el Gumroad Overlay, el calendario incrustado de
-mentorías, los enlaces de `/bio/` y el orden de los bloques de la portada (video protagonista →
-blog → recursos → mentorías → newsletter). Conviene correrlo después de `npm run build` (necesita
-`dist/` generado).
+`tests/site.test.mjs` revisa sobre `dist/` las 12 páginas HTML, el sitemap, `/search-index.json`,
+la redirección de `/mentorias`, las imágenes locales, el JSON-LD válido, los enlaces internos, el
+buscador y los filtros de la portada, el bloque de Substack sin promesa semanal, las fichas de
+mazos (`$0+`/`Gratis`, «Copiar para IA», Gumroad sin `?wanted=true`), `/bio/` y `og.png`
+(`1200×630` con el texto alternativo de Edhatsu Lab). Conviene correrlo después de `npm run build`
+(necesita `dist/` generado).
 
-## Página de enlaces para redes (`/bio/`, activa desde nov. 2026)
+## Página de enlaces para redes (`/bio/`)
 
-Es la página tipo Linktree que Edgar pone en la biografía de sus redes sociales: una sola columna,
-**sin menú ni pie largo** (solo un botón de sol/luna, la llama de `public/brand/llama.webp`, el
-nombre, los enlaces y, al final, las redes activas y el lema). Entra en el sitemap y las pruebas la
-revisan como una página más.
+Es la página tipo Linktree para la biografía de las redes: una sola columna, sin menú ni pie largo
+(solo botón de tema, la llama de `public/brand/llama.webp`, el nombre `Edhatsu Lab` en limpio sin
+tira amarilla, los enlaces, las redes activas y el lema). El orden y los textos viven en
+`src/data/bio.ts` (`bioLinks`):
 
-El orden y los textos se editan en **`src/data/bio.ts`** (`bioLinks`):
+1. **Edhatsu Lab** (`/`, botón destacado)
+2. Substack (ensayos largos cuando hay algo que vale la pena, sin calendario fijo)
+3. Directorio de videos (`/videos/`)
+4. Antes de lanzar (Gratis)
+5. Mazos y recursos (`$0+`)
+6. WhatsApp (mensaje ya escrito, tomado de `shop.whatsapp`)
 
-1. Mi web (`/`, es el botón destacado)
-2. Substack
-3. Antes de lanzar (Gratis)
-4. Recursos
-5. Mentorías 1 a 1
-6. WhatsApp (con el mensaje ya escrito, tomado de `shop.whatsapp`)
+Después van las redes (`bioSocial`): YouTube (`https://www.youtube.com/@esedgarnavarro`), LinkedIn,
+Instagram (`https://www.instagram.com/edhatsu/`, `@edhatsu`) y TikTok. **No incluye Mentorías.**
+Un enlace con `href` vacío no aparece. La página es `src/pages/bio.astro`; el diseño sigue
+`global.css` (destacado negro con texto blanco en claro y amarillo con negro en oscuro, foco
+visible y `prefers-reduced-motion`).
 
-Después van las redes (`bioSocial`): **YouTube ya está activo
-(`https://www.youtube.com/@esedgarnavarro`)**, además de LinkedIn, Instagram
-(`https://www.instagram.com/edhatsu/`, `@edhatsu`) y TikTok. En `/bio/` la cabecera muestra solo
-"Edhatsu" (`bio.nameHighlight` vacío, sin tira amarilla). Un enlace con
-`href` vacío no aparece, así que basta con rellenarlo en `src/data/site.ts` (`site.social.*`) para
-que salga. La página es `src/pages/bio.astro`; el diseño sigue `global.css` (destacado negro con
-texto blanco en claro y amarillo con negro en oscuro, foco visible y `prefers-reduced-motion`).
+## Blog y newsletter: Substack
+
+Estado (dic. 2026): `site.substack = 'edgarnavarro.substack.com'`. Los botones «Suscribirme» llevan
+a `/subscribe`. Hay un artículo publicado (`por-que-abro-este-espacio-y-que-es`), que llega al
+catálogo como ficha de tipo `substack` (enlace externo) y a la tarjeta de última publicación.
+El RSS se lee en compilación (`src/data/blog.ts`); si se quiere refrescar sin cambiar código, queda
+pendiente un deploy hook diario de Cloudflare.
+
+- **Sin promesa semanal:** no decir «una vez por semana» ni «cada semana». El copy actual del Lab:
+  «Ensayos largos en Substack, sin calendario fijo», kicker «SUBSTACK · SIN CALENDARIO FIJO» y
+  texto «Solo te escribo cuando hay un experimento, análisis o recurso que de verdad vale la pena.
+  Sin envíos por cumplir.». No hay formulario incrustado de Substack.
+- `site.substack` vacío: botones a LinkedIn y aviso de que la newsletter arranca pronto.
+
+## Mazos y recursos (`/recursos`, activa)
+
+Tienda Gumroad: https://soyedgarnavarro.gumroad.com (usuario `soyedgarnavarro`). Productos:
+«Antes de lanzar» (gratis, 18 cartas), «Campañas en claro» (`$0+`, 54 cartas) y «Pídeselo a la IA»
+(`$0+`, 36 cartas): mazos tamaño póker en PDF para imprimir. Portadas en `public/recursos/`
+(1005×565); textos y precios en `src/data/shop.ts` → `products`. Si Edgar cambia algo en Gumroad,
+actualizarlo también aquí. El WhatsApp (`+58 414 0277848`) está en `shop.ts`.
+
+- **Precio:** `pricingModel: 'gratis'` → «Gratis»; `pricingModel: 'pwyw'` → `$0+` («paga lo que
+  quieras»). Todos los productos actuales tienen `priceUsd: 0`. No volver a precios fijos en los
+  mazos sin que Edgar lo apruebe.
+- **Gumroad Overlay:** `BuyBox.astro` enlaza al producto normal de Gumroad y `gumroad.js` añade
+  `?overlay=true`, abriendo el formulario/descarga encima de la web. **No añadir `?wanted=true`**
+  (Gumroad se salta el modal y saca al visitante). El script de Gumroad solo se carga en las fichas
+  de producto. Oculta `.logo-full` para que no deje hueco.
+- **Botones de descarga:** «Descargar gratis» o «Descargar ($0+)». En los `$0+` hay además un
+  enlace opcional «Aportar en bolívares» por WhatsApp; no se muestra precio en bolívares (la tasa
+  cambia a diario).
+- **«Copiar para IA»:** cada ficha incluye `CopyForAI.astro` con un resumen en Markdown (precio,
+  enlace de descarga, descripción, qué incluye y detalles) para pegar en ChatGPT/Claude.
+- **Ficha propia `/recursos/<id>/`:** ruta «Recursos / nombre», portada, formato, descripción,
+  `CopyForAI`, `BuyBox`, «Qué incluye», «Para quién es», «Sobre este recurso» y «Otros recursos».
+  La portada es la imagen al compartir (`image`, `imageAlt`, `imageWidth`, `imageHeight` en
+  `Base.astro`); sin portada se usa `og.png`. Datos para buscadores: `Product` + `BreadcrumbList`.
+  Las tarjetas (`ProductCard.astro`) son enteras un enlace a la ficha; muestran precio y
+  «Ver recurso». El `id` es la dirección: no cambiarlo.
+- **Tienda `/recursos/`:** rejilla de productos, bloque «Cómo descargar» y contacto por WhatsApp.
+  Sin productos: sin enlace en menú, `noindex` y mensaje de preparación (filtro en `astro.config.mjs`).
+
+## Mentorías (retiradas en Edhatsu Lab v1)
+
+La página `/mentorias/` se retiró y ya no se genera. `public/_redirects` tiene:
+
+```text
+/mentorias / 301
+/mentorias/ / 301
+```
+
+para redirigir enlaces viejos a `/`. No añadir enlaces a Mentorías en el menú, pie, portada,
+`/bio/` ni textos nuevos. `src/data/mentoring.ts` y `src/components/MentoringTeaser.astro` quedan
+en el repo sin uso; no hace falta borrarlos. Las pruebas verifican que `dist/mentorias/index.html`
+no exista y que `dist/_redirects` contenga las redirecciones.
+
+## Colecciones de contenido y buscador
+
+- `src/content/lab/*.md`: `code` (`EXP-001`), `title`, `date` (`YYYY-MM-DD`), `summary`,
+  `status` (`funciono` | `fallo` | `en-curso`), `cost`, `hypothesis`, `result`, `tags`,
+  `downloadUrl`/`downloadLabel` opcionales, `featured`, `draft`.
+- `src/content/videos/*.md`: `title`, `date`, `platform` (`youtube` | `tiktok` | `instagram`),
+  `url`, `youtubeId` opcional, `duration`, `summary`, `tags`, `downloadUrl`/`downloadLabel`
+  opcionales, `featured`. La ficha `/videos/<id>/` muestra reproductor ligero si hay `youtubeId`
+  (carga `youtube-nocookie.com` solo al pulsar), enlace a la plataforma, descarga si existe y
+  «Copiar para IA».
+- `src/content/bitacora/*.md`: `title`, `date`, `summary`, `category` (`videojuegos` | `personal` |
+  `notas`), `tags`, `featured`, `draft`. Se muestra bajo «Fuera de turno».
+- Los archivos `_plantilla.md` de `lab` y `bitacora` llevan `draft: true` y sirven para mantener
+  las colecciones activas mientras están vacías; **no aparecen** en catálogo, búsqueda ni páginas.
+  Al crear una entrada real, usar `draft: false` (o quitarlo) y mantener/eliminar la plantilla solo
+  si ya hay al menos un archivo en esa carpeta.
+- `getCatalog()` en `src/lib/catalog.ts` une lab + videos + mazos + Substack + bitácora, ordena por
+  fecha descendente y calcula `searchText`, etiquetas y metadatos por tipo. `search-index.json`
+  expone la lista sin el texto interno pesado; el filtrado ocurre en `CatalogExplorer.astro`
+  (atributos `data-search`, `data-kind`, `data-tags` en cada `CatalogCard`).
+- `/lab/` es el archivo completo con buscador y filtros; `/videos/` filtra solo videos; `/bitacora/`
+  filtra solo bitácora y muestra estado vacío si aún no hay entradas.
 
 ## Cómo se publica
 
-- Hosting: **Cloudflare Workers con static assets** (gratis), conectado al repo de GitHub
-  mediante Workers Builds. Cada `git push` a `main` compila y publica sola la web.
+- Hosting: **Cloudflare Workers con static assets** (gratis), conectado al repo de GitHub mediante
+  Workers Builds. Cada `git push` a `main` compila y publica sola la web.
 - En el panel de Cloudflare: build command `npm run build`, deploy command `npx wrangler deploy`.
 - Worker: `web` (cuenta edgar14np@gmail.com). URL pública: https://web.edgar14np.workers.dev
 - El `name` de `wrangler.jsonc` tiene que coincidir con el nombre del Worker en Cloudflare (`web`).
-- `wrangler.jsonc` indica que se sirva `./dist`. Wrangler no está en las dependencias:
-  Cloudflare lo descarga al desplegar.
-- Si cambia la URL pública (dominio propio), actualiza `site` en `astro.config.mjs`
-  y la línea `Sitemap:` de `public/robots.txt`.
+- `wrangler.jsonc` indica que se sirva `./dist`. Wrangler no está en las dependencias: Cloudflare lo
+  descarga al desplegar.
+- Si cambia la URL pública (dominio propio), actualiza `site` en `astro.config.mjs` y la línea
+  `Sitemap:` de `public/robots.txt`. `public/_redirects` se sirve tal cual desde `public/`.
+- Edhatsu Lab v1 se está preparando en la rama `edhatsu-lab`; cuando Edgar apruebe el resultado, se
+  integra a `main` y se verifica en vivo (incluida la redirección 301 de `/mentorias/`).
 
 ## Dominio propio (preparado, no activado)
 
 1. Comprar el dominio en Cloudflare Registrar (queda ya en la misma cuenta).
 2. Workers & Pages → el worker `web` → Settings → Domains & Routes → Add → Custom domain →
-   escribir el dominio (p. ej. `edgarnavarro.com`). Cloudflare crea el DNS y el certificado.
+   escribir el dominio (p. ej. `edhatsu.com`). Cloudflare crea el DNS y el certificado.
 3. Opcional: añadir también `www.` y redirigirlo al dominio principal (Rules → Redirect Rules).
 4. Cambiar `site` en `astro.config.mjs` y la línea `Sitemap:` en `public/robots.txt`, commit y push.
 5. Opcional: desactivar la URL `*.workers.dev` en Settings → Domains & Routes para evitar contenido duplicado.
 
-## Blog y newsletter: Substack (activo: https://edgarnavarro.substack.com)
-
-Estado (nov. 2026): `site.substack = 'edgarnavarro.substack.com'`. Los botones "Suscribirme" llevan a
-`/subscribe`. Edgar cambió la dirección al empezar (antes era `edgar14np.substack.com`); si la cambia
-otra vez, se toca solo esa línea en `src/data/site.ts`. Ya hay un artículo publicado
-(`por-que-abro-este-espacio-y-que-es`), así que el enlace "Blog" (menú y pie) y la sección
-"Lo último del blog" aparecen, con los artículos que traiga el RSS.
-
-Edgar eligió **Substack** (nov. 2026) con un **botón que lleva a Substack** (no un formulario
-dentro de la web). Cómo funciona `site.substack` (`src/data/site.ts`; vale con o sin `https://`
-y también un dominio propio):
-- Con dirección: botones "Suscribirme" → `<dirección>/subscribe`, sección newsletter con "¿Te sumas?"
-  y datos para buscadores (`sameAs`) con el Substack.
-- Vacía: botones a LinkedIn y "La newsletter arranca pronto".
-
-Descartado a propósito: el formulario incrustado de Substack (iframe con su estilo, no respeta el
-diseño ni el modo oscuro) y el envío del correo a su API no documentada (puede romperse sin aviso).
-
-**Sección "Lo último del blog"** (`src/components/Blog.astro`, datos en `src/data/blog.ts`), entre
-la tienda y la newsletter: muestra los 3 últimos artículos. Se llena sola leyendo el RSS de
-Substack (`<dirección>/feed`) al compilar, o con `manualPosts` si se quieren elegir a mano.
-Solo se actualiza al volver a publicar la web (un push a main). Sin artículos, no aparece.
-
-## Tienda de recursos (`/recursos`, activa desde nov. 2026)
-
-Tienda de Gumroad: https://soyedgarnavarro.gumroad.com (usuario `soyedgarnavarro`). Productos en la web:
-"Antes de lanzar" (gratis, 18 cartas), "Campañas en claro" ($12, 54 cartas) y "Pídeselo a la IA"
-($9, 36 cartas): mazos tamaño póker en PDF para imprimir. Textos sacados de su ficha en Gumroad;
-portadas en `public/recursos/` (copiadas de Gumroad, 1005×565). Si Edgar cambia precio o textos en
-Gumroad, hay que cambiarlos también en `shop.ts`. El número de WhatsApp (`+58 414 0277848`) está
-configurado en `shop.ts`, así que "Cómo comprar" muestra las dos opciones.
-
-La web solo **muestra** los recursos con diseño de tienda; el cobro lo sigue haciendo Gumroad o
-Edgar por WhatsApp, pero ya no hace falta salir de la página:
-- **En dólares (Gumroad Overlay):** en la ficha, "Comprar en dólares" (y "Descargar gratis" en
-  los gratis) abre la ventana de Gumroad **encima de la propia página**. Se arma con
-  `gumroad.js` y un enlace normal al producto en Gumroad (`href={p.gumroad}` en `BuyBox.astro`):
-  el script añade `?overlay=true` y abre el formulario de pago/descarga sin salir de la web.
-  **No añadir `?wanted=true` al enlace**: con ese parámetro Gumroad se salta el modal y manda al
-  visitante a su propia página. Gumroad cobra y envía el PDF por correo como siempre. El script
-  solo se carga en las fichas de producto: la portada y la tienda quedan sin JavaScript externo.
-  Al abrir el modal, Gumroad inyecta un `<span class="logo-full"></span>` vacío dentro del botón;
-  se oculta con `.actions :global(.logo-full) { display: none; }` para que no deje 8 px de hueco.
-- **En bolívares (panel desplegable):** "Pagar en bolívares" despliega un panel en la misma ficha
-  con el precio de referencia en USD, cómo se paga a tasa del día y un botón a **WhatsApp**
-  (`+58 414 0277848`) con el mensaje listo ("Quiero comprar «X» ($19 USD) y pagar en bolívares").
-  Edgar responde con el monto del día. **El precio en la web va solo en dólares**: la tasa cambia
-  casi a diario.
-- Precio 0 → "Gratis" y botón "Descargar gratis" (sin opción de bolívares).
-
-**Cada producto tiene su propia página: `/recursos/<id>/`** (nov. 2026, pedido por Edgar),
-generada desde `src/pages/recursos/[id].astro`. Contiene: ruta "Recursos / nombre", ficha
-(formato, nombre, descripción), bloque de compra (`BuyBox.astro`: precio en USD, "Comprar en
-dólares" → Gumroad y "Pagar en bolívares" → WhatsApp), "Qué incluye", "Para quién es",
-"Sobre este recurso", "Cómo comprar" (no en los gratis) y "Otros recursos". Con portada: imagen a
-la izquierda; sin portada: ficha y compra lado a lado (el nombre no se repite). La portada es
-también la imagen al compartir el enlace: se pasa a `Base.astro` con `image`, `imageAlt`,
-`imageWidth` e `imageHeight` (1005×565), que emiten `og:image:width` y `og:image:height`. Sin esas
-props, la imagen general `og.png` declara sus 1200×630. Datos para buscadores `Product` + `BreadcrumbList`.
-Las tarjetas (`ProductCard.astro`, en la tienda, el adelanto y "Otros recursos") son enteras un
-enlace a la página del producto y muestran precio y "Ver recurso"; los botones de compra solo
-están en la página del producto. El `id` es la dirección: no cambiarlo una vez publicado.
-
-Dónde se edita: `src/data/shop.ts` → `products` (id, title, format, description, includes,
-forWho y details opcionales, priceUsd, gumroad, cover opcional en `public/recursos/` 1005×565,
-featured) y `shop.whatsapp` (número con código de país; vacío = sin botón de bolívares).
-Componentes: `ProductCard.astro`, `BuyBox.astro`, `ShopTeaser.astro` (adelanto con hasta 3
-destacados en la principal, tras los videos), `src/pages/recursos/index.astro` (todos los
-productos + "Cómo comprar") y `src/pages/recursos/[id].astro` (página de cada producto).
-
-Mientras `products` esté vacío: sin enlace "Recursos" en el menú, sin adelanto en la principal,
-`/recursos` dice que los primeros están en preparación, lleva `noindex` y no entra en el sitemap
-(filtro en `astro.config.mjs`). Sin imagen de portada, la tarjeta usa una portada tipográfica con
-el nombre (que entonces no se repite debajo). Nunca publicar productos de ejemplo.
-
-WhatsApp configurado en `src/data/shop.ts` (`+58 414 0277848`) para pagos en bolívares y consultas.
-
-## Mentorías (`/mentorias/`, activa desde nov. 2026)
-
-Tres mentorías uno a uno de 1 hora por Google Meet a $40 USD: anuncios en Meta y Google, hacer
-crecer tu negocio y marketing con IA. El contenido vive en `src/data/mentoring.ts` (`mentoring`,
-`plans` y `hasMentoring`); la página es `src/pages/mentorias.astro`.
-
-- **Calendario dentro de la web:** `mentoring.bookingEmbed` (versión embebible del mismo
-  Appointment Schedule de Google Calendar) se incrusta en la página y el botón "Ver horarios"
-  salta a `#reservar`. `mentoring.booking` es el enlace normal para abrirlo en otra pestaña, como
-  respaldo. Se reserva día y hora ahí; el pago se coordina después.
-- **Consultas por WhatsApp:** el número de `shop.whatsapp` (`+58 414 0277848`) con mensaje ya
-  escrito (`mentoringWhatsappLink()` en `mentoring.ts`) aparece junto al precio, en cada una de las tres
-  mentorías y en el pie de dudas (antes ese enlace llevaba a LinkedIn).
-- **Pago claro desde arriba:** junto a `$40 USD` se indica que se acepta tarjeta en dólares o
-  bolívares a la tasa del día.
-- Sin promesas de resultados (bloque "Lo que no te prometo").
-
-Acotación: `booking` vacío = la sección de mentorías no aparece y `hasMentoring` queda en `false`.
-
 ## Skills de diseño instaladas (`.claude/skills/`)
 
 - `apple-design`: de Emil Kowalski (github.com/emilkowalski/skills, commit f1090be, licencia MIT).
-  Movimiento fluido, transiciones, tipografía y reduced-motion en la web.
-- `apple-design-hig`: de Dick Wu (github.com/dickwu/apple-design-skill, commit ff4ebdd). Revisión de
-  diseño con las Human Interface Guidelines de Apple. El texto de las HIG es de Apple; se omitió
-  su script `scripts/pull-hig.mjs` (solo sirve para volver a descargarlas).
+- `apple-design-hig`: de Dick Wu (github.com/dickwu/apple-design-skill, commit ff4ebdd); se omitió
+  su script `scripts/pull-hig.mjs`.
 - `escribir-como-edgar`: la voz de Edgar para cualquier texto (copia de la skill de su cuenta de
-  Claude, nov. 2026). Si Edgar la cambia en su cuenta, volver a copiarla aquí.
+  Claude, nov. 2026).
 - Son una referencia, no un mandato: **no sustituyen el concepto visual descrito arriba** ni las
-  reglas de tono de este archivo. Cualquier propuesta que salga de ellas se consulta antes con Edgar.
+  reglas de tono. Cualquier propuesta que salga de ellas se consulta antes con Edgar.
 
 ## Accesibilidad (ya revisado; mantenerlo)
 
-- Contraste de texto AA/AAA en claro y oscuro; borde del campo de correo `--field-border` ≥ 3:1.
-- Foco visible (`:focus-visible`, color de acento) y enlace "Saltar al contenido".
+- Contraste de texto AA/AAA en ambos modos (Modo Día y Modo Noche); bordes de campos ≥ 3:1.
+- Foco visible (`:focus-visible`, color de acento) y enlace «Saltar al contenido».
 - Página 404 propia (`src/pages/404.astro`), servida por Cloudflare gracias a
   `"not_found_handling": "404-page"` en `wrangler.jsonc`.
 - Datos estructurados `Person` (JSON-LD) en `Base.astro` para buscadores.
-- Los iconos son decorativos (`aria-hidden`); el texto de al lado da el significado.
-- Imágenes de video con `alt=""` porque el título ya está dentro del enlace.
-- En móvil (375 px) no debe haber scroll horizontal en la página.
+- Los iconos son decorativos (`aria-hidden`) cuando el texto de al lado da el significado.
+- Imágenes decorativas con `alt=""`; miniaturas de video con el título en el botón/enlace.
+- En móvil (375 px) no debe haber scroll horizontal en ninguna página.
+- Transiciones y animaciones respetan `prefers-reduced-motion`.

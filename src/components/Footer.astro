@@ -1,14 +1,12 @@
 ---
 import { site, substack } from '../data/site';
-import { latestPosts } from '../data/blog';
 
-// "Blog" solo aparece cuando hay al menos un artículo: nadie llega a un blog vacío.
-const links = [
-  { label: 'Blog', href: substack && latestPosts.length > 0 ? substack.home : '' },
+const social = [
   { label: 'YouTube', href: site.social.youtube },
-  { label: 'LinkedIn', href: site.social.linkedin },
   { label: 'Instagram', href: site.social.instagram },
   { label: 'TikTok', href: site.social.tiktok },
+  { label: 'LinkedIn', href: site.social.linkedin },
+  { label: 'Substack', href: substack?.home ?? '' },
 ].filter((l) => l.href);
 
 const year = new Date().getFullYear();
@@ -17,34 +15,54 @@ const year = new Date().getFullYear();
 <footer class="footer">
   <div class="wrap row">
     <div class="sign">
-      <p class="brand"><img src="/brand/llama.webp" alt="" width="24" height="28" loading="lazy" />{site.name}</p>
+      <p class="brand">
+        <img src="/brand/llama.webp" alt="" width="24" height="28" loading="lazy" />
+        <span>{site.name}</span>
+      </p>
       <p class="motto">{site.motto}</p>
-      <p class="copy">© {year}</p>
+      <p class="copy mono">© {year} · Edhatsu Lab</p>
     </div>
-    <nav class="links" aria-label="Blog y redes">
-      {links.map((l) => <a href={l.href}>{l.label}</a>)}
-    </nav>
+    <div class="nav-cols">
+      <nav class="links" aria-label="Secciones">
+        <a href="/lab/">Lab</a>
+        <a href="/videos/">Videos</a>
+        <a href="/recursos/">Mazos</a>
+        <a href="/bitacora/">Bitácora</a>
+        <a href="/sobre-mi/">Sobre mí</a>
+        <a href="/bio/">Enlaces</a>
+      </nav>
+      <nav class="links social" aria-label="Redes">
+        {
+          social.map((l) => (
+            <a href={l.href} target="_blank" rel="noopener noreferrer">
+              {l.label} ↗
+            </a>
+          ))
+        }
+      </nav>
+    </div>
   </div>
 </footer>
 
 <style>
   .footer {
     border-top: 1px solid var(--line);
+    margin-top: 32px;
   }
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px 32px;
+    gap: 24px 40px;
     justify-content: space-between;
-    align-items: center;
-    padding-block: 32px 40px;
+    align-items: flex-start;
+    padding-block: 32px 44px;
     font-size: 0.9375rem;
     color: var(--muted);
   }
   .sign {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
   .brand {
     display: flex;
@@ -62,21 +80,32 @@ const year = new Date().getFullYear();
   }
   .motto {
     color: var(--ink-2);
-    text-wrap: balance;
+    max-width: 34ch;
   }
   .copy {
-    font-size: 0.875rem;
+    font-size: 0.78rem;
+  }
+  .nav-cols {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 24px;
+    gap: 12px 20px;
   }
   .links a {
     font-weight: 600;
     text-decoration: none;
+    color: var(--ink-2);
   }
   .links a:hover {
+    color: var(--ink);
     text-decoration: underline;
+  }
+  .social a {
+    font-size: 0.875rem;
+    color: var(--muted);
   }
 </style>

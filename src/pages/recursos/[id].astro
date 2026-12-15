@@ -7,7 +7,8 @@ import Footer from '../../components/Footer.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import Icon from '../../components/Icon.astro';
 import BuyBox from '../../components/BuyBox.astro';
-import { products, shop, productUrl, type Product } from '../../data/shop';
+import CopyForAI from '../../components/CopyForAI.astro';
+import { products, productUrl, formatPrice, type Product } from '../../data/shop';
 import { site } from '../../data/site';
 
 export function getStaticPaths() {
@@ -19,11 +20,20 @@ interface Props {
 }
 
 const { product: p } = Astro.props;
-const free = p.priceUsd === 0;
 const others = products.filter((x) => x.id !== p.id).slice(0, 3);
-const waDigits = shop.whatsapp.replace(/\D/g, '');
-const contactHref = waDigits ? `https://wa.me/${waDigits}` : site.social.linkedin;
 const pageUrl = new URL(productUrl(p), Astro.site).href;
+
+const aiMarkdown = [
+  `# ${p.title} (${p.format})`,
+  `Precio: ${formatPrice(p)} | Descarga: ${p.gumroad}`,
+  `Ficha en Edhatsu Lab: ${pageUrl}`,
+  `Etiquetas: ${p.tags.map((t) => `#${t}`).join(' ')}`,
+  '',
+  p.description,
+  '',
+  ...(p.includes?.length ? ['## Qué incluye', ...p.includes.map((i) => `- ${i}`), ''] : []),
+  ...(p.details?.length ? ['## Detalles', ...p.details, ''] : []),
+].join('\n');
 
 // Datos para buscadores: el producto con su precio y la ruta Recursos › producto.
 const jsonLd = JSON.stringify([
@@ -80,9 +90,12 @@ const jsonLd = JSON.stringify([
         )
       }
       <div class="info">
-        <p class="format">{p.format}</p>
+        <p class="format mono">{p.format}</p>
         <h1>{p.title}</h1>
         <p class="lead">{p.description}</p>
+        <div class="ai-row">
+          <CopyForAI markdown={aiMarkdown} />
+        </div>
         {p.cover && <BuyBox product={p} />}
       </div>
       {!p.cover && <BuyBox product={p} />}
@@ -132,29 +145,6 @@ const jsonLd = JSON.stringify([
           {p.details.map((t) => (
             <p>{t}</p>
           ))}
-        </section>
-      )
-    }
-
-    {
-      !free && (
-        <section class="how" aria-labelledby="como">
-          <h2 id="como">Cómo comprar</h2>
-          <div class="how-grid">
-            {shop.howToBuy.filter((h) => waDigits || h.title !== 'En bolívares').map((h) => (
-              <div>
-                <h3>{h.title}</h3>
-                <p>{h.text}</p>
-              </div>
-            ))}
-          </div>
-          <p class="small">
-            ¿Tienes dudas antes de comprar?{' '}
-            <a href={contactHref} target="_blank" rel="noopener">
-              Escríbeme
-            </a>{' '}
-            y te respondo.
-          </p>
         </section>
       )
     }

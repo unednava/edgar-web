@@ -25,7 +25,7 @@ const {
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Imagen para redes: la de la página o, si no hay, la general (1200×630, desde scripts/og.html).
 const ogImage = new URL(image ?? '/og.png', Astro.site).href;
-const ogImageAlt = imageAlt ?? 'Edhatsu · En marketing sobran las recetas mágicas.';
+const ogImageAlt = imageAlt ?? 'Edhatsu Lab · Campañas, datos y automatizaciones con números reales.';
 const ogIsDefault = !image;
 // Medidas para redes: las que pase la página o, en la imagen general, las de og.png (1200×630).
 const ogImageWidth = imageWidth ?? (ogIsDefault ? 1200 : undefined);
@@ -35,7 +35,7 @@ const personJsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Edgar Navarro',
-  alternateName: 'Edhatsu',
+  alternateName: ['Edhatsu', 'Edhatsu Lab'],
   url: Astro.site?.href,
   jobTitle: 'Growth marketer',
   worksFor: { '@type': 'Organization', name: '4Geeks Academy' },
@@ -54,13 +54,13 @@ const personJsonLd = JSON.stringify({
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f2f2ef" id="theme-color" />
+    <meta name="theme-color" content="#f4f4f0" id="theme-color" />
     <script is:inline>
-      // Modo claro por defecto. Si la persona eligió el oscuro, se aplica antes de pintar.
+      // Modo Día por defecto (cuaderno técnico). Modo Noche (consola oscura) se aplica antes de pintar.
       try {
         if (localStorage.getItem('theme') === 'dark') {
           document.documentElement.dataset.theme = 'dark';
-          document.getElementById('theme-color').setAttribute('content', '#121212');
+          document.getElementById('theme-color').setAttribute('content', '#0e1013');
         }
       } catch (e) {}
     </script>

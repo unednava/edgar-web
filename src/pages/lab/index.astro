@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import { site } from '../../data/site';
+import { getCatalog, getAllTags } from '../../lib/catalog';
+
+const catalog = await getCatalog();
+const tags = getAllTags(catalog);
+---
+
+<Base
+  title={`Archivo · ${site.name}`}
+  description="Archivo completo y buscable de Edhatsu Lab: experimentos con costo real, videos, mazos descargables, ensayos de Substack y bitácora."
+>
+  <Header />
+  <main id="principal" class="wrap page">
+    <header class="head">
+      <p class="kicker mono">EDHATSU LAB // ARCHIVO COMPLETO</p>
+      <h1 class="section-title">Todo lo publicado, filtrable al instante</h1>
+      <p class="lead">
+        Experimentos con costo real, videos indexados por tema, mazos descargables, ensayos de Substack y notas de
+        bitácora.
+      </p>
+    </header>
+
+    <CatalogExplorer items={catalog} tags={tags} />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(24px, 4vw, 44px) clamp(48px, 6vw, 72px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 66ch;
+  }
+  .kicker {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+</style>

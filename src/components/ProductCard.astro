@@ -2,7 +2,7 @@
 // Tarjeta de producto en la tienda y en el adelanto de la página principal.
 // Toda la tarjeta lleva a la página del producto (/recursos/<id>/), donde están los botones de compra.
 import type { Product } from '../data/shop';
-import { formatUsd, productUrl } from '../data/shop';
+import { formatPrice, productUrl } from '../data/shop';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 
 const { product: p, headingLevel = 'h3' } = Astro.props;
 const Heading = headingLevel;
-const free = p.priceUsd === 0;
+const isPwyw = p.pricingModel === 'pwyw';
 const href = productUrl(p);
 ---
 
@@ -48,8 +48,8 @@ const href = productUrl(p);
 
     <div class="foot">
       <p class="price">
-        <span class="amount">{formatUsd(p.priceUsd)}</span>
-        {!free && <span class="currency">USD</span>}
+        <span class="amount mono">{formatPrice(p)}</span>
+        <span class="currency">{isPwyw ? 'paga lo que quieras' : 'gratis'}</span>
       </p>
       <span class="more" aria-hidden="true">
         Ver recurso <Icon name="arrow" size={16} />
@@ -67,6 +67,11 @@ const href = productUrl(p);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     overflow: hidden;
+    box-shadow:
+      0 3px 0 -1px var(--surface),
+      0 3px 0 0 var(--line),
+      0 6px 0 -2px var(--surface),
+      0 6px 0 -1px var(--line);
     transition:
       transform 200ms var(--ease-out),
       border-color 200ms ease;

@@ -1,0 +1,93 @@
+---
+// Botón Nivel 1: copia un resumen estructurado en Markdown listo para pegar en ChatGPT, Claude o cualquier IA.
+import Icon from './Icon.astro';
+
+interface Props {
+  markdown: string;
+  label?: string;
+}
+
+const { markdown, label = 'Copiar para IA' } = Astro.props;
+---
+
+<button
+  type="button"
+  class="copy-ai"
+  data-copy-ai
+  data-markdown={markdown}
+  aria-live="polite"
+>
+  <span class="i-copy"><Icon name="copy" size={16} /></span>
+  <span class="i-done"><Icon name="check" size={16} /></span>
+  <span class="txt" data-copy-label={label}>{label}</span>
+</button>
+
+<style>
+  .copy-ai {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      transform 120ms var(--ease-out);
+  }
+  .copy-ai:hover {
+    border-color: var(--field-border);
+    background: var(--surface-2);
+  }
+  .copy-ai:active {
+    transform: scale(0.97);
+  }
+  .i-copy,
+  .i-done {
+    display: grid;
+  }
+  .i-done {
+    display: none;
+  }
+  .copy-ai.copied {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .copy-ai.copied .i-copy {
+    display: none;
+  }
+  .copy-ai.copied .i-done {
+    display: grid;
+  }
+</style>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-ai]')) {
+    if (btn.dataset.bound) continue;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const md = btn.dataset.markdown ?? '';
+      const txt = btn.querySelector<HTMLElement>('.txt');
+      const original = txt?.dataset.copyLabel ?? 'Copiar para IA';
+      try {
+        await navigator.clipboard.writeText(md);
+        btn.classList.add('copied');
+        if (txt) txt.textContent = 'Copiado en Markdown';
+      } catch {
+        if (txt) txt.textContent = 'No se pudo copiar';
+      }
+      window.setTimeout(() => {
+        btn.classList.remove('copied');
+        if (txt) txt.textContent = original;
+      }, 2200);
+    });
+  }
+</script>
