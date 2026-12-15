@@ -418,7 +418,7 @@ const modalPayload = JSON.stringify({
     color: var(--ink);
   }
 
-  /* Reproductor ligero de YouTube dentro del modal */
+  /* Reproductor ligero de YouTube / Shorts / TikTok dentro del modal */
   .lab-modal :global(.yt-lite) {
     position: relative;
     width: 100%;
@@ -427,6 +427,11 @@ const modalPayload = JSON.stringify({
     overflow: hidden;
     border: 1px solid var(--line);
     background: #0e1013;
+  }
+  .lab-modal :global(.yt-lite.is-vertical) {
+    max-width: 310px;
+    margin-inline: auto;
+    aspect-ratio: 9 / 16;
   }
   .lab-modal :global(.yt-lite img) {
     width: 100%;
@@ -450,11 +455,62 @@ const modalPayload = JSON.stringify({
     cursor: pointer;
     box-shadow: var(--shadow);
   }
-  .lab-modal :global(.yt-lite iframe) {
+  .lab-modal :global(.yt-lite iframe),
+  .lab-modal :global(.embed-vertical iframe) {
     width: 100%;
     height: 100%;
     border: 0;
     display: block;
+  }
+
+  .lab-modal :global(.embed-facade) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 22px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    text-align: center;
+  }
+  .lab-modal :global(.embed-note) {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+  .lab-modal :global(.embed-play-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--hl);
+    color: #141414;
+    font: 800 0.9rem/1 var(--font);
+    cursor: pointer;
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+  .lab-modal :global(.embed-play-btn:hover) {
+    filter: brightness(0.96);
+  }
+  .lab-modal :global(.embed-play-btn:active) {
+    transform: scale(0.97);
+  }
+  .lab-modal :global(.embed-vertical) {
+    width: 100%;
+    max-width: 310px;
+    margin-inline: auto;
+    aspect-ratio: 9 / 16;
+    max-height: 540px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0e1013;
   }
 
   /* Recorrido compacto en modal Sobre mí */
@@ -597,6 +653,8 @@ const modalPayload = JSON.stringify({
     videoUrl?: string;
     altUrl?: string;
     youtubeId?: string;
+    tiktokId?: string;
+    isShort?: boolean;
     duration?: string;
     downloadUrl?: string;
     downloadLabel?: string;
@@ -950,7 +1008,7 @@ const modalPayload = JSON.stringify({
       } else if (item.kind === 'video') {
         if (item.youtubeId) {
           const yt = document.createElement('div');
-          yt.className = 'yt-lite';
+          yt.className = item.isShort ? 'yt-lite is-vertical' : 'yt-lite';
           const img = document.createElement('img');
           img.src = `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`;
           img.alt = item.title;
@@ -958,6 +1016,7 @@ const modalPayload = JSON.stringify({
           const play = document.createElement('button');
           play.type = 'button';
           play.className = 'yt-play';
+          play.dataset.embedPlay = 'youtube';
           play.textContent = '▶ Reproducir video';
           play.addEventListener('click', () => {
             const ifr = document.createElement('iframe');
@@ -969,6 +1028,30 @@ const modalPayload = JSON.stringify({
           });
           yt.append(img, play);
           contentEl.appendChild(yt);
+        } else if (item.tiktokId) {
+          const facade = document.createElement('div');
+          facade.className = 'embed-facade';
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'embed-play-btn';
+          play.dataset.embedPlay = 'tiktok';
+          play.textContent = '▶ Reproducir aquí';
+          const note = document.createElement('span');
+          note.className = 'embed-note';
+          note.textContent = 'REPRODUCTOR VERTICAL DE TIKTOK · CARGA AL PULSAR';
+          play.addEventListener('click', () => {
+            const frameWrap = document.createElement('div');
+            frameWrap.className = 'embed-vertical';
+            const ifr = document.createElement('iframe');
+            ifr.src = `https://www.tiktok.com/player/v1/${item.tiktokId}?autoplay=1&rel=0`;
+            ifr.title = item.title;
+            ifr.allow = 'fullscreen; autoplay; encrypted-media; picture-in-picture';
+            ifr.allowFullscreen = true;
+            frameWrap.appendChild(ifr);
+            facade.replaceWith(frameWrap);
+          });
+          facade.append(play, note);
+          contentEl.appendChild(facade);
         }
 
         const box = document.createElement('div');
@@ -1137,6 +1220,8 @@ const modalPayload = JSON.stringify({
 
     dialog.addEventListener('close', () => {
       dialog.returnValue = '';
+      // Limpia iframes activos al cerrar para detener audio/video al instante
+      contentEl?.replaceChildren();
       setUrlParam(null, null);
     });
 

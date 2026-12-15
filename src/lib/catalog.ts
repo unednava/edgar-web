@@ -27,6 +27,8 @@ export interface CatalogItem {
   videoUrl?: string;
   altUrl?: string;
   youtubeId?: string;
+  tiktokId?: string;
+  isShort?: boolean;
   duration?: string;
   hasDownload?: boolean;
   downloadUrl?: string;
@@ -46,6 +48,15 @@ export interface CatalogItem {
   copyText: string;
   readText: string;
   searchText: string;
+}
+
+function extractTikTokId(...urls: (string | undefined)[]): string | undefined {
+  for (const u of urls) {
+    if (!u) continue;
+    const match = u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i) ?? u.match(/\/video\/(\d+)/i);
+    if (match?.[1]) return match[1];
+  }
+  return undefined;
 }
 
 function parseMarkdownCompact(raw: string | undefined): { paragraphs: string[]; bullets: string[] } {
@@ -140,6 +151,8 @@ export async function getCatalog(): Promise<CatalogItem[]> {
   for (const entry of videoEntries) {
     const d = entry.data;
     const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
+    const tiktokId = extractTikTokId(d.url, d.altUrl);
+    const isShort = Boolean(d.url.includes('/shorts/') || d.altUrl?.includes('/shorts/'));
     const copyText = [
       `# ${d.title}`,
       `Plataforma: ${platformLabels[d.platform]}${d.altPlatform ? ` y ${platformLabels[d.altPlatform]}` : ''} · ${d.duration}`,
@@ -167,6 +180,8 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       videoUrl: d.url,
       altUrl: d.altUrl,
       youtubeId: d.youtubeId,
+      tiktokId,
+      isShort,
       duration: d.duration,
       hasDownload: Boolean(d.downloadUrl),
       downloadUrl: d.downloadUrl,
