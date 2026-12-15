@@ -21,13 +21,17 @@ function readHtml(rel) {
   return fs.readFileSync(path.join(distDir, rel), 'utf8');
 }
 
-test('genera las 12 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
+test('genera las 16 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
     path.join('lab', 'index.html'),
     path.join('videos', 'index.html'),
     path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'),
+    path.join('videos', 'google-buscador-ia-ai-mode', 'index.html'),
+    path.join('videos', 'ctr-alto-no-significa-ventas', 'index.html'),
+    path.join('videos', 'mcp-enchufe-estandar-ia', 'index.html'),
+    path.join('videos', 'gastas-mas-en-anuncios-growth', 'index.html'),
     path.join('bitacora', 'index.html'),
     path.join('recursos', 'index.html'),
     path.join('recursos', 'antes-de-lanzar', 'index.html'),
@@ -41,7 +45,7 @@ test('genera las 12 páginas esperadas, el sitemap, el índice de búsqueda y la
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
-  assert.equal(htmlFiles.length, 12, `Se esperaban 12 páginas HTML y se generaron ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 16, `Se esperaban 16 páginas HTML y se generaron ${htmlFiles.length}`);
 
   assert.ok(
     !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
@@ -247,4 +251,35 @@ test('la página /sobre-mi/ tiene un solo h1 con "Sobre mí", el recorrido y las
 
   assert.ok(html.includes('Conversion Moe'), 'Falta el recorrido (Conversion Moe) en /sobre-mi/');
   assert.ok(html.includes('/logos/4geeks.webp'), 'Faltan las marcas en /sobre-mi/');
+});
+
+test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt editable y videos de redes', () => {
+  const home = readHtml('index.html');
+  assert.ok(home.includes('id="lab-dock"'), 'Falta el dock flotante en la portada');
+  assert.ok(home.includes('id="audio-panel"'), 'Falta el panel de lector de audio');
+  assert.ok(home.includes('id="chat-sheet"'), 'Falta el panel del Chat del Lab');
+
+  const bio = readHtml(path.join('bio', 'index.html'));
+  assert.ok(!bio.includes('id="lab-dock"'), 'El dock flotante no debe aparecer en /bio/');
+
+  for (const id of ['antes-de-lanzar', 'campanas-en-claro', 'pideselo-a-la-ia']) {
+    const html = readHtml(path.join('recursos', id, 'index.html'));
+    assert.ok(html.includes('data-flip-card'), `Faltan las cartas volteables en /recursos/${id}/`);
+  }
+
+  const iaDeck = readHtml(path.join('recursos', 'pideselo-a-la-ia', 'index.html'));
+  assert.ok(iaDeck.includes('data-prompt-playground'), 'Falta el prompt editable en /recursos/pideselo-a-la-ia/');
+
+  const mcpVideo = readHtml(path.join('videos', 'mcp-enchufe-estandar-ia', 'index.html'));
+  assert.ok(mcpVideo.includes('instagram.com/edhatsu/reel/DgTV28tNP1W'), 'Falta el enlace de Reels en la ficha MCP');
+  assert.ok(mcpVideo.includes('tiktok.com/@esedgarnavarro/video/7713354506892889351'), 'Falta el enlace de TikTok en la ficha MCP');
+
+  // Arquitectura modal-first
+  assert.ok(home.includes('id="lab-modal"'), 'Falta el modal nativo <dialog id="lab-modal"> en la portada');
+  assert.ok(home.includes('closedby="any"'), 'El modal debe permitir cierre externo (closedby="any")');
+  assert.ok(home.includes('id="lab-modal-data"'), 'Faltan los datos del catálogo para el modal');
+  assert.ok(home.includes('data-modal-id="mazo-antes-de-lanzar"'), 'Las tarjetas de mazo deben abrir el modal');
+  assert.ok(home.includes('data-open-about'), 'Sobre mí debe abrirse en modal');
+  assert.ok(home.includes('data-ask-ai-btn'), 'Falta el botón Preguntar IA en el buscador');
+  assert.ok(!bio.includes('id="lab-modal"'), 'El modal no debe cargarse en /bio/');
 });

@@ -1,0 +1,154 @@
+---
+// Interactividad Nivel 2: cartas volteables de muestra para probar cada mazo antes de descargarlo.
+export interface SampleCard {
+  code: string;
+  front: string;
+  back: string;
+}
+
+interface Props {
+  cards: SampleCard[];
+}
+
+const { cards } = Astro.props;
+---
+
+<section class="flip-sec" aria-labelledby="muestra-cartas">
+  <div class="flip-head">
+    <p class="mono kicker">MUESTRA INTERACTIVA · TOCA PARA VOLTEAR</p>
+    <h2 id="muestra-cartas">Prueba 3 cartas del mazo</h2>
+  </div>
+
+  <div class="flip-grid">
+    {
+      cards.map((c) => (
+        <button type="button" class="flip-card" data-flip-card aria-pressed="false">
+          <span class="flip-inner">
+            <span class="face front">
+              <span class="card-code mono">{c.code}</span>
+              <span class="card-text">{c.front}</span>
+              <span class="hint mono">Toca para ver la acción ↻</span>
+            </span>
+            <span class="face back">
+              <span class="card-code mono">{c.code} · ACCIÓN</span>
+              <span class="card-text">{c.back}</span>
+              <span class="hint mono">Volver al frente ↺</span>
+            </span>
+          </span>
+        </button>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .flip-sec {
+    margin-top: clamp(36px, 5vw, 56px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .flip-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .flip-head h2 {
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .flip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .flip-card {
+    perspective: 900px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    min-height: 210px;
+    font: inherit;
+    color: inherit;
+  }
+  .flip-inner {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 380ms var(--ease-out);
+  }
+  .flip-card.flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .face.back {
+    transform: rotateY(180deg);
+    background: var(--surface-2);
+    border-color: var(--hl);
+  }
+  .card-code {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .card-text {
+    font-size: 0.96rem;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 780px) {
+    .flip-grid {
+      grid-template-columns: 1fr;
+    }
+    .flip-card {
+      min-height: 175px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flip-inner {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  for (const card of document.querySelectorAll<HTMLButtonElement>('[data-flip-card]')) {
+    if (card.dataset.bound) continue;
+    card.dataset.bound = '1';
+    card.addEventListener('click', () => {
+      const flipped = card.classList.toggle('flipped');
+      card.setAttribute('aria-pressed', String(flipped));
+    });
+  }
+</script>

@@ -55,7 +55,10 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       autocomplete="off"
       data-search-input
     />
-    <button type="button" class="clear-btn mono" data-clear-btn hidden>Limpiar</button>
+    <div class="search-actions">
+      <button type="button" class="clear-btn mono" data-clear-btn hidden>Limpiar</button>
+      <button type="button" class="ask-ai-btn mono" data-ask-ai-btn>Preguntar IA</button>
+    </div>
   </div>
 
   {
@@ -139,7 +142,7 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
   .search-input {
     width: 100%;
     min-height: 50px;
-    padding: 0 88px 0 44px;
+    padding: 0 132px 0 44px;
     border-radius: 14px;
     border: 1.5px solid var(--field-border);
     background: var(--surface);
@@ -157,17 +160,32 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     border-color: var(--accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 40%, transparent);
   }
-  .clear-btn {
+  .search-actions {
     position: absolute;
-    right: 10px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .clear-btn,
+  .ask-ai-btn {
     padding: 6px 10px;
     border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--surface-2);
     color: var(--ink);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.74rem;
+    font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+  }
+  .ask-ai-btn {
+    background: var(--hl);
+    border-color: var(--hl);
+    color: #141414;
+  }
+  .ask-ai-btn:hover {
+    filter: brightness(0.96);
   }
 
   .pill-row {
@@ -278,6 +296,7 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
     const input = root.querySelector<HTMLInputElement>('[data-search-input]');
     const clearBtn = root.querySelector<HTMLButtonElement>('[data-clear-btn]');
+    const askAiBtn = root.querySelector<HTMLButtonElement>('[data-ask-ai-btn]');
     const resetAllBtn = root.querySelector<HTMLButtonElement>('[data-reset-all]');
     const countEl = root.querySelector<HTMLElement>('[data-count]');
     const emptyEl = root.querySelector<HTMLElement>('[data-empty]');
@@ -366,5 +385,18 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
     clearBtn?.addEventListener('click', resetAll);
     resetAllBtn?.addEventListener('click', resetAll);
+    askAiBtn?.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('lab:open-chat', { detail: { query: input?.value?.trim() || '' } }));
+    });
+
+    document.addEventListener('lab:filter-kind', (e) => {
+      const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
+      if (!kind) return;
+      const targetBtn = kindBtns.find((b) => b.dataset.kindBtn === kind);
+      if (targetBtn) {
+        targetBtn.click();
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 </script>

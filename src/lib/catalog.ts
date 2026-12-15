@@ -2,7 +2,7 @@
 // Reúne experimentos, videos, mazos, ensayos de Substack y bitácora en un solo índice buscable.
 
 import { getCollection } from 'astro:content';
-import { products, formatPrice, productUrl } from '../data/shop';
+import { products, formatPrice, productUrl, whatsappLink, type SampleCard } from '../data/shop';
 import { latestPosts } from '../data/blog';
 
 export type CatalogKind = 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
@@ -20,14 +20,48 @@ export interface CatalogItem {
   code?: string; // EXP-001
   status?: 'funciono' | 'fallo' | 'en-curso';
   cost?: string;
+  hypothesis?: string;
+  result?: string;
   platform?: 'youtube' | 'tiktok' | 'instagram';
+  altPlatform?: 'youtube' | 'tiktok' | 'instagram';
+  videoUrl?: string;
+  altUrl?: string;
+  youtubeId?: string;
   duration?: string;
   hasDownload?: boolean;
+  downloadUrl?: string;
+  downloadLabel?: string;
   priceLabel?: string;
   formatLabel?: string;
+  gumroad?: string;
+  whatsappUrl?: string | null;
+  includes?: string[];
+  sampleCards?: SampleCard[];
+  hasPromptPlayground?: boolean;
   category?: string;
   featured?: boolean;
+  // Contenido compacto para el modal, "Copiar para IA" y "Leer en voz alta"
+  bodyParagraphs?: string[];
+  bullets?: string[];
+  copyText: string;
+  readText: string;
   searchText: string;
+}
+
+function parseMarkdownCompact(raw: string | undefined): { paragraphs: string[]; bullets: string[] } {
+  if (!raw) return { paragraphs: [], bullets: [] };
+  const paragraphs: string[] = [];
+  const bullets: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (/^[-*]\s+/.test(trimmed)) {
+      bullets.push(trimmed.replace(/^[-*]\s+/, '').replace(/\*\*/g, ''));
+    } else if (paragraphs.length < 3) {
+      paragraphs.push(trimmed.replace(/\*\*/g, ''));
+    }
+  }
+  return { paragraphs, bullets: bullets.slice(0, 5) };
 }
 
 export const kindLabels: Record<CatalogKind, string> = {
@@ -61,6 +95,20 @@ export async function getCatalog(): Promise<CatalogItem[]> {
 
   for (const entry of labEntries) {
     const d = entry.data;
+    const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
+    const copyText = [
+      `# ${d.code} · ${d.title}`,
+      `Estado: ${statusLabels[d.status]} · Costo: ${d.cost}`,
+      '',
+      d.summary,
+      '',
+      `Hipótesis: ${d.hypothesis}`,
+      `Resultado: ${d.result}`,
+      ...(bullets.length ? ['', ...bullets.map((b) => `- ${b}`)] : []),
+      '',
+      `Fuente: Edhatsu Lab (/lab/${entry.id}/)`,
+    ].join('\n');
+    const readText = [d.title, d.summary, `Hipótesis: ${d.hypothesis}`, `Resultado: ${d.result}`, ...bullets].join('. ');
     items.push({
       id: `lab-${entry.id}`,
       kind: 'experimento',
@@ -73,8 +121,16 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       code: d.code,
       status: d.status,
       cost: d.cost,
+      hypothesis: d.hypothesis,
+      result: d.result,
       hasDownload: Boolean(d.downloadUrl),
+      downloadUrl: d.downloadUrl,
+      downloadLabel: d.downloadLabel,
       featured: d.featured,
+      bodyParagraphs: paragraphs,
+      bullets,
+      copyText,
+      readText,
       searchText: [d.code, d.title, d.summary, d.hypothesis, d.result, d.tags.join(' '), entry.body ?? '']
         .join(' ')
         .toLowerCase(),
@@ -83,6 +139,20 @@ export async function getCatalog(): Promise<CatalogItem[]> {
 
   for (const entry of videoEntries) {
     const d = entry.data;
+    const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
+    const copyText = [
+      `# ${d.title}`,
+      `Plataforma: ${platformLabels[d.platform]}${d.altPlatform ? ` y ${platformLabels[d.altPlatform]}` : ''} · ${d.duration}`,
+      `Enlace: ${d.url}`,
+      ...(d.altUrl ? [`Enlace alternativo: ${d.altUrl}`] : []),
+      '',
+      d.summary,
+      ...(paragraphs.length ? ['', ...paragraphs] : []),
+      ...(bullets.length ? ['', '## Ideas clave', ...bullets.map((b) => `- ${b}`)] : []),
+      '',
+      'Fuente: Edhatsu Lab',
+    ].join('\n');
+    const readText = [d.title, d.summary, ...paragraphs, ...bullets].join('. ');
     items.push({
       id: `video-${entry.id}`,
       kind: 'video',
@@ -93,9 +163,19 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       external: false,
       tags: d.tags,
       platform: d.platform,
+      altPlatform: d.altPlatform,
+      videoUrl: d.url,
+      altUrl: d.altUrl,
+      youtubeId: d.youtubeId,
       duration: d.duration,
       hasDownload: Boolean(d.downloadUrl),
+      downloadUrl: d.downloadUrl,
+      downloadLabel: d.downloadLabel,
       featured: d.featured,
+      bodyParagraphs: paragraphs,
+      bullets,
+      copyText,
+      readText,
       searchText: [d.title, d.summary, platformLabels[d.platform], d.tags.join(' '), entry.body ?? '']
         .join(' ')
         .toLowerCase(),
@@ -103,6 +183,25 @@ export async function getCatalog(): Promise<CatalogItem[]> {
   }
 
   for (const p of products) {
+    const priceLabel = formatPrice(p);
+    const copyText = [
+      `# ${p.title} (${p.format})`,
+      `Precio: ${priceLabel} · Descarga: ${p.gumroad}`,
+      '',
+      p.description,
+      ...(p.includes?.length ? ['', '## Qué incluye', ...p.includes.map((i) => `- ${i}`)] : []),
+      ...(p.sampleCards?.length
+        ? ['', '## Cartas de muestra', ...p.sampleCards.map((c) => `- **${c.code}:** ${c.front} → ${c.back}`)]
+        : []),
+      '',
+      'Fuente: Edhatsu Lab',
+    ].join('\n');
+    const readText = [
+      `${p.title}. ${p.format}. ${priceLabel}`,
+      p.description,
+      ...(p.includes ?? []),
+      ...(p.sampleCards?.map((c) => `${c.front} ${c.back}`) ?? []),
+    ].join('. ');
     items.push({
       id: `mazo-${p.id}`,
       kind: 'mazo',
@@ -112,10 +211,19 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       href: productUrl(p),
       external: false,
       tags: p.tags,
-      priceLabel: formatPrice(p),
+      priceLabel,
       formatLabel: p.format,
+      gumroad: p.gumroad,
+      whatsappUrl: whatsappLink(p),
+      includes: p.includes,
+      sampleCards: p.sampleCards,
+      hasPromptPlayground: p.hasPromptPlayground,
       hasDownload: true,
       featured: p.featured,
+      bodyParagraphs: p.details?.slice(0, 2),
+      bullets: p.includes,
+      copyText,
+      readText,
       searchText: [p.title, p.format, p.description, p.tags.join(' '), ...(p.includes ?? [])]
         .join(' ')
         .toLowerCase(),
@@ -123,22 +231,47 @@ export async function getCatalog(): Promise<CatalogItem[]> {
   }
 
   for (const post of latestPosts) {
+    const excerpt = post.excerpt ?? 'Ensayo largo publicado en Substack.';
+    const copyText = [
+      `# ${post.title}`,
+      `Publicado en Substack: ${post.url}`,
+      '',
+      excerpt,
+      '',
+      'Fuente: Edhatsu Lab',
+    ].join('\n');
+    const readText = [post.title, excerpt].join('. ');
     items.push({
       id: `substack-${post.url.split('/').filter(Boolean).pop() ?? 'post'}`,
       kind: 'substack',
       title: post.title,
-      summary: post.excerpt ?? 'Ensayo largo publicado en Substack.',
+      summary: excerpt,
       date: post.date || '2026-11-01',
       href: post.url,
       external: true,
       tags: ['Substack', 'Ensayo'],
       featured: true,
+      bodyParagraphs: [excerpt],
+      copyText,
+      readText,
       searchText: [post.title, post.excerpt ?? '', 'substack ensayo articulo blog'].join(' ').toLowerCase(),
     });
   }
 
   for (const entry of logEntries) {
     const d = entry.data;
+    const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
+    const copyText = [
+      `# ${d.title}`,
+      `Bitácora (${d.category}) · ${d.date}`,
+      '',
+      d.summary,
+      ...(paragraphs.length ? ['', ...paragraphs] : []),
+      ...(bullets.length ? ['', ...bullets.map((b) => `- ${b}`)] : []),
+      '',
+      'Fuente: Edhatsu Lab',
+    ].join('\n');
+    const readText = [d.title, d.summary, ...paragraphs, ...bullets].join('. ');
     items.push({
       id: `bitacora-${entry.id}`,
       kind: 'bitacora',
@@ -150,6 +283,10 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       tags: d.tags,
       category: d.category,
       featured: d.featured,
+      bodyParagraphs: paragraphs,
+      bullets,
+      copyText,
+      readText,
       searchText: [d.title, d.summary, d.category, d.tags.join(' '), entry.body ?? ''].join(' ').toLowerCase(),
     });
   }

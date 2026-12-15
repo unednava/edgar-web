@@ -3,6 +3,12 @@
 
 export type PricingModel = 'gratis' | 'pwyw';
 
+export interface SampleCard {
+  code: string;
+  front: string;
+  back: string;
+}
+
 export interface Product {
   id: string;
   title: string;
@@ -11,6 +17,8 @@ export interface Product {
   includes?: string[];
   forWho?: string[];
   details?: string[];
+  sampleCards?: SampleCard[];
+  hasPromptPlayground?: boolean;
   priceUsd: number; // 0 = gratis o $0+
   pricingModel: PricingModel;
   gumroad: string;
@@ -60,6 +68,23 @@ export const products: Product[] = [
     ],
     priceUsd: 0,
     pricingModel: 'gratis',
+    sampleCards: [
+      {
+        code: 'AS · ENLACES',
+        front: '¿Probaste el enlace final desde un teléfono con datos móviles?',
+        back: 'Abre el enlace fuera de tu Wi-Fi y completa el paso principal (registro o WhatsApp) antes de encender el anuncio.',
+      },
+      {
+        code: 'AS · MEDICIÓN',
+        front: '¿El evento principal está disparando una sola vez por acción?',
+        back: 'Comprueba en el administrador de eventos que no se dupliquen conversiones ni falte el evento de contacto o compra.',
+      },
+      {
+        code: 'AS · PRESUPUESTO',
+        front: '¿Confirmaste que el monto cargado es diario y no el total del mes?',
+        back: 'Revisa moneda, zona horaria y tope de gasto antes de publicar para evitar sustos las primeras 24 horas.',
+      },
+    ],
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/antes-de-lanzar',
     cover: '/recursos/antes-de-lanzar.webp',
     tags: ['MetaAds', 'GoogleAds', 'Checklist'],
@@ -89,6 +114,23 @@ export const products: Product[] = [
     ],
     priceUsd: 0,
     pricingModel: 'pwyw',
+    sampleCards: [
+      {
+        code: '2 · ANUNCIOS',
+        front: 'Un anuncio agotado encarece la campaña aunque el público siga ahí.',
+        back: 'Si sube la frecuencia y baja el clic durante varios días seguidos, rota el ángulo creativo antes de tocar la segmentación.',
+      },
+      {
+        code: '6 · DATOS',
+        front: 'Los clics baratos no pagan facturas si nadie convierte después.',
+        back: 'Evalúa siempre el costo por cliente o contacto real, no solo el costo por clic en la plataforma.',
+      },
+      {
+        code: '10 · AUTOMATIZACIÓN',
+        front: 'Deja que la regla vigile, pero quédate con la decisión final.',
+        back: 'Configura alertas simples cuando el costo supere tu techo y decide tú si pausas o ajustas la oferta.',
+      },
+    ],
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/campanas-en-claro',
     cover: '/recursos/campanas-en-claro.webp',
     tags: ['MetaAds', 'GoogleAds', 'Automatización'],
@@ -118,6 +160,24 @@ export const products: Product[] = [
     ],
     priceUsd: 0,
     pricingModel: 'pwyw',
+    hasPromptPlayground: true,
+    sampleCards: [
+      {
+        code: 'AS · CONTEXTO',
+        front: 'Si la IA responde genérico, casi siempre faltó contexto de negocio.',
+        back: 'Dale precio, público real y objeción principal antes de pedirle textos de anuncios.',
+      },
+      {
+        code: '4 · DIAGNÓSTICO',
+        front: 'Pídele hipótesis ordenadas por impacto, no una lista infinita.',
+        back: 'Pega tus números de los últimos 7 días y pide solo 3 causas probables con qué dato revisar en cada una.',
+      },
+      {
+        code: '8 · REVISIÓN',
+        front: 'La IA escribe con seguridad aunque se equivoque.',
+        back: 'Pídele siempre una sección de «qué podría estar mal en esta recomendación» antes de aplicar el cambio.',
+      },
+    ],
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/pideselo-a-la-ia',
     cover: '/recursos/pideselo-a-la-ia.webp',
     tags: ['AgentesIA', 'Prompts', 'MetaAds'],
