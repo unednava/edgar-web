@@ -1,40 +1,38 @@
-// Tienda de recursos. La web solo los muestra: la compra se hace fuera.
-// - En dólares: botón a Gumroad (pago con tarjeta y entrega automática del archivo).
-// - En bolívares: botón a WhatsApp con un mensaje listo; Edgar responde con el monto
-//   a la tasa del día. Por eso en la web el precio solo aparece en dólares.
-//
-// Mientras `products` esté vacío, la tienda no aparece en el menú ni en la página principal,
-// y /recursos dice que los primeros recursos están en preparación.
+// Mazos y recursos descargables de Edhatsu Lab.
+// Todos son gratis o en modelo "paga lo que quieras" ($0+) vía Gumroad Overlay.
 
-// Cada producto tiene su propia página: /recursos/<id>/
+export type PricingModel = 'gratis' | 'pwyw';
+
 export interface Product {
-  id: string; // corto, en minúsculas, sin espacios ni tildes: es la dirección (/recursos/alerta-cpa/)
+  id: string;
   title: string;
-  format: string; // qué es: "Plantilla", "Guía en PDF", "Automatización"...
-  description: string; // una o dos frases (se ve en la tarjeta y arriba en su página)
-  includes?: string[]; // qué recibe la persona
-  forWho?: string[]; // para quién es (opcional, se ve en su página)
-  details?: string[]; // "Sobre este recurso": párrafos con más detalle (opcional, se ve en su página)
-  priceUsd: number; // 0 = gratis
-  gumroad: string; // enlace del producto en Gumroad
-  cover?: string; // imagen opcional en public/recursos/, p. ej. '/recursos/alerta-cpa.webp' (1280×720)
-  featured?: boolean; // destacado en la página principal (máximo 3; si no hay, se usan los primeros)
+  format: string;
+  description: string;
+  includes?: string[];
+  forWho?: string[];
+  details?: string[];
+  priceUsd: number; // 0 = gratis o $0+
+  pricingModel: PricingModel;
+  gumroad: string;
+  cover?: string;
+  tags: string[];
+  date: string; // YYYY-MM-DD
+  featured?: boolean;
 }
 
 export const shop = {
-  // Número de WhatsApp para pagos en bolívares, con código de país, p. ej. '+58 412 1234567'.
-  // Mientras esté vacío, el botón "Pagar en bolívares" no aparece.
   whatsapp: '+58 414 0277848',
-  title: 'Recursos',
-  intro: 'Mazos de cartas para imprimir con lo que uso en mis propias campañas. Los tienes al lado mientras trabajas.',
+  title: 'Mazos y recursos',
+  intro:
+    'Mazos de cartas para imprimir y usar al lado mientras trabajas. Gratis o en modelo «paga lo que quieras» ($0+).',
   howToBuy: [
     {
-      title: 'En dólares',
-      text: 'Pagas con tarjeta en Gumroad y el archivo te llega al correo en el momento.',
+      title: 'Descarga directa en Gumroad ($0+)',
+      text: 'Eliges el monto que quieras (desde $0) y el PDF te llega al correo al instante, sin salir de la web.',
     },
     {
-      title: 'En bolívares',
-      text: 'Me escribes por WhatsApp, te paso el monto a la tasa del día y, cuando confirmo el pago, te envío el recurso.',
+      title: 'Aporte opcional en bolívares',
+      text: 'Si quieres apoyar el laboratorio desde Venezuela en bolívares, puedes escribirme por WhatsApp.',
     },
   ],
 };
@@ -61,8 +59,11 @@ export const products: Product[] = [
       'Lo que no hace: no garantiza que la campaña funcione. Te ayuda a que no falle por un descuido.',
     ],
     priceUsd: 0,
+    pricingModel: 'gratis',
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/antes-de-lanzar',
     cover: '/recursos/antes-de-lanzar.webp',
+    tags: ['MetaAds', 'GoogleAds', 'Checklist'],
+    date: '2026-11-15',
     featured: true,
   },
   {
@@ -86,9 +87,12 @@ export const products: Product[] = [
       'El valor indica la dificultad: del As al 4 lo básico, del 5 al 9 el siguiente paso y del 10 al Rey lo avanzado. También sirve como baraja normal.',
       'Un aviso honesto: varias cartas son reglas de partida, no leyes. Donde no hay un número exacto, la carta lo dice y te pide comprobarlo con tus propios datos.',
     ],
-    priceUsd: 12,
+    priceUsd: 0,
+    pricingModel: 'pwyw',
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/campanas-en-claro',
     cover: '/recursos/campanas-en-claro.webp',
+    tags: ['MetaAds', 'GoogleAds', 'Automatización'],
+    date: '2026-11-18',
     featured: true,
   },
   {
@@ -112,27 +116,24 @@ export const products: Product[] = [
       'Cada carta trae un «Ojo» con lo que conviene revisar en la respuesta, porque la IA escribe con seguridad aunque se equivoque. El borrador lo hace ella. La decisión sigue siendo tuya.',
       'Las instrucciones funcionan en la versión gratuita de ChatGPT o de Claude. Del As al 4 no hace falta preparar nada; del 5 al 8 conviene tener a mano datos de tus campañas.',
     ],
-    priceUsd: 9,
+    priceUsd: 0,
+    pricingModel: 'pwyw',
     gumroad: 'https://soyedgarnavarro.gumroad.com/l/pideselo-a-la-ia',
     cover: '/recursos/pideselo-a-la-ia.webp',
+    tags: ['AgentesIA', 'Prompts', 'MetaAds'],
+    date: '2026-11-20',
     featured: true,
   },
-  // Ejemplo (copia este bloque y cambia los datos):
-  // {
-  //   id: 'alerta-cpa',
-  //   title: 'Alerta de costo por cliente',
-  //   format: 'Automatización',
-  //   description: 'Te avisa cuando una campaña se encarece y te dice qué anuncio pausar.',
-  //   includes: ['La automatización lista para importar', 'Guía paso a paso en PDF'],
-  //   forWho: ['Si manejas tus propias campañas en Meta', 'Si no tienes tiempo de revisarlas a diario'],
-  //   details: ['Primer párrafo con más detalle…', 'Segundo párrafo…'],
-  //   priceUsd: 19,
-  //   gumroad: 'https://edgarnavarro.gumroad.com/l/alerta-cpa',
-  //   featured: true,
-  // },
 ];
 
-// ---- Utilidades (no hace falta tocarlas) ----
+export function formatPrice(product: Pick<Product, 'priceUsd' | 'pricingModel'>): string {
+  if (product.pricingModel === 'pwyw') return '$0+';
+  if (product.priceUsd === 0) return 'Gratis';
+  const amount = Number.isInteger(product.priceUsd)
+    ? String(product.priceUsd)
+    : product.priceUsd.toFixed(2).replace('.', ',');
+  return `$${amount}`;
+}
 
 export function formatUsd(value: number): string {
   if (value === 0) return 'Gratis';
@@ -142,16 +143,14 @@ export function formatUsd(value: number): string {
 
 const whatsappDigits = shop.whatsapp.replace(/\D/g, '');
 
-/** Enlace de WhatsApp con el mensaje listo, o null si no hay número. */
 export function whatsappLink(product: Product): string | null {
-  if (!whatsappDigits || product.priceUsd === 0) return null;
-  const text = `Hola, Edgar. Quiero comprar «${product.title}» (${formatUsd(product.priceUsd)} USD) y pagar en bolívares.`;
+  if (!whatsappDigits) return null;
+  const text = `Hola, Edgar. Descargué «${product.title}» y quiero hacer un aporte en bolívares.`;
   return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
 }
 
 export const hasShop = products.length > 0;
 
-/** Dirección de la página de un producto. */
 export function productUrl(product: Product): string {
   return `/recursos/${product.id}/`;
 }

@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import { site } from '../../data/site';
+import { getCatalog, getAllTags } from '../../lib/catalog';
+
+const all = await getCatalog();
+const videos = all.filter((i) => i.kind === 'video');
+const tags = getAllTags(videos);
+---
+
+<Base
+  title={`Videos · ${site.name}`}
+  description="Índice buscable de videos de YouTube, TikTok e Instagram Reels con etiquetas por tema, resumen y archivos descargables."
+>
+  <Header />
+  <main id="principal" class="wrap page">
+    <header class="head">
+      <p class="kicker mono">EDHATSU LAB // DIRECTORIO DE VIDEOS</p>
+      <h1 class="section-title">Videos indexados por tema</h1>
+      <p class="lead">
+        En TikTok e Instagram no se puede buscar dentro de un perfil. Aquí cada video tiene etiquetas, resumen y enlace
+        al archivo si lo incluye.
+      </p>
+    </header>
+
+    <CatalogExplorer
+      items={videos}
+      tags={tags}
+      hideKindPills={true}
+      placeholder="Buscar videos por tema, plataforma o palabra clave..."
+    />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(24px, 4vw, 44px) clamp(48px, 6vw, 72px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 66ch;
+  }
+  .kicker {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+</style>

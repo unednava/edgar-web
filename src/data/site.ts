@@ -29,14 +29,17 @@ export interface JourneyStep {
 }
 
 export const site = {
-  name: 'Edhatsu',
-  title: 'Edhatsu · Growth marketing, explicado fácil',
+  name: 'Edhatsu Lab',
+  brandShort: 'Edhatsu',
+  title: 'Edhatsu Lab · Campañas, datos y automatizaciones',
   description:
-    'Soy growth marketer: ayudo a negocios a conseguir más clientes con campañas, datos y automatización. Aquí cuento cómo lo hago: lo que funciona, lo que no y cuánto cuesta.',
+    'De día hago campañas de publicidad. De noche, automatizaciones. Un laboratorio abierto con experimentos, videos, mazos descargables y bitácora: lo que funciona, lo que no y cuánto cuesta.',
+  labLine1: 'De día hago campañas de publicidad. De noche, automatizaciones.',
+  labLine2: 'Lo que funciona, lo que no y cuánto cuesta.',
   headline: 'En marketing sobran las recetas mágicas.',
-  headlineHighlight: 'mágicas', // palabra del titular con tira amarilla de collage (una sola palabra: la tira no puede partirse)
+  headlineHighlight: 'mágicas',
   greeting: 'Hola, soy Edgar Navarro',
-  motto: 'Lo que aprendí gastando presupuesto de verdad.', // lema del logo (pie de página e imagen para redes)
+  motto: 'Lo que aprendí gastando presupuesto de verdad.',
   intro:
     'Y falta gente que te muestre lo que pasa cuando de verdad inviertes dinero. Soy growth marketer: llevo más de 7 años con presupuesto real en Meta y Google, y aquí cuento lo que funciona… y lo que no.',
 
@@ -156,13 +159,10 @@ export const extras = {
 };
 
 export const newsletter = {
-  // Mientras `site.substack` esté vacío se muestran los textos "soon".
-  title: 'Una vez por semana, en tu correo',
+  title: 'Ensayos largos en Substack, sin calendario fijo',
   soonTitle: 'La newsletter arranca pronto',
-  // En futuro mientras no haya envíos; cuando ya salgan, puede pasar a "Cada semana te escribo…".
-  text: 'Te voy a contar algo que probé en mis campañas: qué hice, cuánto costó y si funcionó o no.',
-  soonText:
-    'Cada semana voy a contar algo que probé en mis campañas: qué hice, cuánto costó y si funcionó o no. Mientras tanto, en LinkedIn cuento en qué estoy trabajando.',
+  text: 'Solo te escribo cuando hay un experimento, análisis o recurso que de verdad vale la pena. Sin envíos por cumplir.',
+  soonText: 'Solo escribo cuando hay algo que vale la pena.',
   invite: '¿Te sumas?',
 };
 

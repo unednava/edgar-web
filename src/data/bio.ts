@@ -31,16 +31,22 @@ const whatsappUrl = whatsappDigits
 const allLinks: BioLink[] = [
   {
     id: 'web',
-    label: 'Mi web',
+    label: 'Edhatsu Lab',
     href: '/',
     featured: true,
-    note: 'Resultados con método, no con suerte.',
+    note: 'Buscador de experimentos, videos, mazos y bitácora.',
   },
   {
     id: 'substack',
     label: 'Substack',
     href: substack?.subscribe ?? '',
-    note: 'Lo que pruebo en mis campañas, una vez por semana en tu correo.',
+    note: 'Ensayos largos cuando hay algo que vale la pena (sin calendario fijo).',
+  },
+  {
+    id: 'videos',
+    label: 'Directorio de videos',
+    href: '/videos/',
+    note: 'Todos mis videos ordenados por tema y con sus archivos.',
   },
   {
     id: 'antes-de-lanzar',
@@ -50,21 +56,15 @@ const allLinks: BioLink[] = [
   },
   {
     id: 'recursos',
-    label: 'Recursos',
+    label: 'Mazos y recursos ($0+)',
     href: '/recursos/',
-    note: 'Mazos de cartas para imprimir y tener al lado mientras trabajas.',
-  },
-  {
-    id: 'mentorias',
-    label: 'Mentorías 1 a 1',
-    href: '/mentorias/',
-    note: 'Una hora por videollamada para revisar tus campañas o tu negocio.',
+    note: 'Mazos para imprimir gratis o en modelo «paga lo que quieras».',
   },
   {
     id: 'whatsapp',
     label: 'WhatsApp',
     href: whatsappUrl,
-    note: 'Escríbeme directo si tienes una duda o quieres coordinar.',
+    note: 'Escríbeme directo si tienes una duda.',
   },
 ];
 
@@ -82,7 +82,7 @@ export const bioSocial: BioSocial[] = [
 export const bio = {
   title: `${site.name} · Enlaces`,
   description:
-    'Todos los enlaces de Edhatsu (Edgar Navarro) en un solo lugar: su web, la newsletter, los recursos gratis, las mentorías y su WhatsApp.',
+    'Todos los enlaces de Edhatsu Lab (Edgar Navarro) en un solo lugar: el laboratorio, videos por tema, mazos gratis, Substack y WhatsApp.',
   name: site.name,
   nameHighlight: '', // marca de una sola palabra: cabecera limpia, sin tira amarilla
   subtitle: 'Growth marketer. Campañas, datos y automatización, con los problemas incluidos.',

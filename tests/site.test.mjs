@@ -17,22 +17,71 @@ function walkHtml(dir) {
 
 const htmlFiles = walkHtml(distDir);
 
-test('genera las 9 páginas esperadas y el sitemap', () => {
+function readHtml(rel) {
+  return fs.readFileSync(path.join(distDir, rel), 'utf8');
+}
+
+test('genera las 12 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
-    path.join('bio', 'index.html'),
-    path.join('sobre-mi', 'index.html'),
-    path.join('mentorias', 'index.html'),
+    path.join('lab', 'index.html'),
+    path.join('videos', 'index.html'),
+    path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'),
+    path.join('bitacora', 'index.html'),
     path.join('recursos', 'index.html'),
     path.join('recursos', 'antes-de-lanzar', 'index.html'),
     path.join('recursos', 'campanas-en-claro', 'index.html'),
     path.join('recursos', 'pideselo-a-la-ia', 'index.html'),
+    path.join('sobre-mi', 'index.html'),
+    path.join('bio', 'index.html'),
     'sitemap-index.xml',
+    'search-index.json',
   ];
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
+  assert.equal(htmlFiles.length, 12, `Se esperaban 12 páginas HTML y se generaron ${htmlFiles.length}`);
+
+  assert.ok(
+    !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
+    'La página /mentorias/ debe estar retirada: no debe existir mentorias/index.html',
+  );
+
+  const redirectsPath = path.join(distDir, '_redirects');
+  assert.ok(fs.existsSync(redirectsPath), 'Falta dist/_redirects para redirigir /mentorias');
+  const redirects = fs.readFileSync(redirectsPath, 'utf8');
+  assert.match(redirects, /^\/mentorias\s+\/\s+301\s*$/m, 'Falta la redirección 301 de /mentorias');
+  assert.match(redirects, /^\/mentorias\/\s+\/\s+301\s*$/m, 'Falta la redirección 301 de /mentorias/');
+
+  const search = JSON.parse(fs.readFileSync(path.join(distDir, 'search-index.json'), 'utf8'));
+  assert.ok(Array.isArray(search), 'search-index.json debe ser una lista JSON');
+  assert.ok(search.length >= 5, `Se esperaban al menos 5 fichas en search-index.json y hubo ${search.length}`);
+  for (const item of search) {
+    assert.ok(item.id && item.kind && item.title && item.href, 'Cada ficha del índice debe tener id, kind, title y href');
+    if (!item.external) {
+      const target = item.href.replace(/^\//, '');
+      const asFile = path.join(distDir, target);
+      const asIndex = path.join(distDir, target, 'index.html');
+      assert.ok(
+        fs.existsSync(asFile) || fs.existsSync(asIndex),
+        `La ficha ${item.id} apunta a una ruta interna inexistente: ${item.href}`,
+      );
+    }
+  }
+  const ids = search.map((item) => item.id);
+  for (const id of [
+    'video-marketing-sin-recetas-magicas',
+    'mazo-antes-de-lanzar',
+    'mazo-campanas-en-claro',
+    'mazo-pideselo-a-la-ia',
+  ]) {
+    assert.ok(ids.includes(id), `Falta la ficha ${id} en search-index.json`);
+  }
+  assert.ok(
+    search.every((item) => !item.title.includes('Plantilla interna')),
+    'Los borradores internos no deben aparecer en search-index.json',
+  );
 });
 
 test('todas las imágenes locales referenciadas existen en dist/', () => {
@@ -61,7 +110,7 @@ test('todos los bloques JSON-LD son JSON válido', () => {
       }
     }
   }
-  assert.ok(count >= 9, `Se esperaban al menos 9 bloques JSON-LD y hubo ${count}`);
+  assert.ok(count >= 12, `Se esperaban al menos 12 bloques JSON-LD y hubo ${count}`);
 });
 
 test('todos los enlaces internos resuelven a una página o archivo en dist/', () => {
@@ -82,41 +131,63 @@ test('todos los enlaces internos resuelven a una página o archivo en dist/', ()
   assert.deepEqual(broken, [], `Enlaces internos rotos: ${broken.join(', ')}`);
 });
 
-test('recursos cargan Gumroad Overlay y mentorías incrustan el calendario', () => {
-  const prodHtml = fs.readFileSync(path.join(distDir, 'recursos', 'campanas-en-claro', 'index.html'), 'utf8');
-  assert.match(prodHtml, /https:\/\/gumroad\.com\/js\/gumroad\.js/);
-  assert.match(prodHtml, /id="bs-panel"/);
-  assert.match(prodHtml, /wa\.me\/584140277848/);
+test('la portada muestra el buscador, filtros de formato, etiqueta EDHATSU LAB y Substack sin promesa semanal', () => {
+  const html = readHtml('index.html');
 
-  const mentHtml = fs.readFileSync(path.join(distDir, 'mentorias', 'index.html'), 'utf8');
-  assert.match(mentHtml, /calendar\.google\.com\/calendar\/appointments\/schedules\/.*\?gv=true/);
-  assert.match(mentHtml, /wa\.me\/584140277848/);
+  assert.match(html, /data-search-input/, 'La portada no tiene el buscador instantáneo');
+  for (const kind of ['todo', 'experimento', 'video', 'mazo', 'substack', 'bitacora']) {
+    assert.match(html, new RegExp(`data-kind-btn="${kind}"`), `Falta el filtro de formato ${kind} en la portada`);
+  }
+  assert.ok(html.includes('EDHATSU LAB'), 'La portada no muestra la etiqueta EDHATSU LAB');
+  assert.match(html, /Substack/i, 'La portada no incluye el bloque de Substack');
+  assert.match(html, /sin calendario fijo/i, 'El bloque de Substack debe dejar claro que no hay calendario fijo');
+  assert.ok(
+    !html.toLowerCase().includes('una vez por semana'),
+    'La portada todavía promete envíos «una vez por semana» de Substack',
+  );
+  assert.ok(!html.includes('/mentorias'), 'La portada no debe enlazar a /mentorias/');
 });
 
-// Página de enlaces para redes (/bio/): la abre quien llega desde Instagram, TikTok
-// o LinkedIn, así que el orden de los enlaces y el logo son parte del diseño.
-test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las 4 redes', () => {
-  const bioPath = path.join(distDir, 'bio', 'index.html');
-  assert.ok(fs.existsSync(bioPath), 'Falta bio/index.html en dist/');
-  const html = fs.readFileSync(bioPath, 'utf8');
+test('las fichas de mazos muestran $0+ o Gratis, botón «Copiar para IA» y Gumroad sin ?wanted=true', () => {
+  const expectedPrice = {
+    'antes-de-lanzar': 'Gratis',
+    'campanas-en-claro': '$0+',
+    'pideselo-a-la-ia': '$0+',
+  };
+  for (const [id, priceLabel] of Object.entries(expectedPrice)) {
+    const html = readHtml(path.join('recursos', id, 'index.html'));
+    assert.ok(html.includes(priceLabel), `La ficha ${id} no muestra el precio ${priceLabel}`);
+    assert.match(html, /\$0\+|Gratis/, `La ficha ${id} no muestra $0+ ni Gratis`);
+    assert.ok(html.includes('data-copy-ai'), `La ficha ${id} no tiene el botón data-copy-ai`);
+    assert.ok(html.includes('Copiar para IA'), `La ficha ${id} no muestra el botón «Copiar para IA»`);
+    assert.match(html, /gumroad\.com\/js\/gumroad\.js/, `La ficha ${id} no carga Gumroad Overlay`);
+
+    const gumroadLinks = [...html.matchAll(/href="(https:\/\/[^"]*gumroad[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(gumroadLinks.length > 0, `La ficha ${id} no tiene enlace a Gumroad`);
+    for (const link of gumroadLinks) {
+      assert.ok(
+        !link.includes('wanted=true'),
+        `La ficha ${id} lleva ?wanted=true (Gumroad saca al visitante de la web): ${link}`,
+      );
+    }
+  }
+});
+
+test('la página /bio/ lleva el logo, Edhatsu Lab, WhatsApp, las redes y ningún enlace a Mentorías', () => {
+  const html = readHtml(path.join('bio', 'index.html'));
 
   assert.match(html, /src="\/brand\/llama\.webp"/, 'La página /bio/ no muestra el logo de la llama');
+  assert.match(html, /<h1[^>]*>Edhatsu Lab<\/h1>/, 'La cabecera de /bio/ debe mostrar Edhatsu Lab');
+  assert.ok(!html.includes('/mentorias'), 'La página /bio/ no debe enlazar a /mentorias/');
 
-  // Orden pedido: primero la web (destacada) y después Substack. Se mira solo la lista
-  // de enlaces: en la cabecera hay otros datos (JSON-LD) que también nombran Substack.
-  const listStart = html.indexOf('class="bio-links"');
-  assert.ok(listStart > -1, 'La página /bio/ no tiene la lista de enlaces');
-  const links = html.slice(listStart, html.indexOf('</ul>', listStart));
-  const webAt = links.indexOf('href="/"');
-  const substackAt = links.indexOf('edgarnavarro.substack.com');
+  const listedLinks = html.slice(html.indexOf('class="bio-links"'), html.indexOf('</ul>', html.indexOf('class="bio-links"')));
+  const webAt = listedLinks.indexOf('href="/"');
+  const substackAt = listedLinks.indexOf('edgarnavarro.substack.com');
   assert.ok(webAt > -1, 'La página /bio/ no enlaza a la web ("/")');
   assert.ok(substackAt > -1, 'La página /bio/ no enlaza a Substack');
   assert.ok(webAt < substackAt, 'En /bio/ la web debe ir antes que Substack');
 
   assert.match(html, /wa\.me\/584140277848/, 'La página /bio/ no tiene el enlace de WhatsApp');
-
-  assert.match(html, /<h1[^>]*>Edhatsu<\/h1>/, 'La cabecera de /bio/ debe mostrar la marca Edhatsu sin tira amarilla');
-  assert.ok(!html.includes('<span class="hl">Edhatsu</span>'), '/bio/ no debe llevar tira amarilla en la marca');
 
   for (const social of [
     'https://www.youtube.com/@esedgarnavarro',
@@ -128,106 +199,47 @@ test('la página /bio/ lleva el logo, el orden de enlaces pedido, WhatsApp y las
   }
 });
 
-test('la portada enlaza al canal de YouTube', () => {
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  assert.match(html, /https:\/\/www\.youtube\.com\/@esedgarnavarro/);
-});
+test('el archivo, el directorio de videos y la bitácora se generan con su contenido', () => {
+  const lab = readHtml(path.join('lab', 'index.html'));
+  assert.match(lab, /data-search-input/, 'El archivo /lab/ no tiene el buscador');
 
-test('la marca Edhatsu se ve en la portada y en los metadatos', () => {
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  assert.match(html, /<span class="brand-name"[^>]*>Edhatsu<\/span>/, 'El encabezado no muestra el nombre Edhatsu');
-  assert.match(html, /<title>Edhatsu · Growth marketing, explicado fácil<\/title>/, 'El título de la portada no usa Edhatsu');
-  assert.match(html, /property="og:site_name" content="Edhatsu"/, 'og:site_name no usa Edhatsu');
-  assert.match(html, /"name":"Edgar Navarro"/, 'El JSON-LD Person debe mantener el nombre personal Edgar Navarro');
-  assert.match(html, /"alternateName":"Edhatsu"/, 'El JSON-LD Person debe incluir alternateName Edhatsu');
-});
-
-// Portada en 5 bloques (nov. 2026): el video protagonista abre la página y las secciones
-// quedan en este orden. Se mira dentro de <main> porque el menú repite /recursos/ y /mentorias/.
-test('la portada arranca con el video protagonista y respeta el orden de secciones', () => {
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-
-  assert.ok(html.includes('3JMs-EYPVlE'), 'La portada no muestra el video protagonista 3JMs-EYPVlE');
+  const videos = readHtml(path.join('videos', 'index.html'));
   assert.ok(
-    html.includes('Marketing sin recetas mágicas: mi cuaderno de trabajo'),
-    'La portada no muestra el título del video protagonista',
+    videos.includes('Marketing sin recetas mágicas: mi cuaderno de trabajo'),
+    'El directorio de videos no muestra el video de YouTube',
   );
 
-  const mainStart = html.indexOf('<main');
-  assert.ok(mainStart > -1, 'La portada no tiene <main>');
-  const main = html.slice(mainStart, html.indexOf('</main>', mainStart));
+  const video = readHtml(path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'));
+  assert.ok(video.includes('3JMs-EYPVlE'), 'La ficha del video no incluye el reproductor de YouTube');
+  assert.ok(video.includes('data-copy-ai'), 'La ficha del video no tiene el botón «Copiar para IA»');
 
-  const order = [
-    ['el video protagonista', main.indexOf('3JMs-EYPVlE')],
-    ['la sección del blog (Substack)', main.indexOf('id="blog"')],
-    ['la sección de recursos', main.indexOf('id="recursos"')],
-    ['la sección de mentorías', main.indexOf('id="mentorias"')],
-    ['la newsletter', main.indexOf('id="newsletter"')],
-  ];
+  const bitacora = readHtml(path.join('bitacora', 'index.html'));
+  assert.match(bitacora, /fuera de turno/i, 'La bitácora no muestra su sección «Fuera de turno»');
+  assert.ok(!bitacora.includes('Plantilla interna'), 'La bitácora no debe mostrar borradores internos');
 
-  for (const [name, at] of order) {
-    assert.ok(at > -1, `Falta ${name} en la portada`);
-  }
-  for (let i = 1; i < order.length; i++) {
-    assert.ok(order[i - 1][1] < order[i][1], `${order[i][0]} debe ir después de ${order[i - 1][0]}`);
-  }
+  const home = readHtml('index.html');
+  assert.ok(!home.includes('Plantilla interna'), 'La portada no debe mostrar borradores internos');
 });
 
-// Textos de la portada (nov. 2026): titular nuevo, tira amarilla en una sola palabra,
-// una sola llamada principal y el botón «Ver el video» bajo el reproductor.
-test('la portada usa el titular corto, la tira en «mágicas» y el botón «Ver el video»', () => {
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  const mainStart = html.indexOf('<main');
-  assert.ok(mainStart > -1, 'La portada no tiene <main>');
-  const main = html.slice(mainStart, html.indexOf('</main>', mainStart));
-
-  assert.ok(main.includes('En marketing sobran las recetas'), 'Falta el titular corto en la portada');
-  assert.match(main, /<span class="hl"[^>]*>mágicas<\/span>/, 'La tira amarilla no está en «mágicas»');
-  assert.ok(
-    main.includes('falta gente que te muestre lo que pasa cuando de verdad inviertes dinero'),
-    'La entradilla no recoge la segunda parte del mensaje',
-  );
-  assert.ok(
-    main.includes('Soy growth marketer'),
-    'La entradilla no presenta a Edgar como growth marketer',
-  );
-  assert.ok(
-    main.includes('Lo que funciona, lo que no y cuánto cuesta de verdad.'),
-    'Falta la nota del video protagonista',
-  );
-  assert.ok(main.includes('data-play-video'), 'Falta el botón «Ver el video» del reproductor');
-  assert.ok(main.includes('Ver el video'), 'El botón del reproductor no dice «Ver el video»');
-  assert.ok(!main.includes('Sin humo'), 'La portada volvió a usar el eslogan «Sin humo»');
-  assert.ok(!main.includes('Ver recursos'), 'El Hero volvió a tener el botón «Ver recursos»');
-});
-
-// La imagen para redes se genera desde scripts/og.html: si cambia el titular hay que rehacerla.
-test('la imagen para redes es 1200×630 y su texto alternativo sigue el titular', () => {
+// La imagen para redes se genera desde scripts/og.html: si cambia el diseño hay que rehacerla.
+test('la imagen para redes es 1200×630 y su texto alternativo es el de Edhatsu Lab', () => {
   const png = fs.readFileSync(path.join(distDir, 'og.png'));
   assert.equal(png.readUInt32BE(16), 1200, 'og.png no mide 1200 de ancho');
   assert.equal(png.readUInt32BE(20), 630, 'og.png no mide 630 de alto');
 
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  const html = readHtml('index.html');
   const alt = /property="og:image:alt" content="([^"]*)"/.exec(html);
   assert.ok(alt, 'La portada no declara og:image:alt');
   assert.equal(
     alt[1],
-    'Edhatsu · En marketing sobran las recetas mágicas.',
-    'El texto alternativo de la imagen no usa la marca Edhatsu y el titular actual',
+    'Edhatsu Lab · Campañas, datos y automatizaciones con números reales.',
+    'El texto alternativo de la imagen no corresponde a Edhatsu Lab',
   );
-});
-
-// El rediseño quitó estas dos secciones de la portada, pero los componentes siguen en el repo.
-test('la portada ya no tiene las secciones antiguas de temas ni la tarjeta de ejemplo', () => {
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  assert.ok(!html.includes('id="aprende"'), 'La portada todavía tiene la sección "aprende"');
-  assert.ok(!html.includes('id="demo"'), 'La portada todavía tiene la tarjeta de ejemplo ("demo")');
+  assert.match(html, /property="og:site_name" content="Edhatsu Lab"/, 'og:site_name no usa Edhatsu Lab');
 });
 
 test('la página /sobre-mi/ tiene un solo h1 con "Sobre mí", el recorrido y las marcas', () => {
-  const aboutPath = path.join(distDir, 'sobre-mi', 'index.html');
-  assert.ok(fs.existsSync(aboutPath), 'Falta sobre-mi/index.html en dist/');
-  const html = fs.readFileSync(aboutPath, 'utf8');
+  const html = readHtml(path.join('sobre-mi', 'index.html'));
 
   const headings = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
   assert.equal(headings.length, 1, `Debe haber un solo <h1> en /sobre-mi/ y hubo ${headings.length}`);
@@ -235,29 +247,4 @@ test('la página /sobre-mi/ tiene un solo h1 con "Sobre mí", el recorrido y las
 
   assert.ok(html.includes('Conversion Moe'), 'Falta el recorrido (Conversion Moe) en /sobre-mi/');
   assert.ok(html.includes('/logos/4geeks.webp'), 'Faltan las marcas en /sobre-mi/');
-});
-
-// Regresión de los dos fallos que aparecieron en producción (nov. 2026):
-// el botón de Gumroad sacaba de la web por `?wanted=true` y el extracto del blog mostraba
-// entidades numéricas del RSS (`medici&#243;n`) en lugar del texto con acentos.
-test('las fichas no piden ?wanted=true y el blog muestra los acentos decodificados', () => {
-  for (const id of ['antes-de-lanzar', 'campanas-en-claro', 'pideselo-a-la-ia']) {
-    const html = fs.readFileSync(path.join(distDir, 'recursos', id, 'index.html'), 'utf8');
-    const gumroadLinks = [...html.matchAll(/href="(https:\/\/[^"]*gumroad[^"]*)"/g)].map((m) => m[1]);
-    assert.ok(gumroadLinks.length > 0, `La ficha ${id} no tiene enlace a Gumroad`);
-    for (const link of gumroadLinks) {
-      assert.ok(
-        !link.includes('wanted=true'),
-        `La ficha ${id} lleva ?wanted=true (Gumroad saca al visitante de la web): ${link}`,
-      );
-    }
-  }
-
-  const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  const start = indexHtml.indexOf('id="blog"');
-  assert.ok(start > -1, 'No se encontró la sección del blog en la portada');
-  const blogSection = indexHtml.slice(start, indexHtml.indexOf('</section>', start));
-  // Atrapa tanto `&#243;` como `&amp;#243;` (el segundo es como sale una entidad sin decodificar).
-  const leftover = blogSection.match(/&(?:amp;)?#\d+;|&#x[0-9a-f]+;/gi) ?? [];
-  assert.deepEqual(leftover, [], `Entidades sin decodificar en el blog: ${leftover.join(', ')}`);
 });

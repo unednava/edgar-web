@@ -3,7 +3,20 @@
 // Son decorativos: el texto de al lado ya explica lo que significan.
 
 interface Props {
-  name: 'check' | 'arrow' | 'sun' | 'moon' | 'menu' | 'close';
+  name:
+    | 'check'
+    | 'arrow'
+    | 'sun'
+    | 'moon'
+    | 'menu'
+    | 'close'
+    | 'search'
+    | 'copy'
+    | 'external'
+    | 'play'
+    | 'download'
+    | 'terminal'
+    | 'layers';
   size?: number;
 }
 
@@ -16,6 +29,13 @@ const paths: Record<Props['name'], string> = {
   arrow: 'M5 12h14 M13 6l6 6-6 6',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
   moon: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M21 21l-4.3-4.3',
+  copy: 'M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z M5 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1',
+  external: 'M7 17 17 7 M9 7h8v8',
+  play: 'M8 5v14l11-7-11-7Z',
+  download: 'M12 3v12 M7 10l5 5 5-5 M4 20h16',
+  terminal: 'M4 17l6-5-6-5 M12 19h8',
+  layers: 'M12 3 3 8l9 5 9-5-9-5Z M3 13l9 5 9-5 M3 18l9 5 9-5',
 };
 ---
 

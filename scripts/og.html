@@ -1,39 +1,144 @@
 <!doctype html>
 <!--
-  Plantilla de la imagen para redes (public/og.png, 1200x630). Estilo: toques de collage.
+  Plantilla de la imagen para redes (public/og.png, 1200x630). Estilo: Edhatsu Lab.
   Para regenerarla: abre este archivo en Chrome con una ventana de 1200x630
-  y haz una captura (DevTools → "Capture screenshot"). O pídeselo a Claude.
+  y haz una captura (DevTools → "Capture screenshot").
 -->
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<style>@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations'); }</style>
+<style>
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-weight: 200 800;
+    src: url('../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+  }
+</style>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body {
     position: relative;
-    background: #f2f2ef; color: #141414;
+    background-color: #f4f4f0;
+    background-image: radial-gradient(rgba(20, 20, 20, 0.13) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: #141414;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 64px 76px 58px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
-  .brand { display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
-  .mark { width: 54px; height: 64px; }
-  h1 { font-size: 78px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 800; max-width: 700px; }
-  .hl { position: relative; z-index: 0; white-space: nowrap; }
-  .hl::before { content: ''; position: absolute; z-index: -1; inset: 0.05em -0.05em -0.15em -0.07em; background: #fcd812; transform: rotate(-1.6deg); border-radius: 2px; }
-  .dot { margin-left: -0.08em; }
-  .sub { font-size: 30px; font-weight: 500; color: #45474d; max-width: 600px; text-wrap: balance; }
-  .piece { position: absolute; filter: drop-shadow(0 8px 12px rgba(20, 20, 20, 0.2)); }
-  .bulb { right: 40px; top: 70px; width: 340px; transform: rotate(9deg); }
-  .mega { right: 300px; bottom: -40px; width: 200px; transform: rotate(-12deg); }
+  .mono {
+    font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .mark { width: 48px; height: 57px; display: block; }
+  .lab-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px 3px;
+    border-radius: 6px;
+    background: #fcd812;
+    color: #141414;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+  }
+  .meta {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #595d66;
+    white-space: nowrap;
+  }
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 980px;
+  }
+  h1 {
+    font-size: 68px;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+    text-wrap: balance;
+  }
+  .hl {
+    position: relative;
+    z-index: 0;
+    white-space: nowrap;
+  }
+  .hl::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.08em -0.06em -0.12em -0.07em;
+    background: #fcd812;
+    transform: rotate(-1.2deg);
+    border-radius: 3px;
+  }
+  .sub {
+    font-size: 30px;
+    font-weight: 500;
+    color: #3f4249;
+    letter-spacing: -0.015em;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #595d66;
+  }
+  .foot .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fcd812;
+    box-shadow: 0 0 0 2px rgba(20, 20, 20, 0.22);
+    margin-right: 8px;
+    vertical-align: 1px;
+  }
 </style>
 </head>
 <body>
-  <img class="piece bulb" src="../public/collage/bombilla-estrellas.webp" alt="" />
-  <img class="piece mega" src="../public/collage/megafono.webp" alt="" />
-  <div class="brand"><img class="mark" src="../public/brand/llama.webp" alt="" />Edhatsu</div>
-  <h1>En marketing sobran las recetas <span class="hl">mágicas</span><span class="dot">.</span></h1>
-  <p class="sub">Lo que aprendí gastando presupuesto de verdad.</p>
+  <div class="top">
+    <div class="brand">
+      <img class="mark" src="../public/brand/llama.webp" alt="" />
+      <span>Edhatsu</span>
+      <span class="lab-tag mono">LAB</span>
+    </div>
+    <span class="meta mono">EDHATSU LAB &middot; MODO D&Iacute;A</span>
+  </div>
+
+  <div class="copy">
+    <h1>De día hago campañas de publicidad.<br />De noche, <span class="hl">automatizaciones</span>.</h1>
+    <p class="sub">Lo que funciona, lo que no y cuánto cuesta.</p>
+  </div>
+
+  <div class="foot mono">
+    <span><span class="dot" aria-hidden="true"></span>CAMPAÑAS &middot; DATOS &middot; AUTOMATIZACIONES</span>
+    <span>EXPERIMENTOS / VIDEOS / MAZOS / BIT&Aacute;CORA</span>
+  </div>
 </body>
 </html>

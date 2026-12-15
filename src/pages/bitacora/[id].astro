@@ -1,0 +1,118 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import CopyForAI from '../../components/CopyForAI.astro';
+import { site } from '../../data/site';
+import { formatShortDate } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('bitacora', (entry) => !entry.data.draft);
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+
+const pageUrl = new URL(`/bitacora/${entry.id}/`, Astro.site).href;
+const aiMarkdown = [
+  `# ${d.title}`,
+  `Sección: Bitácora / Fuera de turno (${d.category}) | Fecha: ${d.date}`,
+  `Fuente: ${pageUrl}`,
+  '',
+  d.summary,
+  '',
+  entry.body?.trim() ?? '',
+]
+  .filter(Boolean)
+  .join('\n');
+---
+
+<Base title={`${d.title} · Bitácora · ${site.name}`} description={d.summary}>
+  <Header />
+  <main id="principal" class="wrap page">
+    <nav class="crumbs mono" aria-label="Ruta">
+      <a href="/bitacora/">Bitácora</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{d.category}</span>
+    </nav>
+
+    <article class="sheet">
+      <header class="head">
+        <p class="kicker mono">&gt; FUERA DE TURNO · {d.category.toUpperCase()} · {formatShortDate(d.date)}</p>
+        <h1>{d.title}</h1>
+        <p class="lead">{d.summary}</p>
+        <div>
+          <CopyForAI markdown={aiMarkdown} />
+        </div>
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {
+        d.tags.length > 0 && (
+          <div class="tags">
+            {d.tags.map((t) => <span class="tag">#{t}</span>)}
+          </div>
+        )
+      }
+    </article>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(24px, 4vw, 44px) clamp(48px, 6vw, 72px);
+  }
+  .crumbs {
+    display: flex;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .crumbs a {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .sheet {
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kicker {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--console);
+  }
+  h1 {
+    font-size: clamp(1.75rem, 4vw, 2.375rem);
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+  }
+  .prose {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: var(--ink-2);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+</style>

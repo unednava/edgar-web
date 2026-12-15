@@ -1,0 +1,261 @@
+---
+// Tarjeta unificada del catálogo con identidad visual propia según el formato.
+import {
+  type CatalogItem,
+  statusLabels,
+  platformLabels,
+  formatShortDate,
+} from '../lib/catalog';
+import Icon from './Icon.astro';
+
+interface Props {
+  item: CatalogItem;
+  hiddenByDefault?: boolean;
+}
+
+const { item, hiddenByDefault = false } = Astro.props;
+
+const statusClass =
+  item.status === 'funciono' ? 'stamp-ok' : item.status === 'fallo' ? 'stamp-fail' : 'stamp-wip';
+---
+
+<article
+  class:list={['lab-card', `kind-${item.kind}`, { 'is-overflow': hiddenByDefault }]}
+  data-catalog-card
+  data-kind={item.kind}
+  data-tags={item.tags.map((t) => t.toLowerCase()).join(',')}
+  data-search={item.searchText}
+  hidden={hiddenByDefault}
+>
+  <a
+    href={item.href}
+    class="card-link"
+    {...item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+  >
+    <div class="meta-top">
+      {
+        item.kind === 'experimento' && (
+          <>
+            <span class="kind-pill mono">{item.code ?? 'EXP'}</span>
+            {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
+            {item.cost && <span class="cost mono">Costo: {item.cost}</span>}
+          </>
+        )
+      }
+
+      {
+        item.kind === 'mazo' && (
+          <>
+            <span class="kind-pill mono">
+              <Icon name="layers" size={13} />
+              {item.formatLabel ?? 'Mazo'}
+            </span>
+            {item.priceLabel && <span class="price-pill mono">{item.priceLabel}</span>}
+          </>
+        )
+      }
+
+      {
+        item.kind === 'video' && (
+          <>
+            <span class="kind-pill mono">
+              <Icon name="play" size={12} />
+              {item.platform ? platformLabels[item.platform] : 'Video'}
+            </span>
+            {item.duration && <span class="sub-meta mono">{item.duration}</span>}
+            {item.hasDownload && <span class="file-pill mono">+ Archivo</span>}
+          </>
+        )
+      }
+
+      {
+        item.kind === 'substack' && (
+          <>
+            <span class="kind-pill substack-pill mono">Substack · Lectura larga</span>
+            <span class="ext-arrow" aria-hidden="true">↗</span>
+          </>
+        )
+      }
+
+      {
+        item.kind === 'bitacora' && (
+          <>
+            <span class="log-pill mono">&gt; FUERA DE TURNO</span>
+            {item.category && <span class="sub-meta mono">{item.category}</span>}
+          </>
+        )
+      }
+    </div>
+
+    <h3 class="card-title">{item.title}</h3>
+    <p class="card-summary">{item.summary}</p>
+
+    <div class="meta-bottom">
+      <div class="tags">
+        {item.tags.slice(0, 3).map((t) => <span class="tag">#{t}</span>)}
+      </div>
+      <span class="date mono">
+        {formatShortDate(item.date)}
+        <span class="go" aria-hidden="true">{item.external ? ' ↗' : ' →'}</span>
+      </span>
+    </div>
+  </a>
+</article>
+
+<style>
+  .lab-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition:
+      transform 180ms var(--ease-out),
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .lab-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--field-border);
+    box-shadow: var(--shadow);
+  }
+
+  /* Mazos: efecto sutil de baraja apilada */
+  .kind-mazo {
+    box-shadow:
+      0 3px 0 -1px var(--surface),
+      0 3px 0 0 var(--line),
+      0 6px 0 -2px var(--surface),
+      0 6px 0 -1px var(--line);
+  }
+  .kind-mazo:hover {
+    box-shadow:
+      0 4px 0 -1px var(--surface),
+      0 4px 0 0 var(--field-border),
+      0 8px 0 -2px var(--surface),
+      0 8px 0 -1px var(--line),
+      var(--shadow);
+  }
+
+  /* Substack: acento editorial lateral */
+  .kind-substack {
+    border-left: 4px solid var(--hl);
+  }
+
+  /* Bitácora: borde sutil de consola */
+  .kind-bitacora {
+    border-style: dashed;
+  }
+
+  .card-link {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .meta-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kind-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .substack-pill {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  .log-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--console-soft);
+    color: var(--console);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .price-pill {
+    margin-left: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--hl);
+    color: #141414;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+  .cost,
+  .sub-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .cost {
+    margin-left: auto;
+  }
+  .file-pill {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .ext-arrow {
+    margin-left: auto;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .card-title {
+    font-size: 1.125rem;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-summary {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+    flex: 1;
+  }
+
+  .meta-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .date {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .go {
+    color: var(--ink);
+    font-weight: 700;
+  }
+</style>

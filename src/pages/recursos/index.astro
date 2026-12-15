@@ -61,9 +61,9 @@ const itemListJsonLd = hasShop
           </div>
 
           <section class="how" aria-labelledby="how-title">
-            <h2 id="how-title">Cómo comprar</h2>
+            <h2 id="how-title">Cómo descargar</h2>
             <div class="how-grid">
-              {shop.howToBuy.filter((h) => waDigits || h.title !== 'En bolívares').map((h) => (
+              {shop.howToBuy.map((h) => (
                 <div>
                   <h3>{h.title}</h3>
                   <p>{h.text}</p>
@@ -71,7 +71,7 @@ const itemListJsonLd = hasShop
               ))}
             </div>
             <p class="note">
-              ¿Tienes dudas antes de comprar?{' '}
+              ¿Tienes alguna duda?{' '}
               <a href={contactHref} target="_blank" rel="noopener">
                 Escríbeme
               </a>{' '}
