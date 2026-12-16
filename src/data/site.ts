@@ -161,7 +161,7 @@ export const extras = {
 export const newsletter = {
   title: 'Ensayos largos en Substack, sin calendario fijo',
   soonTitle: 'La newsletter arranca pronto',
-  text: 'Solo te escribo cuando hay un experimento, análisis o recurso que de verdad vale la pena. Sin envíos por cumplir.',
+  text: 'Si te sirve ver cómo se prueban campañas, automatizaciones y números reales sin recetas mágicas, te mando mis notas por correo cuando hay algo que valga la pena contar.',
   soonText: 'Solo escribo cuando hay algo que vale la pena.',
   invite: '¿Te sumas?',
 };

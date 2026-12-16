@@ -21,11 +21,12 @@ function readHtml(rel) {
   return fs.readFileSync(path.join(distDir, rel), 'utf8');
 }
 
-test('genera las 16 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
+test('genera las 18 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
     path.join('lab', 'index.html'),
+    path.join('lab', 'velocidad-landing-vs-anuncio', 'index.html'),
     path.join('videos', 'index.html'),
     path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'),
     path.join('videos', 'google-buscador-ia-ai-mode', 'index.html'),
@@ -33,6 +34,7 @@ test('genera las 16 páginas esperadas, el sitemap, el índice de búsqueda y la
     path.join('videos', 'mcp-enchufe-estandar-ia', 'index.html'),
     path.join('videos', 'gastas-mas-en-anuncios-growth', 'index.html'),
     path.join('bitacora', 'index.html'),
+    path.join('bitacora', 'dejar-de-buscar-app-de-notas', 'index.html'),
     path.join('recursos', 'index.html'),
     path.join('recursos', 'antes-de-lanzar', 'index.html'),
     path.join('recursos', 'campanas-en-claro', 'index.html'),
@@ -45,7 +47,7 @@ test('genera las 16 páginas esperadas, el sitemap, el índice de búsqueda y la
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
-  assert.equal(htmlFiles.length, 16, `Se esperaban 16 páginas HTML y se generaron ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 18, `Se esperaban 18 páginas HTML y se generaron ${htmlFiles.length}`);
 
   assert.ok(
     !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
@@ -75,6 +77,8 @@ test('genera las 16 páginas esperadas, el sitemap, el índice de búsqueda y la
   }
   const ids = search.map((item) => item.id);
   for (const id of [
+    'lab-velocidad-landing-vs-anuncio',
+    'bitacora-dejar-de-buscar-app-de-notas',
     'video-marketing-sin-recetas-magicas',
     'mazo-antes-de-lanzar',
     'mazo-campanas-en-claro',
