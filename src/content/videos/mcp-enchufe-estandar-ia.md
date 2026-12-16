@@ -11,6 +11,7 @@ tags:
   - MCP
   - AgentesIA
   - Automatización
+relatedDeck: "pideselo-a-la-ia"
 featured: true
 ---
 

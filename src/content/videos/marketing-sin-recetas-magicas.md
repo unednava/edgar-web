@@ -10,6 +10,7 @@ tags:
   - MetaAds
   - GoogleAds
   - Growth
+relatedDeck: "antes-de-lanzar"
 featured: true
 ---
 

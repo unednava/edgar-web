@@ -7,6 +7,13 @@ import { latestPosts } from '../data/blog';
 
 export type CatalogKind = 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
 
+export interface RelatedItem {
+  id: string;
+  title: string;
+  formatLabel?: string;
+  priceLabel?: string;
+}
+
 export interface CatalogItem {
   id: string;
   kind: CatalogKind;
@@ -35,11 +42,13 @@ export interface CatalogItem {
   downloadLabel?: string;
   priceLabel?: string;
   formatLabel?: string;
+  totalCards?: number;
   gumroad?: string;
   whatsappUrl?: string | null;
   includes?: string[];
   sampleCards?: SampleCard[];
   hasPromptPlayground?: boolean;
+  relatedItem?: RelatedItem;
   category?: string;
   featured?: boolean;
   // Contenido compacto para el modal, "Copiar para IA" y "Leer en voz alta"
@@ -153,6 +162,15 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
     const tiktokId = extractTikTokId(d.url, d.altUrl);
     const isShort = Boolean(d.url.includes('/shorts/') || d.altUrl?.includes('/shorts/'));
+    const relatedProduct = d.relatedDeck ? products.find((p) => p.id === d.relatedDeck) : undefined;
+    const relatedItem: RelatedItem | undefined = relatedProduct
+      ? {
+          id: `mazo-${relatedProduct.id}`,
+          title: relatedProduct.title,
+          formatLabel: relatedProduct.format,
+          priceLabel: formatPrice(relatedProduct),
+        }
+      : undefined;
     const copyText = [
       `# ${d.title}`,
       `Plataforma: ${platformLabels[d.platform]}${d.altPlatform ? ` y ${platformLabels[d.altPlatform]}` : ''} · ${d.duration}`,
@@ -186,6 +204,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       hasDownload: Boolean(d.downloadUrl),
       downloadUrl: d.downloadUrl,
       downloadLabel: d.downloadLabel,
+      relatedItem,
       featured: d.featured,
       bodyParagraphs: paragraphs,
       bullets,
@@ -228,6 +247,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       tags: p.tags,
       priceLabel,
       formatLabel: p.format,
+      totalCards: p.totalCards,
       gumroad: p.gumroad,
       whatsappUrl: whatsappLink(p),
       includes: p.includes,

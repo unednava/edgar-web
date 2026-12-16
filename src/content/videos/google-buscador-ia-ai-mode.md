@@ -11,6 +11,7 @@ tags:
   - GoogleAds
   - AIMode
   - Growth
+relatedDeck: "campanas-en-claro"
 featured: true
 ---
 

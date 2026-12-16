@@ -11,6 +11,7 @@ tags:
   - MetaAds
   - CTR
   - Growth
+relatedDeck: "campanas-en-claro"
 featured: true
 ---
 

@@ -16,6 +16,7 @@ const lab = defineCollection({
     tags: z.array(z.string()).default([]),
     downloadUrl: z.string().optional(),
     downloadLabel: z.string().optional(),
+    relatedDeck: z.string().optional(),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false), // borradores internos (p. ej. plantilla de colección vacía): no se publican
   }),
@@ -36,6 +37,7 @@ const videos = defineCollection({
     tags: z.array(z.string()).default([]),
     downloadUrl: z.string().optional(),
     downloadLabel: z.string().optional(),
+    relatedDeck: z.string().optional(),
     featured: z.boolean().default(false),
   }),
 });

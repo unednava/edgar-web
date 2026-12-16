@@ -588,14 +588,17 @@ import Icon from './Icon.astro';
       startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text });
     });
 
-    function toggleAudio(open: boolean) {
+    function toggleAudio(open: boolean, restoreFocus = false) {
       if (!audioPanel || !audioBtn) return;
+      const focusWasInside = audioPanel.contains(document.activeElement);
       audioPanel.hidden = !open;
       audioBtn.setAttribute('aria-expanded', String(open));
       if (open) {
         populateVoices();
         const h1 = document.querySelector('main h1')?.textContent?.trim();
         if (!speaking && audioNow && h1) audioNow.textContent = h1;
+      } else if (restoreFocus || focusWasInside) {
+        audioBtn.focus();
       }
     }
 
@@ -603,7 +606,12 @@ import Icon from './Icon.astro';
       const open = Boolean(audioPanel?.hidden);
       toggleAudio(open);
     });
-    audioClose?.addEventListener('click', () => toggleAudio(false));
+    audioClose?.addEventListener('click', () => toggleAudio(false, true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && audioPanel && !audioPanel.hidden) {
+        toggleAudio(false, true);
+      }
+    });
     window.addEventListener('beforeunload', () => synth.cancel());
   }
 
@@ -629,6 +637,7 @@ import Icon from './Icon.astro';
   const chatMessages = document.getElementById('chat-messages') as HTMLElement | null;
 
   let indexCache: IndexItem[] | null = null;
+  let lastChatTrigger: HTMLElement | null = null;
 
   async function loadIndex(): Promise<IndexItem[]> {
     if (indexCache) return indexCache;
@@ -756,27 +765,31 @@ import Icon from './Icon.astro';
     }
   }
 
-  function setChat(open: boolean) {
+  function setChat(open: boolean, restoreFocus = false) {
     if (!chatSheet || !chatBackdrop || !chatBtn) return;
+    if (open && chatSheet.hidden) {
+      const active = document.activeElement;
+      lastChatTrigger = active instanceof HTMLElement && !chatSheet.contains(active) ? active : chatBtn;
+    }
     chatSheet.hidden = !open;
     chatBackdrop.hidden = !open;
     chatBtn.setAttribute('aria-expanded', String(open));
     if (open) {
       loadIndex();
       chatInput?.focus();
+    } else if (restoreFocus) {
+      const target = lastChatTrigger?.isConnected ? lastChatTrigger : chatBtn;
+      target.focus();
+      lastChatTrigger = null;
     }
   }
 
-  chatBtn?.addEventListener('click', () => setChat(Boolean(chatSheet?.hidden)));
-  chatClose?.addEventListener('click', () => setChat(false));
-  chatBackdrop?.addEventListener('click', () => setChat(false));
+  chatBtn?.addEventListener('click', () => setChat(Boolean(chatSheet?.hidden), !chatSheet?.hidden));
+  chatClose?.addEventListener('click', () => setChat(false, true));
+  chatBackdrop?.addEventListener('click', () => setChat(false, true));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (chatSheet && !chatSheet.hidden) setChat(false);
-      if (audioPanel && !audioPanel.hidden) {
-        audioPanel.hidden = true;
-        audioBtn?.setAttribute('aria-expanded', 'false');
-      }
+      if (chatSheet && !chatSheet.hidden) setChat(false, true);
     }
   });
 

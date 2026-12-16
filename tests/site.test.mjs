@@ -283,5 +283,7 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.ok(home.includes('data-ask-ai-btn'), 'Falta el botón Preguntar IA en el buscador');
   assert.ok(!bio.includes('id="lab-modal"'), 'El modal no debe cargarse en /bio/');
   assert.ok(home.includes('"tiktokId":"7719350105681267988"'), 'Falta tiktokId en lab-modal-data para el reproductor vertical');
+  assert.ok(home.includes('"relatedItem":{"id":"mazo-campanas-en-claro"'), 'Falta el mazo relacionado en los videos dentro de lab-modal-data');
+  assert.ok(home.includes('"totalCards":54'), 'Falta totalCards en lab-modal-data para aclarar cuántas cartas trae cada mazo');
   assert.ok(!home.includes('<iframe'), 'No debe haber iframes precargados en la portada antes del clic');
 });

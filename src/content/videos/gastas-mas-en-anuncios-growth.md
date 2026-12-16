@@ -11,6 +11,7 @@ tags:
   - Growth
   - EmbudosDeVenta
   - AnalíticaWeb
+relatedDeck: "antes-de-lanzar"
 featured: true
 ---
 

@@ -13,6 +13,7 @@ export interface Product {
   id: string;
   title: string;
   format: string;
+  totalCards?: number;
   description: string;
   includes?: string[];
   forWho?: string[];
@@ -50,6 +51,7 @@ export const products: Product[] = [
     id: 'antes-de-lanzar',
     title: 'Antes de lanzar',
     format: 'Mazo de 18 cartas',
+    totalCards: 18,
     description:
       '16 cartas con lo que reviso antes de publicar una campaña en Meta o en Google: el anuncio, la medición, el dinero y lo que va en automático.',
     includes: [
@@ -95,6 +97,7 @@ export const products: Product[] = [
     id: 'campanas-en-claro',
     title: 'Campañas en claro',
     format: 'Baraja de 54 cartas',
+    totalCards: 54,
     description:
       '52 ideas que uso en mis campañas de Meta y Google, una por carta: anuncios, resultados, presupuesto y automatización.',
     includes: [
@@ -141,6 +144,7 @@ export const products: Product[] = [
     id: 'pideselo-a-la-ia',
     title: 'Pídeselo a la IA',
     format: 'Mazo de 36 cartas',
+    totalCards: 36,
     description:
       '32 instrucciones listas para copiar en ChatGPT o Claude: escribir anuncios, entender tus resultados, planear el presupuesto y automatizar tareas.',
     includes: [
