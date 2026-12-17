@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import SectionBanner from '../../components/SectionBanner.astro';
 import { site } from '../../data/site';
 import { getCatalog, getAllTags } from '../../lib/catalog';
 
@@ -17,17 +18,17 @@ const tags = getAllTags(logs);
 >
   <Header />
   <main id="principal" class="wrap page">
-    <header class="head-wrap">
-      <div class="head">
-        <p class="kicker mono">&gt; FUERA DE TURNO // BITÁCORA</p>
-        <h1 class="section-title">Videojuegos y notas personales</h1>
-        <p class="lead">
-          El espacio sin agenda de Edhatsu Lab: cosas que juego, leo o pruebo cuando apago el administrador de anuncios.
-          Esto vive solo aquí y no se manda por correo.
-        </p>
-      </div>
-      <img class="head-cutout" src="/collage/bombilla-estrellas.webp" alt="" width="88" height="104" loading="lazy" decoding="async" />
-    </header>
+    <SectionBanner
+      kicker="> FUERA DE TURNO // BITÁCORA"
+      title="Videojuegos y notas personales"
+      lead="El espacio sin agenda de Edhatsu Lab: cosas que juego, leo o pruebo cuando apago el administrador de anuncios. Esto vive solo aquí y no se manda por correo."
+      countLabel={`${logs.length} ${logs.length === 1 ? 'nota' : 'notas'}`}
+      icon="terminal"
+      cutoutSrc="/collage/bombilla-estrellas.webp"
+      cutoutWidth={88}
+      cutoutHeight={104}
+      tone="console"
+    />
 
     {
       logs.length > 0 ? (
@@ -60,35 +61,6 @@ const tags = getAllTags(logs);
     display: flex;
     flex-direction: column;
     gap: 24px;
-  }
-  .head-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 66ch;
-  }
-  .head-cutout {
-    width: 82px;
-    height: auto;
-    flex: none;
-    transform: rotate(6deg);
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
-  }
-  @media (max-width: 720px) {
-    .head-cutout {
-      display: none;
-    }
-  }
-  .kicker {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--console);
   }
   .empty-log {
     padding: 24px;

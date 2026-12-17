@@ -302,22 +302,40 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       assert.equal(audioClosed.activeId, 'dock-audio-btn', 'El foco debe volver al botón Escuchar');
 
       // 3b. Al pulsar "Leer en voz alta" dentro de una ficha modal, el panel debe montarse encima del modal
+      //     y tener barra de progreso + botones -10s / +10s funcionales
       const modalAudio = await cdp.eval(`(() => {
         document.querySelector('[data-modal-id="bitacora-dejar-de-buscar-app-de-notas"]').click();
         document.getElementById('modal-read-btn').click();
         const dialog = document.getElementById('lab-modal');
         const panel = document.getElementById('audio-panel');
+        const progress = document.getElementById('audio-progress');
+        const fwdBtn = document.getElementById('audio-fwd');
+        const backBtn = document.getElementById('audio-back');
         const rateBtn = panel.querySelector('[data-rate="1.5"]');
         rateBtn.click();
+        const beforeVal = Number(progress.value);
+        fwdBtn.click();
+        const afterFwd = Number(progress.value);
+        backBtn.click();
+        const afterBack = Number(progress.value);
         return {
           inModal: panel.parentElement === dialog,
           visible: !panel.hidden,
           rateActive: rateBtn.classList.contains('active'),
+          hasProgress: Boolean(progress),
+          totalText: document.getElementById('audio-total')?.textContent || '',
+          jumpedForward: afterFwd > beforeVal,
+          jumpedBack: afterBack < afterFwd,
         };
       })()`);
       assert.equal(modalAudio.inModal, true, 'El reproductor debe montarse dentro del Top Layer del modal');
       assert.equal(modalAudio.visible, true, 'El reproductor debe quedar visible al pulsar Leer en voz alta');
       assert.equal(modalAudio.rateActive, true, 'Los controles de velocidad deben ser interactivos con el modal abierto');
+      assert.equal(modalAudio.hasProgress, true, 'Debe existir la barra de progreso #audio-progress');
+      assert.match(modalAudio.totalText, /^\d{2}:\d{2}$/, 'Debe mostrar duración estimada MM:SS');
+      assert.equal(modalAudio.jumpedForward, true, 'El botón +10s debe adelantar la barra de progreso');
+      assert.equal(modalAudio.jumpedBack, true, 'El botón -10s debe retroceder la barra de progreso');
+      await cdp.eval(`document.getElementById('audio-stop').click()`);
       await cdp.eval(`document.getElementById('audio-close').click()`);
       await cdp.pressEscape();
     }

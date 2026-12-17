@@ -21,7 +21,13 @@ interface Props {
     | 'article'
     | 'grid'
     | 'audio'
-    | 'chat';
+    | 'chat'
+    | 'pause'
+    | 'rewind'
+    | 'forward'
+    | 'stop'
+    | 'chevronDown'
+    | 'chevronUp';
   size?: number;
 }
 
@@ -46,6 +52,12 @@ const paths: Record<Props['name'], string> = {
   grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   audio: 'M3 18v-6a9 9 0 0 1 18 0v6 M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z',
   chat: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
+  pause: 'M8 5h3v14H8z M14 5h3v14h-3z',
+  rewind: 'M11 18l-7-6 7-6v12Z M20 18l-7-6 7-6v12Z',
+  forward: 'M13 18l7-6-7-6v12Z M4 18l7-6-7-6v12Z',
+  stop: 'M6 6h12v12H6z',
+  chevronDown: 'M6 9l6 6 6-6',
+  chevronUp: 'M18 15l-6-6-6 6',
 };
 ---
 

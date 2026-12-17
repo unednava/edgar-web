@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import SectionBanner from '../../components/SectionBanner.astro';
 import { site } from '../../data/site';
 import { getCatalog, getAllTags } from '../../lib/catalog';
 
@@ -16,17 +17,16 @@ const tags = getAllTags(catalog);
 >
   <Header />
   <main id="principal" class="wrap page">
-    <header class="head-wrap">
-      <div class="head">
-        <p class="kicker mono">EDHATSU LAB // ARCHIVO COMPLETO</p>
-        <h1 class="section-title">Todo lo publicado, filtrable al instante</h1>
-        <p class="lead">
-          Experimentos con costo real, videos indexados por tema, mazos descargables, ensayos de Substack y notas de
-          bitácora.
-        </p>
-      </div>
-      <img class="head-cutout" src="/collage/lupa.webp" alt="" width="88" height="194" loading="lazy" decoding="async" />
-    </header>
+    <SectionBanner
+      kicker="EDHATSU LAB // ARCHIVO COMPLETO"
+      title="Todo lo publicado, filtrable al instante"
+      lead="Experimentos con costo real, videos indexados por tema, mazos descargables, ensayos de Substack y notas de bitácora."
+      countLabel={`${catalog.length} ${catalog.length === 1 ? 'ficha' : 'fichas'}`}
+      icon="grid"
+      cutoutSrc="/collage/lupa.webp"
+      cutoutWidth={88}
+      cutoutHeight={194}
+    />
 
     <CatalogExplorer items={catalog} tags={tags} />
   </main>
@@ -39,35 +39,5 @@ const tags = getAllTags(catalog);
     display: flex;
     flex-direction: column;
     gap: 24px;
-  }
-  .head-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 66ch;
-  }
-  .head-cutout {
-    width: 66px;
-    height: auto;
-    flex: none;
-    transform: rotate(8deg);
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
-  }
-  @media (max-width: 720px) {
-    .head-cutout {
-      display: none;
-    }
-  }
-  .kicker {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--muted);
   }
 </style>

@@ -32,30 +32,109 @@ import Icon from './Icon.astro';
   </button>
 </div>
 
-<!-- Panel flotante del lector de audio -->
+<!-- Mini-reproductor flotante (aparece al minimizar mientras suena) -->
+<div class="audio-mini" id="audio-mini" role="region" aria-label="Reproducción en curso" hidden>
+  <button type="button" class="mini-expand" id="audio-mini-expand" aria-label="Expandir reproductor">
+    <span class="mini-avatar" aria-hidden="true">
+      <img src="/brand/llama.webp" alt="" width="28" height="28" />
+    </span>
+    <span class="mini-meta">
+      <span class="mini-title" id="audio-mini-title">Leyendo</span>
+      <span class="mini-sub mono" id="audio-mini-time">00:00 · 00:00</span>
+    </span>
+  </button>
+  <button type="button" class="mini-btn" id="audio-mini-play" aria-label="Pausar lectura">
+    <span class="mini-icon-play" hidden><Icon name="play" size={16} /></span>
+    <span class="mini-icon-pause"><Icon name="pause" size={16} /></span>
+  </button>
+  <button type="button" class="mini-btn" id="audio-mini-fwd" aria-label="Adelantar 10 segundos">
+    <Icon name="forward" size={16} />
+  </button>
+</div>
+
+<!-- Panel expandido del lector de audio -->
 <section class="audio-panel card" id="audio-panel" aria-label="Lector de audio" hidden>
   <header class="panel-head">
     <div class="panel-title-wrap">
-      <p class="mono panel-kicker">LECTOR DE VOZ · NATIVO</p>
-      <p class="audio-now" id="audio-now">Listo para leer esta página</p>
+      <span class="audio-badge" aria-hidden="true">
+        <img src="/brand/llama.webp" alt="" width="34" height="34" />
+        <span class="badge-dot"></span>
+      </span>
+      <div class="panel-title-text">
+        <p class="mono panel-kicker">LECTOR DE VOZ · NATIVO</p>
+        <p class="audio-now" id="audio-now">Listo para leer esta página</p>
+      </div>
     </div>
-    <button type="button" class="icon-close" id="audio-close" aria-label="Cerrar lector">
-      <Icon name="close" size={18} />
+    <button type="button" class="icon-close" id="audio-close" aria-label="Minimizar reproductor">
+      <Icon name="chevronDown" size={18} />
     </button>
   </header>
 
-  <div class="audio-controls">
-    <button type="button" class="btn btn-primary audio-play" id="audio-play">Reproducir</button>
-    <button type="button" class="btn btn-ghost audio-stop" id="audio-stop" disabled>Detener</button>
+  <div class="progress-wrap">
+    <input
+      type="range"
+      id="audio-progress"
+      class="audio-progress"
+      min="0"
+      max="1000"
+      value="0"
+      aria-label="Progreso de lectura"
+    />
+    <div class="progress-times mono">
+      <span id="audio-elapsed">00:00</span>
+      <span id="audio-total">00:00</span>
+    </div>
+  </div>
+
+  <div class="transport-pill" role="group" aria-label="Controles de reproducción">
+    <button
+      type="button"
+      class="transport-btn transport-seek"
+      id="audio-back"
+      aria-label="Retroceder 10 segundos"
+      title="Retroceder 10 s"
+    >
+      <Icon name="rewind" size={17} />
+      <span class="mono seek-num">10s</span>
+    </button>
+
+    <button
+      type="button"
+      class="transport-btn transport-main"
+      id="audio-play"
+      aria-label="Reproducir"
+    >
+      <span class="play-icon-play"><Icon name="play" size={20} /></span>
+      <span class="play-icon-pause" hidden><Icon name="pause" size={20} /></span>
+      <span class="play-label" id="audio-play-label">Reproducir</span>
+    </button>
+
+    <button
+      type="button"
+      class="transport-btn transport-seek"
+      id="audio-fwd"
+      aria-label="Adelantar 10 segundos"
+      title="Adelantar 10 s"
+    >
+      <span class="mono seek-num">10s</span>
+      <Icon name="forward" size={17} />
+    </button>
   </div>
 
   <div class="audio-fields">
-    <label class="field">
-      <span class="mono">Voces</span>
-      <select id="audio-voice" class="select">
-        <option value="">Jorge</option>
-      </select>
-    </label>
+    <div class="audio-row-top">
+      <label class="field voice-field">
+        <span class="mono">Voces</span>
+        <select id="audio-voice" class="select">
+          <option value="">Jorge</option>
+        </select>
+      </label>
+
+      <button type="button" class="stop-pill mono" id="audio-stop" disabled aria-label="Detener lectura">
+        <Icon name="stop" size={13} />
+        <span>Detener</span>
+      </button>
+    </div>
 
     <div class="field">
       <span class="mono">Velocidad</span>
@@ -202,7 +281,103 @@ import Icon from './Icon.astro';
     cursor: pointer;
   }
 
-  /* Panel de audio */
+  /* Mini-reproductor flotante en píldora */
+  .audio-mini {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px);
+    transform: translateX(-50%);
+    z-index: 64;
+    width: min(390px, calc(100vw - 24px));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px 6px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+  .audio-mini.in-modal {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 100;
+  }
+  .audio-mini[hidden] {
+    display: none;
+  }
+  .mini-expand {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 6px 2px 2px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .mini-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .mini-avatar img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    display: block;
+  }
+  .mini-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .mini-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mini-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .mini-btn {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 0;
+    background: var(--surface-2);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  .mini-btn:hover {
+    background: var(--hl);
+    color: #141414;
+  }
+  .mini-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Panel expandido de audio */
   .audio-panel {
     position: fixed;
     left: 50%;
@@ -210,10 +385,14 @@ import Icon from './Icon.astro';
     transform: translateX(-50%);
     z-index: 65;
     width: min(420px, calc(100vw - 24px));
-    padding: 16px;
+    padding: 18px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 93%, transparent);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     box-shadow: var(--shadow-lg);
   }
   .audio-panel.in-modal {
@@ -223,17 +402,61 @@ import Icon from './Icon.astro';
   .audio-panel[hidden] {
     display: none;
   }
+  @media (prefers-reduced-transparency: reduce) {
+    .audio-mini,
+    .audio-panel {
+      background: var(--surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
   .panel-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
   .panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .audio-badge {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .audio-badge img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    display: block;
+  }
+  .badge-dot {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    border: 2px solid var(--surface);
+  }
+  .audio-panel.is-speaking .badge-dot {
+    background: var(--hl);
+  }
+  .panel-title-text {
     min-width: 0;
   }
   .audio-now {
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     font-weight: 700;
     color: var(--ink);
     margin-top: 2px;
@@ -241,20 +464,154 @@ import Icon from './Icon.astro';
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .audio-controls {
+
+  /* Barra de progreso estilo reproductor */
+  .progress-wrap {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 6px;
   }
-  .audio-controls .btn {
-    min-height: 40px;
-    flex: 1;
-    padding: 0 14px;
-    font-size: 0.875rem;
+  .audio-progress {
+    --pct: 0%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--hl) 0%,
+      var(--hl) var(--pct),
+      var(--surface-2) var(--pct),
+      var(--surface-2) 100%
+    );
+    outline: none;
+    cursor: pointer;
   }
+  .audio-progress::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+  .audio-progress::-moz-range-thumb {
+    width: 8px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+  .audio-progress:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .progress-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* Controles grandes en píldora segmentada */
+  .transport-pill {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    gap: 6px;
+  }
+  .transport-btn {
+    min-height: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font: 700 0.86rem/1 var(--font);
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      transform 120ms ease;
+  }
+  .transport-btn:first-child {
+    border-radius: 999px 12px 12px 999px;
+  }
+  .transport-btn:nth-child(2) {
+    border-radius: 14px;
+  }
+  .transport-btn:last-child {
+    border-radius: 12px 999px 999px 12px;
+  }
+  .transport-btn:hover {
+    border-color: var(--field-border);
+  }
+  .transport-btn:active {
+    transform: scale(0.97);
+  }
+  .transport-main {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .transport-main:hover {
+    border-color: var(--accent);
+    filter: brightness(0.96);
+  }
+  .seek-num {
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .play-label {
+    font-size: 0.84rem;
+  }
+
   .audio-fields {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding-top: 2px;
+  }
+  .audio-row-top {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .voice-field {
+    flex: 1;
+    min-width: 0;
+  }
+  .stop-pill {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex: none;
+  }
+  .stop-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .stop-pill:not(:disabled):hover {
+    border-color: var(--field-border);
+    color: var(--ink);
   }
   .rate-row {
     display: flex;
@@ -263,7 +620,7 @@ import Icon from './Icon.astro';
   .rate-btn {
     flex: 1;
     min-height: 34px;
-    border-radius: 8px;
+    border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--ink-2);
@@ -288,7 +645,7 @@ import Icon from './Icon.astro';
   .select {
     min-height: 38px;
     padding: 0 10px;
-    border-radius: 8px;
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--ink);
@@ -451,12 +808,24 @@ import Icon from './Icon.astro';
 </style>
 
 <script>
-  // ---- 1. Lector de voz nativo (Web Speech API) ----
+  // ---- 1. Lector de voz nativo (Web Speech API) con progreso y saltos de ±10s ----
   const audioBtn = document.getElementById('dock-audio-btn') as HTMLButtonElement | null;
   const audioPanel = document.getElementById('audio-panel') as HTMLElement | null;
+  const audioMini = document.getElementById('audio-mini') as HTMLElement | null;
+  const audioMiniExpand = document.getElementById('audio-mini-expand') as HTMLButtonElement | null;
+  const audioMiniTitle = document.getElementById('audio-mini-title') as HTMLElement | null;
+  const audioMiniTime = document.getElementById('audio-mini-time') as HTMLElement | null;
+  const audioMiniPlay = document.getElementById('audio-mini-play') as HTMLButtonElement | null;
+  const audioMiniFwd = document.getElementById('audio-mini-fwd') as HTMLButtonElement | null;
   const audioClose = document.getElementById('audio-close') as HTMLButtonElement | null;
   const audioPlay = document.getElementById('audio-play') as HTMLButtonElement | null;
+  const audioPlayLabel = document.getElementById('audio-play-label') as HTMLElement | null;
+  const audioBack = document.getElementById('audio-back') as HTMLButtonElement | null;
+  const audioFwd = document.getElementById('audio-fwd') as HTMLButtonElement | null;
   const audioStop = document.getElementById('audio-stop') as HTMLButtonElement | null;
+  const audioProgress = document.getElementById('audio-progress') as HTMLInputElement | null;
+  const audioElapsed = document.getElementById('audio-elapsed') as HTMLElement | null;
+  const audioTotal = document.getElementById('audio-total') as HTMLElement | null;
   const audioRateBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-rate]')];
   const audioVoice = document.getElementById('audio-voice') as HTMLSelectElement | null;
   const audioNow = document.getElementById('audio-now') as HTMLElement | null;
@@ -468,37 +837,110 @@ import Icon from './Icon.astro';
     if (audioBtn) audioBtn.hidden = true;
     if (dockSep) dockSep.hidden = true;
   } else {
+    const BASE_WPS = 2.65;
     let voices: SpeechSynthesisVoice[] = [];
     let speaking = false;
     let paused = false;
     let currentRate = 1;
     let customSpeech: { heading: string; text: string } | null = null;
+    let activeHeading = '';
+    let activeWords: string[] = [];
+    let currentWordIdx = 0;
+    let speechGen = 0;
+    let lastTickMs = 0;
+    let lastBoundaryMs = 0;
+    let tickTimer: number | null = null;
+    let scrubbing = false;
 
     const audioHomeParent = audioPanel?.parentNode ?? null;
     const audioHomeNext = audioPanel?.nextSibling ?? null;
+    const miniHomeParent = audioMini?.parentNode ?? null;
+    const miniHomeNext = audioMini?.nextSibling ?? null;
     const labModal = document.getElementById('lab-modal') as HTMLDialogElement | null;
 
-    function mountAudioPanel(open: boolean) {
-      if (!audioPanel) return;
-      if (open && labModal?.open) {
-        if (audioPanel.parentNode !== labModal) {
-          labModal.appendChild(audioPanel);
+    function mountAudioEl(el: HTMLElement | null, homeParent: ParentNode | null, homeNext: ChildNode | null, inTopLayer: boolean) {
+      if (!el) return;
+      if (inTopLayer && labModal?.open) {
+        if (el.parentNode !== labModal) {
+          labModal.appendChild(el);
         }
-        audioPanel.classList.add('in-modal');
-      } else if (audioHomeParent && audioPanel.parentNode !== audioHomeParent) {
-        audioPanel.classList.remove('in-modal');
-        audioHomeParent.insertBefore(audioPanel, audioHomeNext);
+        el.classList.add('in-modal');
+      } else if (homeParent && el.parentNode !== homeParent) {
+        el.classList.remove('in-modal');
+        homeParent.insertBefore(el, homeNext);
       } else {
-        audioPanel.classList.remove('in-modal');
+        el.classList.remove('in-modal');
       }
     }
 
+    function syncAudioLayer() {
+      const modalOpen = Boolean(labModal?.open);
+      mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, modalOpen && !audioPanel?.hidden);
+      mountAudioEl(audioMini, miniHomeParent, miniHomeNext, modalOpen && !audioMini?.hidden);
+    }
+
     labModal?.addEventListener('close', () => {
-      if (audioPanel && audioHomeParent && audioPanel.parentNode === labModal) {
-        audioPanel.classList.remove('in-modal');
-        audioHomeParent.insertBefore(audioPanel, audioHomeNext);
-      }
+      mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, false);
+      mountAudioEl(audioMini, miniHomeParent, miniHomeNext, false);
     });
+
+    function fmtTime(sec: number): string {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getWps(): number {
+      return BASE_WPS * currentRate;
+    }
+
+    function tokenizeWords(text: string): string[] {
+      return text.trim().split(/\s+/).filter(Boolean);
+    }
+
+    function syncProgressUI() {
+      const totalWords = activeWords.length;
+      const wps = getWps();
+      const totalSec = totalWords > 0 ? Math.max(1, totalWords / wps) : 0;
+      const clampedWord = totalWords > 0 ? Math.min(totalWords, Math.max(0, currentWordIdx)) : 0;
+      const elapsedSec = totalWords > 0 ? Math.min(totalSec, clampedWord / wps) : 0;
+      const ratio = totalWords > 0 ? Math.min(1, Math.max(0, clampedWord / totalWords)) : 0;
+      const pct = `${(ratio * 100).toFixed(2)}%`;
+
+      if (audioProgress && !scrubbing) {
+        audioProgress.value = String(Math.round(ratio * 1000));
+        audioProgress.style.setProperty('--pct', pct);
+      }
+      const elapsedStr = fmtTime(elapsedSec);
+      const totalStr = fmtTime(totalSec);
+      if (audioElapsed) audioElapsed.textContent = elapsedStr;
+      if (audioTotal) audioTotal.textContent = totalStr;
+      if (audioMiniTime) audioMiniTime.textContent = `${elapsedStr} · ${totalStr}`;
+    }
+
+    function stopTicker() {
+      if (tickTimer !== null) {
+        window.clearInterval(tickTimer);
+        tickTimer = null;
+      }
+    }
+
+    function startTicker() {
+      stopTicker();
+      lastTickMs = performance.now();
+      tickTimer = window.setInterval(() => {
+        if (!speaking || paused || scrubbing || activeWords.length === 0) return;
+        const now = performance.now();
+        const dt = (now - lastTickMs) / 1000;
+        lastTickMs = now;
+        // Si el motor no envía eventos onboundary (ej. voces online/Safari), avanza suavemente por velocidad.
+        if (now - lastBoundaryMs > 700) {
+          currentWordIdx = Math.min(activeWords.length - 1, currentWordIdx + dt * getWps());
+          syncProgressUI();
+        }
+      }, 250);
+    }
 
     function scorePreferredVoice(v: SpeechSynthesisVoice, nameRe: RegExp, langPrefix: string): number {
       const n = v.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -577,29 +1019,82 @@ import Icon from './Icon.astro';
       return { heading: h1, text: parts.join('. ').slice(0, 6000) };
     }
 
+    function ensureTextLoaded() {
+      if (activeWords.length > 0) return;
+      const { heading, text } = customSpeech ?? getReadableText();
+      activeHeading = heading;
+      activeWords = tokenizeWords(text);
+      syncProgressUI();
+    }
+
     function syncAudioUI() {
-      audioBtn?.classList.toggle('speaking', speaking && !paused);
+      const isPlaying = speaking && !paused;
+      audioBtn?.classList.toggle('speaking', isPlaying);
+      audioPanel?.classList.toggle('is-speaking', isPlaying);
+
+      const label = !speaking ? 'Reproducir' : paused ? 'Reanudar' : 'Pausar';
+      if (audioPlayLabel) audioPlayLabel.textContent = label;
       if (audioPlay) {
-        audioPlay.textContent = !speaking ? 'Reproducir' : paused ? 'Reanudar' : 'Pausar';
+        audioPlay.setAttribute('aria-label', label);
+        const playIcon = audioPlay.querySelector<HTMLElement>('.play-icon-play');
+        const pauseIcon = audioPlay.querySelector<HTMLElement>('.play-icon-pause');
+        if (playIcon) playIcon.hidden = isPlaying;
+        if (pauseIcon) pauseIcon.hidden = !isPlaying;
+      }
+      if (audioMiniPlay) {
+        audioMiniPlay.setAttribute('aria-label', isPlaying ? 'Pausar lectura' : 'Reanudar lectura');
+        const miniPlayIcon = audioMiniPlay.querySelector<HTMLElement>('.mini-icon-play');
+        const miniPauseIcon = audioMiniPlay.querySelector<HTMLElement>('.mini-icon-pause');
+        if (miniPlayIcon) miniPlayIcon.hidden = isPlaying;
+        if (miniPauseIcon) miniPauseIcon.hidden = !isPlaying;
+      }
+      if (audioMiniTitle && activeHeading) {
+        audioMiniTitle.textContent = activeHeading;
       }
       if (audioStop) audioStop.disabled = !speaking;
+
+      if (audioMini) {
+        const showMini = speaking && Boolean(audioPanel?.hidden);
+        audioMini.hidden = !showMini;
+        syncAudioLayer();
+      }
     }
 
     function stopSpeech() {
+      speechGen++;
+      stopTicker();
       synth?.cancel();
       speaking = false;
       paused = false;
-      if (audioNow) audioNow.textContent = 'Listo para leer esta página';
+      currentWordIdx = 0;
+      if (audioNow) audioNow.textContent = activeHeading || 'Listo para leer esta página';
+      syncProgressUI();
       syncAudioUI();
     }
 
-    function startSpeech(override?: { heading: string; text: string }) {
-      if (!synth) return;
+    function speakFromWord(startIdx: number) {
+      if (!synth || activeWords.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(activeWords.length - 1, Math.floor(startIdx)));
+      currentWordIdx = safeIdx;
+      const sliceWords = activeWords.slice(safeIdx);
+      const sliceText = sliceWords.join(' ');
+      if (!sliceText) {
+        stopSpeech();
+        return;
+      }
+
+      // Mapa de índice de carácter -> índice de palabra relativa para onboundary exacto
+      const charOffsets: number[] = [];
+      let pos = 0;
+      for (const w of sliceWords) {
+        charOffsets.push(pos);
+        pos += w.length + 1;
+      }
+
+      const myGen = ++speechGen;
       synth.cancel();
-      if (override) customSpeech = override;
-      const { heading, text } = customSpeech ?? getReadableText();
-      if (!text) return;
-      const utt = new SpeechSynthesisUtterance(text);
+
+      const utt = new SpeechSynthesisUtterance(sliceText);
       utt.rate = currentRate;
       const selected = voices.find((v) => v.voiceURI === audioVoice?.value);
       if (selected) {
@@ -608,64 +1103,169 @@ import Icon from './Icon.astro';
       } else {
         utt.lang = 'es-ES';
       }
+
       utt.onstart = () => {
+        if (myGen !== speechGen) return;
         speaking = true;
         paused = false;
-        if (audioNow) audioNow.textContent = `Leyendo: ${heading}`;
+        lastBoundaryMs = 0;
+        if (audioNow) audioNow.textContent = activeHeading;
+        startTicker();
+        syncProgressUI();
         syncAudioUI();
       };
-      utt.onend = () => stopSpeech();
-      utt.onerror = () => stopSpeech();
+
+      utt.onboundary = (e) => {
+        if (myGen !== speechGen || scrubbing) return;
+        if (typeof e.charIndex === 'number') {
+          let lo = 0;
+          let hi = charOffsets.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (charOffsets[mid] <= e.charIndex) lo = mid;
+            else hi = mid - 1;
+          }
+          currentWordIdx = safeIdx + lo;
+          lastBoundaryMs = performance.now();
+          syncProgressUI();
+        }
+      };
+
+      utt.onend = () => {
+        if (myGen !== speechGen) return;
+        stopSpeech();
+      };
+      utt.onerror = () => {
+        if (myGen !== speechGen) return;
+        stopSpeech();
+      };
+
+      speaking = true;
+      paused = false;
+      syncProgressUI();
+      syncAudioUI();
       synth.speak(utt);
     }
 
-    audioPlay?.addEventListener('click', () => {
+    function startSpeech(override?: { heading: string; text: string }, fromWord = 0) {
+      if (!synth) return;
+      if (override) {
+        customSpeech = override;
+        activeHeading = override.heading;
+        activeWords = tokenizeWords(override.text);
+      } else {
+        const src = customSpeech ?? getReadableText();
+        activeHeading = src.heading;
+        activeWords = tokenizeWords(src.text);
+      }
+      if (!activeWords.length) return;
+      speakFromWord(fromWord);
+    }
+
+    function seekBySeconds(deltaSec: number) {
+      ensureTextLoaded();
+      if (!activeWords.length) return;
+      const deltaWords = Math.round(deltaSec * getWps());
+      const target = Math.max(0, Math.min(activeWords.length - 1, Math.floor(currentWordIdx + deltaWords)));
+      if (speaking && !paused) {
+        speakFromWord(target);
+      } else {
+        currentWordIdx = target;
+        syncProgressUI();
+        if (speaking && paused) {
+          speakFromWord(target);
+        }
+      }
+    }
+
+    function togglePlayPause() {
       if (!speaking) {
-        startSpeech();
+        ensureTextLoaded();
+        speakFromWord(Math.floor(currentWordIdx));
       } else if (!paused) {
-        synth.pause();
+        synth?.pause();
         paused = true;
-        if (audioNow) audioNow.textContent = 'En pausa';
+        stopTicker();
+        if (audioNow) audioNow.textContent = `En pausa · ${activeHeading}`;
         syncAudioUI();
       } else {
-        synth.resume();
+        synth?.resume();
         paused = false;
+        if (audioNow) audioNow.textContent = activeHeading;
+        startTicker();
         syncAudioUI();
+      }
+    }
+
+    audioPlay?.addEventListener('click', togglePlayPause);
+    audioMiniPlay?.addEventListener('click', togglePlayPause);
+    audioBack?.addEventListener('click', () => seekBySeconds(-10));
+    audioFwd?.addEventListener('click', () => seekBySeconds(10));
+    audioMiniFwd?.addEventListener('click', () => seekBySeconds(10));
+    audioMiniExpand?.addEventListener('click', () => toggleAudio(true));
+
+    audioProgress?.addEventListener('input', () => {
+      ensureTextLoaded();
+      if (!activeWords.length || !audioProgress) return;
+      scrubbing = true;
+      const ratio = Number(audioProgress.value) / 1000;
+      currentWordIdx = Math.floor(ratio * (activeWords.length - 1));
+      audioProgress.style.setProperty('--pct', `${(ratio * 100).toFixed(2)}%`);
+      const wps = getWps();
+      if (audioElapsed) audioElapsed.textContent = fmtTime(currentWordIdx / wps);
+    });
+
+    audioProgress?.addEventListener('change', () => {
+      if (!activeWords.length || !audioProgress) {
+        scrubbing = false;
+        return;
+      }
+      const ratio = Number(audioProgress.value) / 1000;
+      const target = Math.floor(ratio * (activeWords.length - 1));
+      scrubbing = false;
+      currentWordIdx = target;
+      syncProgressUI();
+      if (speaking) {
+        speakFromWord(target);
       }
     });
 
     audioStop?.addEventListener('click', () => {
       customSpeech = null;
+      activeWords = [];
       stopSpeech();
     });
+
     for (const rBtn of audioRateBtns) {
       rBtn.addEventListener('click', () => {
         currentRate = Number(rBtn.dataset.rate || '1');
         for (const b of audioRateBtns) b.classList.toggle('active', b === rBtn);
-        if (speaking) startSpeech();
+        syncProgressUI();
+        if (speaking && !paused) speakFromWord(Math.floor(currentWordIdx));
       });
     }
+
     audioVoice?.addEventListener('change', () => {
-      if (speaking) startSpeech();
+      if (speaking && !paused) speakFromWord(Math.floor(currentWordIdx));
     });
 
     document.addEventListener('lab:speak', (e) => {
       const detail = (e as CustomEvent<{ heading?: string; text?: string }>).detail;
       if (!detail?.text) return;
       toggleAudio(true);
-      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text });
+      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text }, 0);
     });
 
     function toggleAudio(open: boolean, restoreFocus = false) {
       if (!audioPanel || !audioBtn) return;
       const focusWasInside = audioPanel.contains(document.activeElement);
-      mountAudioPanel(open);
       audioPanel.hidden = !open;
       audioBtn.setAttribute('aria-expanded', String(open));
       if (open) {
         populateVoices();
-        const h1 = document.querySelector('main h1')?.textContent?.trim();
-        if (!speaking && audioNow && h1) audioNow.textContent = h1;
+        ensureTextLoaded();
+        if (!speaking && audioNow && activeHeading) audioNow.textContent = activeHeading;
+        syncProgressUI();
       } else if (restoreFocus || focusWasInside) {
         if (labModal?.open) {
           document.getElementById('modal-read-btn')?.focus();
@@ -673,6 +1273,8 @@ import Icon from './Icon.astro';
           audioBtn.focus();
         }
       }
+      syncAudioUI();
+      syncAudioLayer();
     }
 
     audioBtn?.addEventListener('click', () => {
@@ -685,7 +1287,10 @@ import Icon from './Icon.astro';
         toggleAudio(false, true);
       }
     });
-    window.addEventListener('beforeunload', () => synth.cancel());
+    window.addEventListener('beforeunload', () => {
+      stopTicker();
+      synth.cancel();
+    });
   }
 
   // ---- 2. Chat del Lab sobre /search-index.json ----

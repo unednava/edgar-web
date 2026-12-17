@@ -1,0 +1,154 @@
+---
+// Cabecera atmosférica reutilizable para secciones (/lab/, /videos/, /recursos/, /bitacora/).
+// Inspirada en cabeceras limpias con ícono sutil de fondo, contador y recorte propio de collage.
+import Icon from './Icon.astro';
+
+interface Props {
+  kicker: string;
+  title: string;
+  lead: string;
+  countLabel: string;
+  icon: 'grid' | 'play' | 'layers' | 'terminal' | 'flask';
+  cutoutSrc?: string;
+  cutoutWidth?: number;
+  cutoutHeight?: number;
+  tone?: 'lab' | 'console';
+}
+
+const {
+  kicker,
+  title,
+  lead,
+  countLabel,
+  icon,
+  cutoutSrc,
+  cutoutWidth = 84,
+  cutoutHeight = 84,
+  tone = 'lab',
+} = Astro.props;
+---
+
+<header class:list={['sec-banner', `tone-${tone}`]}>
+  <span class="banner-watermark" aria-hidden="true">
+    <Icon name={icon} size={156} />
+  </span>
+
+  <div class="banner-copy">
+    <div class="banner-meta">
+      <p class="banner-kicker mono">{kicker}</p>
+      <span class="banner-count mono">{countLabel}</span>
+    </div>
+    <h1 class="section-title">{title}</h1>
+    <p class="lead">{lead}</p>
+  </div>
+
+  {
+    cutoutSrc && (
+      <img
+        class="banner-cutout"
+        src={cutoutSrc}
+        alt=""
+        width={cutoutWidth}
+        height={cutoutHeight}
+        loading="lazy"
+        decoding="async"
+      />
+    )
+  }
+</header>
+
+<style>
+  .sec-banner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(22px, 3.5vw, 32px) clamp(20px, 3.5vw, 32px);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(
+        circle at 18% -20%,
+        color-mix(in srgb, var(--hl) 16%, transparent) 0%,
+        transparent 62%
+      ),
+      var(--surface);
+  }
+  .sec-banner.tone-console {
+    background:
+      radial-gradient(
+        circle at 18% -20%,
+        color-mix(in srgb, var(--console) 16%, transparent) 0%,
+        transparent 62%
+      ),
+      var(--surface);
+  }
+
+  .banner-watermark {
+    position: absolute;
+    right: 96px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-8deg);
+    color: var(--ink);
+    opacity: 0.055;
+    pointer-events: none;
+    line-height: 0;
+  }
+  :global([data-theme='dark']) .banner-watermark {
+    opacity: 0.075;
+  }
+
+  .banner-copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 64ch;
+  }
+  .banner-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .banner-kicker {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .tone-console .banner-kicker {
+    color: var(--console);
+  }
+  .banner-count {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .banner-cutout {
+    position: relative;
+    z-index: 1;
+    width: 76px;
+    height: auto;
+    flex: none;
+    transform: rotate(-6deg);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.16));
+  }
+
+  @media (max-width: 720px) {
+    .banner-cutout {
+      display: none;
+    }
+    .banner-watermark {
+      right: -18px;
+    }
+  }
+</style>

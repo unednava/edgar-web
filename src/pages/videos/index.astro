@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import SectionBanner from '../../components/SectionBanner.astro';
 import { site } from '../../data/site';
 import { getCatalog, getAllTags } from '../../lib/catalog';
 
@@ -17,17 +18,16 @@ const tags = getAllTags(videos);
 >
   <Header />
   <main id="principal" class="wrap page">
-    <header class="head-wrap">
-      <div class="head">
-        <p class="kicker mono">EDHATSU LAB // DIRECTORIO DE VIDEOS</p>
-        <h1 class="section-title">Videos indexados por tema</h1>
-        <p class="lead">
-          En TikTok e Instagram no se puede buscar dentro de un perfil. Aquí cada video tiene etiquetas, resumen y enlace
-          al archivo si lo incluye.
-        </p>
-      </div>
-      <img class="head-cutout" src="/collage/megafono.webp" alt="" width="88" height="143" loading="lazy" decoding="async" />
-    </header>
+    <SectionBanner
+      kicker="EDHATSU LAB // DIRECTORIO DE VIDEOS"
+      title="Videos indexados por tema"
+      lead="En TikTok e Instagram no se puede buscar dentro de un perfil. Aquí cada video tiene etiquetas, resumen y enlace al archivo si lo incluye."
+      countLabel={`${videos.length} ${videos.length === 1 ? 'video' : 'videos'}`}
+      icon="play"
+      cutoutSrc="/collage/megafono.webp"
+      cutoutWidth={88}
+      cutoutHeight={143}
+    />
 
     <CatalogExplorer
       items={videos}
@@ -45,35 +45,5 @@ const tags = getAllTags(videos);
     display: flex;
     flex-direction: column;
     gap: 24px;
-  }
-  .head-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-width: 66ch;
-  }
-  .head-cutout {
-    width: 78px;
-    height: auto;
-    flex: none;
-    transform: rotate(-8deg);
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
-  }
-  @media (max-width: 720px) {
-    .head-cutout {
-      display: none;
-    }
-  }
-  .kicker {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--muted);
   }
 </style>

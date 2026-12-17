@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import ProductCard from '../../components/ProductCard.astro';
+import SectionBanner from '../../components/SectionBanner.astro';
 import { shop, products, hasShop, productUrl } from '../../data/shop';
 import { site } from '../../data/site';
 
@@ -44,15 +45,18 @@ const itemListJsonLd = hasShop
 >
   <Header />
   <main id="principal" class="wrap shop">
-    <header class="intro-wrap">
-      <div class="intro">
-        <h1>{shop.title}</h1>
-        <p class="lead">
-          {hasShop ? shop.intro : 'Estoy preparando los primeros recursos. Cuando estén listos, los vas a encontrar aquí.'}
-        </p>
-      </div>
-      <img class="intro-cutout" src="/collage/diana.webp" alt="" width="88" height="88" loading="lazy" decoding="async" />
-    </header>
+    <div class="banner-space">
+      <SectionBanner
+        kicker="EDHATSU LAB // MAZOS Y RECURSOS"
+        title={shop.title}
+        lead={hasShop ? shop.intro : 'Estoy preparando los primeros recursos. Cuando estén listos, los vas a encontrar aquí.'}
+        countLabel={`${products.length} ${products.length === 1 ? 'mazo' : 'mazos'}`}
+        icon="layers"
+        cutoutSrc="/collage/diana.webp"
+        cutoutWidth={88}
+        cutoutHeight={88}
+      />
+    </div>
 
     {
       hasShop ? (
@@ -95,38 +99,10 @@ const itemListJsonLd = hasShop
 
 <style>
   .shop {
-    padding-block: clamp(40px, 7vw, 80px);
+    padding-block: clamp(28px, 5vw, 56px);
   }
-  .intro-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 36px;
-  }
-  .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-width: 680px;
-  }
-  .intro-cutout {
-    width: 82px;
-    height: auto;
-    flex: none;
-    transform: rotate(-6deg);
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
-  }
-  @media (max-width: 720px) {
-    .intro-cutout {
-      display: none;
-    }
-  }
-  h1 {
-    font-size: clamp(2.25rem, 5vw, 3.25rem);
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-    font-weight: 800;
+  .banner-space {
+    margin-bottom: 28px;
   }
   .grid {
     display: grid;
