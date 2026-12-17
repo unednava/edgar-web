@@ -180,6 +180,7 @@ const logoAssets = [
           <p class="mono rule-kicker">NO · DESCARTADO</p>
           <ul>
             <li>Paleta vino, verde oliva o rosa, ni degradados neón de plantilla genérica.</li>
+            <li>Franjas laterales de color (`border-left`) en tarjetas o cuadros (estética repetitiva de IA).</li>
             <li>Ilustraciones chibi, variantes con Bulbasaur o emblema de la Cruz Roja.</li>
             <li>Promesas mágicas, eslóganes vacíos («Sin humo») o envíos «cada semana» en Substack.</li>
             <li>Jerga técnica sin traducir (CPA, LLM, paid media) en textos para público general.</li>
@@ -228,7 +229,6 @@ const logoAssets = [
   .anchor-box {
     margin-top: 6px;
     padding: 18px 20px;
-    border-left: 4px solid var(--hl);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -412,11 +412,11 @@ const logoAssets = [
     font-size: 0.92rem;
     color: var(--ink-2);
   }
-  .rule-card.is-ok {
-    border-left: 4px solid var(--ok);
+  .rule-card.is-ok .rule-kicker {
+    color: var(--ok);
   }
-  .rule-card.is-no {
-    border-left: 4px solid var(--warn);
+  .rule-card.is-no .rule-kicker {
+    color: var(--warn);
   }
   .rule-card ul {
     margin: 0;

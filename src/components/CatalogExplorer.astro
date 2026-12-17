@@ -25,13 +25,15 @@ const {
   placeholder = 'Buscar experimentos, videos, mazos o temas (ej. MetaAds, IA)...',
 } = Astro.props;
 
-const formats: { id: CatalogKind | 'todo'; label: string }[] = [
-  { id: 'todo', label: 'Todo' },
-  { id: 'experimento', label: 'Experimentos' },
-  { id: 'video', label: 'Videos' },
-  { id: 'mazo', label: 'Mazos' },
-  { id: 'substack', label: 'Substack' },
-  { id: 'bitacora', label: 'Bitácora' },
+type FormatIcon = 'grid' | 'flask' | 'play' | 'layers' | 'article' | 'terminal';
+
+const formats: { id: CatalogKind | 'todo'; label: string; icon: FormatIcon }[] = [
+  { id: 'todo', label: 'Todo', icon: 'grid' },
+  { id: 'experimento', label: 'Experimentos', icon: 'flask' },
+  { id: 'video', label: 'Videos', icon: 'play' },
+  { id: 'mazo', label: 'Mazos', icon: 'layers' },
+  { id: 'substack', label: 'Substack', icon: 'article' },
+  { id: 'bitacora', label: 'Bitácora', icon: 'terminal' },
 ];
 
 const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items.length;
@@ -72,7 +74,8 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
             aria-selected={f.id === defaultKind ? 'true' : 'false'}
             data-kind-btn={f.id}
           >
-            {f.label}
+            <Icon name={f.icon} size={14} />
+            <span>{f.label}</span>
           </button>
         ))}
       </div>
@@ -190,17 +193,14 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
   .pill-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .pill-row::-webkit-scrollbar {
-    display: none;
   }
 
   .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     flex: none;
     min-height: 36px;
     padding: 0 14px;

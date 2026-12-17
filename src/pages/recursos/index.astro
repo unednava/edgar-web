@@ -44,11 +44,14 @@ const itemListJsonLd = hasShop
 >
   <Header />
   <main id="principal" class="wrap shop">
-    <header class="intro">
-      <h1>{shop.title}</h1>
-      <p class="lead">
-        {hasShop ? shop.intro : 'Estoy preparando los primeros recursos. Cuando estén listos, los vas a encontrar aquí.'}
-      </p>
+    <header class="intro-wrap">
+      <div class="intro">
+        <h1>{shop.title}</h1>
+        <p class="lead">
+          {hasShop ? shop.intro : 'Estoy preparando los primeros recursos. Cuando estén listos, los vas a encontrar aquí.'}
+        </p>
+      </div>
+      <img class="intro-cutout" src="/collage/diana.webp" alt="" width="88" height="88" loading="lazy" decoding="async" />
     </header>
 
     {
@@ -94,12 +97,30 @@ const itemListJsonLd = hasShop
   .shop {
     padding-block: clamp(40px, 7vw, 80px);
   }
+  .intro-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
   .intro {
     display: flex;
     flex-direction: column;
     gap: 12px;
     max-width: 680px;
-    margin-bottom: 36px;
+  }
+  .intro-cutout {
+    width: 82px;
+    height: auto;
+    flex: none;
+    transform: rotate(-6deg);
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.14));
+  }
+  @media (max-width: 720px) {
+    .intro-cutout {
+      display: none;
+    }
   }
   h1 {
     font-size: clamp(2.25rem, 5vw, 3.25rem);

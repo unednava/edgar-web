@@ -50,6 +50,7 @@ export interface CatalogItem {
   hasPromptPlayground?: boolean;
   relatedItem?: RelatedItem;
   category?: string;
+  cover?: string;
   featured?: boolean;
   // Contenido compacto para el modal, "Copiar para IA" y "Leer en voz alta"
   bodyParagraphs?: string[];
@@ -205,6 +206,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       downloadUrl: d.downloadUrl,
       downloadLabel: d.downloadLabel,
       relatedItem,
+      cover: d.youtubeId ? `https://i.ytimg.com/vi/${d.youtubeId}/hqdefault.jpg` : undefined,
       featured: d.featured,
       bodyParagraphs: paragraphs,
       bullets,
@@ -254,6 +256,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       sampleCards: p.sampleCards,
       hasPromptPlayground: p.hasPromptPlayground,
       hasDownload: true,
+      cover: p.cover,
       featured: p.featured,
       bodyParagraphs: p.details?.slice(0, 2),
       bullets: p.includes,

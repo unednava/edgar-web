@@ -34,9 +34,10 @@ Edhatsu Lab funciona en **dos atmósferas reales** que comparten el mismo acento
 | **Estado: Falló** | `--warn` / `--warn-soft` | `#a62b17` / `#fce8e4` | `#ff8e7a` / `#361915` | Errores o pruebas fallidas |
 | **Estado: En curso** | `--wip` / `--wip-soft` | `#855600` / `#fff2c2` | `#fcd812` / `#332c10` | Experimentos activos |
 
-### Colores prohibidos
+### Colores prohibidos y recursos descartados
 - Paleta vino / verde oliva / rosa (descartada).
 - Degradados neón o fondos saturados que parezcan plantilla genérica de IA.
+- **Franjas laterales de color (`border-left`) en tarjetas o cuadros:** descartadas por ser un patrón repetitivo de interfaces generadas con IA.
 
 ---
 
