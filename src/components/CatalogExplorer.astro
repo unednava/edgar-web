@@ -99,16 +99,40 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       {visibleCount} {visibleCount === 1 ? 'ficha' : 'fichas'}
       {initialLimit && items.length > initialLimit ? ` de ${items.length}` : ''}
     </p>
-    {
-      showArchiveLink && (
-        <a href="/lab/" class="archive-link mono">
-          Ver archivo completo →
-        </a>
-      )
-    }
+    <div class="status-right">
+      <div class="view-toggle" role="group" aria-label="Cambiar vista del catálogo">
+        <button
+          type="button"
+          class="view-btn active mono"
+          data-view-btn="grid"
+          aria-pressed="true"
+          title="Vista Álbum (carátulas)"
+        >
+          <Icon name="grid" size={14} />
+          <span>Álbum</span>
+        </button>
+        <button
+          type="button"
+          class="view-btn mono"
+          data-view-btn="list"
+          aria-pressed="false"
+          title="Vista Tracklist (lista compacta)"
+        >
+          <Icon name="list" size={14} />
+          <span>Tracklist</span>
+        </button>
+      </div>
+      {
+        showArchiveLink && (
+          <a href="/lab/" class="archive-link mono">
+            Ver archivo completo →
+          </a>
+        )
+      }
+    </div>
   </div>
 
-  <div class="grid" data-card-grid>
+  <div class="grid" data-card-grid data-view="grid">
     {
       items.map((item, idx) => (
         <CatalogCard item={item} hiddenByDefault={Boolean(initialLimit && idx >= initialLimit)} />
@@ -237,10 +261,47 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
   .status-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
     padding-top: 4px;
+  }
+  .status-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .view-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    gap: 2px;
+  }
+  .view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .view-btn:hover {
+    color: var(--ink);
+  }
+  .view-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .count {
     font-size: 0.8rem;
@@ -258,10 +319,19 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
   }
-  @media (max-width: 720px) {
+  .grid[data-view='list'] {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 960px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
     .grid {
       grid-template-columns: 1fr;
     }
@@ -302,7 +372,52 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     const emptyEl = root.querySelector<HTMLElement>('[data-empty]');
     const kindBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-kind-btn]')];
     const tagBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-tag-btn]')];
+    const viewBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
+    const cardGrid = root.querySelector<HTMLElement>('[data-card-grid]');
     const cards = [...root.querySelectorAll<HTMLElement>('[data-catalog-card]')];
+
+    function setView(mode: 'grid' | 'list', persist = true) {
+      if (!cardGrid) return;
+      cardGrid.dataset.view = mode;
+      for (const vb of viewBtns) {
+        const isAct = vb.dataset.viewBtn === mode;
+        vb.classList.toggle('active', isAct);
+        vb.setAttribute('aria-pressed', String(isAct));
+      }
+      if (persist) {
+        try {
+          localStorage.setItem('edhatsu:catalog-view', mode);
+        } catch {}
+      }
+    }
+
+    try {
+      const saved = localStorage.getItem('edhatsu:catalog-view');
+      if (saved === 'list' || saved === 'grid') setView(saved, false);
+    } catch {}
+
+    for (const vb of viewBtns) {
+      vb.addEventListener('click', () => {
+        const mode = vb.dataset.viewBtn === 'list' ? 'list' : 'grid';
+        setView(mode);
+      });
+    }
+
+    for (const speakBtn of root.querySelectorAll<HTMLButtonElement>('[data-card-speak]')) {
+      speakBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const heading = speakBtn.dataset.speakHeading || 'Ficha del Lab';
+        const text = speakBtn.dataset.speakText || '';
+        const cover = speakBtn.dataset.speakCover || '';
+        if (!text) return;
+        document.dispatchEvent(
+          new CustomEvent('lab:speak', {
+            detail: { heading, text, cover, openPanel: false },
+          }),
+        );
+      });
+    }
 
     const limitRaw = root.dataset.limit ? Number(root.dataset.limit) : 0;
     let activeKind = root.dataset.defaultKind || 'todo';

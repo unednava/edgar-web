@@ -203,8 +203,31 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     await cdp.send('Runtime.enable');
     await cdp.setViewport(1440, 900, false);
 
-    // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
+    // 0. Vista Álbum / Tracklist y Play directo desde una tarjeta sin abrir el modal
     await cdp.goto(`${baseUrl}/`);
+    const feedControls = await cdp.eval(`(() => {
+      const grid = document.querySelector('[data-card-grid]');
+      const listBtn = document.querySelector('[data-view-btn="list"]');
+      const gridBtn = document.querySelector('[data-view-btn="grid"]');
+      listBtn.click();
+      const afterList = grid.dataset.view;
+      gridBtn.click();
+      const afterGrid = grid.dataset.view;
+      const speakBtn = document.querySelector('[data-card-speak]');
+      speakBtn.click();
+      const dockTitle = document.getElementById('dock-now-title')?.textContent || '';
+      const modalOpen = document.getElementById('lab-modal').open;
+      document.getElementById('audio-stop')?.click();
+      return { afterList, afterGrid, dockTitle, modalOpen, expectedTitle: speakBtn.dataset.speakHeading || '' };
+    })()`);
+    assert.equal(feedControls.afterList, 'list', 'El botón Tracklist debe activar data-view="list"');
+    assert.equal(feedControls.afterGrid, 'grid', 'El botón Álbum debe volver a data-view="grid"');
+    assert.equal(feedControls.modalOpen, false, 'El Play directo en tarjeta no debe abrir el modal');
+    if (feedControls.dockTitle !== 'Escuchar Edhatsu Lab') {
+      assert.equal(feedControls.dockTitle, feedControls.expectedTitle, 'La barra inferior debe mostrar el título de la ficha reproducida');
+    }
+
+    // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
     const beforeClick = await cdp.eval(`(() => {
       const trigger = document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]');
       trigger.focus();

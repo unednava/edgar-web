@@ -5,51 +5,68 @@
 import Icon from './Icon.astro';
 ---
 
-<div class="lab-dock" id="lab-dock" role="region" aria-label="Herramientas del laboratorio">
-  <button
-    type="button"
-    class="dock-btn"
-    id="dock-audio-btn"
-    aria-expanded="false"
-    aria-controls="audio-panel"
-  >
-    <Icon name="audio" size={17} />
-    <span>Escuchar</span>
-    <span class="pulse" aria-hidden="true"></span>
-  </button>
+<div class="lab-dock" id="lab-dock" role="region" aria-label="Reproductor y herramientas del laboratorio">
+  <div class="dock-progress-track" aria-hidden="true">
+    <div class="dock-progress-fill" id="dock-progress-fill"></div>
+  </div>
 
-  <span class="dock-sep" aria-hidden="true"></span>
+  <div class="dock-inner">
+    <button
+      type="button"
+      class="dock-now"
+      id="dock-now-btn"
+      aria-label="Abrir controles del reproductor"
+    >
+      <span class="dock-thumb-wrap" aria-hidden="true">
+        <img src="/brand/llama.webp" alt="" width="34" height="34" id="dock-thumb" class="dock-thumb is-logo" />
+        <span class="pulse"></span>
+      </span>
+      <span class="dock-now-text">
+        <span class="dock-now-title" id="dock-now-title">Escuchar Edhatsu Lab</span>
+        <span class="dock-now-sub mono" id="dock-now-sub">Toca ▶ en cualquier ficha</span>
+      </span>
+    </button>
 
-  <button
-    type="button"
-    class="dock-btn dock-chat-btn"
-    id="dock-chat-btn"
-    aria-expanded="false"
-    aria-controls="chat-sheet"
-  >
-    <Icon name="chat" size={17} />
-    <span>Chat del Lab</span>
-  </button>
-</div>
+    <div class="dock-transport" id="dock-transport" role="group" aria-label="Controles rápidos de lectura">
+      <button type="button" class="dock-ctrl dock-seek-btn" id="dock-back" aria-label="Retroceder 10 segundos" title="-10s">
+        <Icon name="rewind" size={15} />
+      </button>
+      <button type="button" class="dock-ctrl dock-play-btn" id="dock-play" aria-label="Reproducir lectura">
+        <span class="dock-icon-play"><Icon name="play" size={16} /></span>
+        <span class="dock-icon-pause" hidden><Icon name="pause" size={16} /></span>
+      </button>
+      <button type="button" class="dock-ctrl dock-seek-btn" id="dock-fwd" aria-label="Adelantar 10 segundos" title="+10s">
+        <Icon name="forward" size={15} />
+      </button>
+    </div>
 
-<!-- Mini-reproductor flotante (aparece al minimizar mientras suena) -->
-<div class="audio-mini" id="audio-mini" role="region" aria-label="Reproducción en curso" hidden>
-  <button type="button" class="mini-expand" id="audio-mini-expand" aria-label="Expandir reproductor">
-    <span class="mini-avatar" aria-hidden="true">
-      <img src="/brand/llama.webp" alt="" width="28" height="28" />
-    </span>
-    <span class="mini-meta">
-      <span class="mini-title" id="audio-mini-title">Leyendo</span>
-      <span class="mini-sub mono" id="audio-mini-time">00:00 · 00:00</span>
-    </span>
-  </button>
-  <button type="button" class="mini-btn" id="audio-mini-play" aria-label="Pausar lectura">
-    <span class="mini-icon-play" hidden><Icon name="play" size={16} /></span>
-    <span class="mini-icon-pause"><Icon name="pause" size={16} /></span>
-  </button>
-  <button type="button" class="mini-btn" id="audio-mini-fwd" aria-label="Adelantar 10 segundos">
-    <Icon name="forward" size={16} />
-  </button>
+    <div class="dock-actions">
+      <button
+        type="button"
+        class="dock-btn"
+        id="dock-audio-btn"
+        aria-expanded="false"
+        aria-controls="audio-panel"
+        title="Voces, velocidad y progreso"
+      >
+        <Icon name="audio" size={16} />
+        <span class="dock-btn-label">Escuchar</span>
+      </button>
+
+      <span class="dock-sep" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="dock-btn dock-chat-btn"
+        id="dock-chat-btn"
+        aria-expanded="false"
+        aria-controls="chat-sheet"
+      >
+        <Icon name="chat" size={16} />
+        <span class="dock-chat-label">Chat del Lab</span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- Panel expandido del lector de audio -->
@@ -197,68 +214,198 @@ import Icon from './Icon.astro';
 </aside>
 
 <style>
-  /* Espacio extra al pie para que el dock no tape el último enlace */
+  /* Espacio extra al pie para que la barra inferior fija no tape el contenido */
   :global(body) {
-    padding-bottom: 84px;
+    padding-bottom: 80px;
   }
 
   .lab-dock {
     position: fixed;
-    left: 50%;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 60;
-    display: inline-flex;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.08);
+  }
+  .dock-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 3px;
+    background: transparent;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .dock-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--hl);
+    transition: width 220ms linear;
+  }
+  .dock-inner {
+    max-width: var(--wrap);
+    margin: 0 auto;
+    min-height: 62px;
+    padding: 8px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 4px;
-    padding: 5px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-lg);
-    max-width: calc(100vw - 24px);
+    gap: 12px;
   }
 
+  .dock-now {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 8px 3px 3px;
+    border-radius: 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+  .dock-now:hover {
+    background: var(--surface-2);
+  }
+  .dock-thumb-wrap {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .dock-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .dock-thumb.is-logo {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  .dock-thumb-wrap .pulse {
+    display: none;
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hl);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .lab-dock.speaking .dock-thumb-wrap .pulse {
+    display: block;
+  }
+  .dock-now-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .dock-now-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-now-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dock-transport {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dock-ctrl {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms ease, border-color 140ms ease;
+  }
+  .dock-ctrl:hover {
+    border-color: var(--field-border);
+  }
+  .dock-ctrl:active {
+    transform: scale(0.94);
+  }
+  .dock-play-btn {
+    width: 40px;
+    height: 40px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .dock-play-btn:hover {
+    border-color: var(--accent);
+    filter: brightness(0.95);
+  }
+
+  .dock-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
   .dock-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    min-height: 40px;
-    padding: 0 14px;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
     border-radius: 999px;
-    border: 0;
-    background: transparent;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
     color: var(--ink);
-    font: 600 0.875rem/1 var(--font);
+    font: 600 0.82rem/1 var(--font);
     cursor: pointer;
     white-space: nowrap;
     transition:
       background-color 150ms ease,
-      color 150ms ease;
+      color 150ms ease,
+      border-color 150ms ease;
   }
   .dock-btn:hover {
-    background: var(--surface-2);
+    border-color: var(--field-border);
   }
   .dock-btn[aria-expanded='true'] {
     background: var(--accent);
     color: var(--on-accent);
-  }
-  .dock-btn .pulse {
-    display: none;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--hl);
-  }
-  .dock-btn.speaking .pulse {
-    display: inline-block;
+    border-color: var(--accent);
   }
   .dock-sep {
     width: 1px;
-    height: 22px;
+    height: 20px;
     background: var(--line);
   }
 
@@ -281,113 +428,17 @@ import Icon from './Icon.astro';
     cursor: pointer;
   }
 
-  /* Mini-reproductor flotante en píldora */
-  .audio-mini {
-    position: fixed;
-    left: 50%;
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px);
-    transform: translateX(-50%);
-    z-index: 64;
-    width: min(390px, calc(100vw - 24px));
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 8px 6px 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-lg);
-  }
-  .audio-mini.in-modal {
-    bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 100;
-  }
-  .audio-mini[hidden] {
-    display: none;
-  }
-  .mini-expand {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 2px 6px 2px 2px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink);
-    text-align: left;
-    cursor: pointer;
-  }
-  .mini-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    display: grid;
-    place-items: center;
-    flex: none;
-  }
-  .mini-avatar img {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-    display: block;
-  }
-  .mini-meta {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .mini-title {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .mini-sub {
-    font-size: 0.7rem;
-    color: var(--muted);
-  }
-  .mini-btn {
-    width: 36px;
-    height: 36px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 0;
-    background: var(--surface-2);
-    color: var(--ink);
-    cursor: pointer;
-    transition: background-color 140ms ease, transform 120ms ease;
-  }
-  .mini-btn:hover {
-    background: var(--hl);
-    color: #141414;
-  }
-  .mini-btn:active {
-    transform: scale(0.95);
-  }
-
   /* Panel expandido de audio */
   .audio-panel {
     position: fixed;
     left: 50%;
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
     transform: translateX(-50%);
     z-index: 65;
     width: min(420px, calc(100vw - 24px));
     padding: 18px;
     border-radius: 22px;
-    background: color-mix(in srgb, var(--surface) 93%, transparent);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(20px) saturate(160%);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     display: flex;
@@ -403,11 +454,39 @@ import Icon from './Icon.astro';
     display: none;
   }
   @media (prefers-reduced-transparency: reduce) {
-    .audio-mini,
+    .lab-dock,
     .audio-panel {
       background: var(--surface);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .dock-inner {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      padding: 8px 12px;
+    }
+    .dock-seek-btn,
+    .dock-btn-label,
+    .dock-sep {
+      display: none;
+    }
+    .dock-btn {
+      padding: 0 10px;
+    }
+    .dock-chat-label {
+      font-size: 0.78rem;
+    }
+  }
+  @media (max-width: 420px) {
+    .dock-chat-label {
+      display: none;
+    }
+    .dock-btn {
+      width: 36px;
+      padding: 0;
+      justify-content: center;
     }
   }
   .panel-head {
@@ -808,15 +887,19 @@ import Icon from './Icon.astro';
 </style>
 
 <script>
-  // ---- 1. Lector de voz nativo (Web Speech API) con progreso y saltos de ±10s ----
+  // ---- 1. Lector de voz nativo (Web Speech API) integrado en barra fija inferior ----
+  const labDock = document.getElementById('lab-dock') as HTMLElement | null;
+  const dockProgressFill = document.getElementById('dock-progress-fill') as HTMLElement | null;
+  const dockNowBtn = document.getElementById('dock-now-btn') as HTMLButtonElement | null;
+  const dockThumb = document.getElementById('dock-thumb') as HTMLImageElement | null;
+  const dockNowTitle = document.getElementById('dock-now-title') as HTMLElement | null;
+  const dockNowSub = document.getElementById('dock-now-sub') as HTMLElement | null;
+  const dockTransport = document.getElementById('dock-transport') as HTMLElement | null;
+  const dockPlay = document.getElementById('dock-play') as HTMLButtonElement | null;
+  const dockBack = document.getElementById('dock-back') as HTMLButtonElement | null;
+  const dockFwd = document.getElementById('dock-fwd') as HTMLButtonElement | null;
   const audioBtn = document.getElementById('dock-audio-btn') as HTMLButtonElement | null;
   const audioPanel = document.getElementById('audio-panel') as HTMLElement | null;
-  const audioMini = document.getElementById('audio-mini') as HTMLElement | null;
-  const audioMiniExpand = document.getElementById('audio-mini-expand') as HTMLButtonElement | null;
-  const audioMiniTitle = document.getElementById('audio-mini-title') as HTMLElement | null;
-  const audioMiniTime = document.getElementById('audio-mini-time') as HTMLElement | null;
-  const audioMiniPlay = document.getElementById('audio-mini-play') as HTMLButtonElement | null;
-  const audioMiniFwd = document.getElementById('audio-mini-fwd') as HTMLButtonElement | null;
   const audioClose = document.getElementById('audio-close') as HTMLButtonElement | null;
   const audioPlay = document.getElementById('audio-play') as HTMLButtonElement | null;
   const audioPlayLabel = document.getElementById('audio-play-label') as HTMLElement | null;
@@ -835,6 +918,8 @@ import Icon from './Icon.astro';
 
   if (!synth) {
     if (audioBtn) audioBtn.hidden = true;
+    if (dockNowBtn) dockNowBtn.hidden = true;
+    if (dockTransport) dockTransport.hidden = true;
     if (dockSep) dockSep.hidden = true;
   } else {
     const BASE_WPS = 2.65;
@@ -842,8 +927,9 @@ import Icon from './Icon.astro';
     let speaking = false;
     let paused = false;
     let currentRate = 1;
-    let customSpeech: { heading: string; text: string } | null = null;
+    let customSpeech: { heading: string; text: string; cover?: string } | null = null;
     let activeHeading = '';
+    let activeCover = '';
     let activeWords: string[] = [];
     let currentWordIdx = 0;
     let speechGen = 0;
@@ -854,8 +940,6 @@ import Icon from './Icon.astro';
 
     const audioHomeParent = audioPanel?.parentNode ?? null;
     const audioHomeNext = audioPanel?.nextSibling ?? null;
-    const miniHomeParent = audioMini?.parentNode ?? null;
-    const miniHomeNext = audioMini?.nextSibling ?? null;
     const labModal = document.getElementById('lab-modal') as HTMLDialogElement | null;
 
     function mountAudioEl(el: HTMLElement | null, homeParent: ParentNode | null, homeNext: ChildNode | null, inTopLayer: boolean) {
@@ -876,12 +960,10 @@ import Icon from './Icon.astro';
     function syncAudioLayer() {
       const modalOpen = Boolean(labModal?.open);
       mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, modalOpen && !audioPanel?.hidden);
-      mountAudioEl(audioMini, miniHomeParent, miniHomeNext, modalOpen && !audioMini?.hidden);
     }
 
     labModal?.addEventListener('close', () => {
       mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, false);
-      mountAudioEl(audioMini, miniHomeParent, miniHomeNext, false);
     });
 
     function fmtTime(sec: number): string {
@@ -912,11 +994,18 @@ import Icon from './Icon.astro';
         audioProgress.value = String(Math.round(ratio * 1000));
         audioProgress.style.setProperty('--pct', pct);
       }
+      if (dockProgressFill) {
+        dockProgressFill.style.width = speaking ? pct : '0%';
+      }
       const elapsedStr = fmtTime(elapsedSec);
       const totalStr = fmtTime(totalSec);
       if (audioElapsed) audioElapsed.textContent = elapsedStr;
       if (audioTotal) audioTotal.textContent = totalStr;
-      if (audioMiniTime) audioMiniTime.textContent = `${elapsedStr} · ${totalStr}`;
+      if (dockNowSub) {
+        dockNowSub.textContent = speaking
+          ? `${paused ? 'En pausa' : 'Leyendo'} · ${elapsedStr} / ${totalStr}`
+          : 'Toca ▶ en cualquier ficha';
+      }
     }
 
     function stopTicker() {
@@ -1029,6 +1118,7 @@ import Icon from './Icon.astro';
 
     function syncAudioUI() {
       const isPlaying = speaking && !paused;
+      labDock?.classList.toggle('speaking', isPlaying);
       audioBtn?.classList.toggle('speaking', isPlaying);
       audioPanel?.classList.toggle('is-speaking', isPlaying);
 
@@ -1041,23 +1131,27 @@ import Icon from './Icon.astro';
         if (playIcon) playIcon.hidden = isPlaying;
         if (pauseIcon) pauseIcon.hidden = !isPlaying;
       }
-      if (audioMiniPlay) {
-        audioMiniPlay.setAttribute('aria-label', isPlaying ? 'Pausar lectura' : 'Reanudar lectura');
-        const miniPlayIcon = audioMiniPlay.querySelector<HTMLElement>('.mini-icon-play');
-        const miniPauseIcon = audioMiniPlay.querySelector<HTMLElement>('.mini-icon-pause');
-        if (miniPlayIcon) miniPlayIcon.hidden = isPlaying;
-        if (miniPauseIcon) miniPauseIcon.hidden = !isPlaying;
+      if (dockPlay) {
+        dockPlay.setAttribute('aria-label', label);
+        const dPlay = dockPlay.querySelector<HTMLElement>('.dock-icon-play');
+        const dPause = dockPlay.querySelector<HTMLElement>('.dock-icon-pause');
+        if (dPlay) dPlay.hidden = isPlaying;
+        if (dPause) dPause.hidden = !isPlaying;
       }
-      if (audioMiniTitle && activeHeading) {
-        audioMiniTitle.textContent = activeHeading;
+      if (dockNowTitle) {
+        dockNowTitle.textContent = speaking && activeHeading ? activeHeading : 'Escuchar Edhatsu Lab';
+      }
+      if (dockThumb) {
+        if (speaking && activeCover) {
+          dockThumb.src = activeCover;
+          dockThumb.classList.remove('is-logo');
+        } else {
+          dockThumb.src = '/brand/llama.webp';
+          dockThumb.classList.add('is-logo');
+        }
       }
       if (audioStop) audioStop.disabled = !speaking;
-
-      if (audioMini) {
-        const showMini = speaking && Boolean(audioPanel?.hidden);
-        audioMini.hidden = !showMini;
-        syncAudioLayer();
-      }
+      syncAudioLayer();
     }
 
     function stopSpeech() {
@@ -1147,15 +1241,17 @@ import Icon from './Icon.astro';
       synth.speak(utt);
     }
 
-    function startSpeech(override?: { heading: string; text: string }, fromWord = 0) {
+    function startSpeech(override?: { heading: string; text: string; cover?: string }, fromWord = 0) {
       if (!synth) return;
       if (override) {
         customSpeech = override;
         activeHeading = override.heading;
+        activeCover = override.cover ?? '';
         activeWords = tokenizeWords(override.text);
       } else {
         const src = customSpeech ?? getReadableText();
         activeHeading = src.heading;
+        activeCover = customSpeech?.cover ?? '';
         activeWords = tokenizeWords(src.text);
       }
       if (!activeWords.length) return;
@@ -1198,11 +1294,12 @@ import Icon from './Icon.astro';
     }
 
     audioPlay?.addEventListener('click', togglePlayPause);
-    audioMiniPlay?.addEventListener('click', togglePlayPause);
+    dockPlay?.addEventListener('click', togglePlayPause);
     audioBack?.addEventListener('click', () => seekBySeconds(-10));
+    dockBack?.addEventListener('click', () => seekBySeconds(-10));
     audioFwd?.addEventListener('click', () => seekBySeconds(10));
-    audioMiniFwd?.addEventListener('click', () => seekBySeconds(10));
-    audioMiniExpand?.addEventListener('click', () => toggleAudio(true));
+    dockFwd?.addEventListener('click', () => seekBySeconds(10));
+    dockNowBtn?.addEventListener('click', () => toggleAudio(Boolean(audioPanel?.hidden)));
 
     audioProgress?.addEventListener('input', () => {
       ensureTextLoaded();
@@ -1250,10 +1347,13 @@ import Icon from './Icon.astro';
     });
 
     document.addEventListener('lab:speak', (e) => {
-      const detail = (e as CustomEvent<{ heading?: string; text?: string }>).detail;
+      const detail = (
+        e as CustomEvent<{ heading?: string; text?: string; cover?: string; openPanel?: boolean }>
+      ).detail;
       if (!detail?.text) return;
-      toggleAudio(true);
-      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text }, 0);
+      const shouldOpen = detail.openPanel !== false;
+      if (shouldOpen) toggleAudio(true);
+      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text, cover: detail.cover }, 0);
     });
 
     function toggleAudio(open: boolean, restoreFocus = false) {

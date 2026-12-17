@@ -1,5 +1,7 @@
 ---
-// Tarjeta unificada del catálogo con identidad visual propia según el formato.
+// Tarjeta uniforme "Carátula 4:3 + Ficha" para Edhatsu Lab.
+// Todas las tarjetas mantienen la misma proporción y altura en vista Álbum
+// y se compactan en filas horizontales en vista Tracklist.
 import {
   type CatalogItem,
   statusLabels,
@@ -17,6 +19,30 @@ const { item, hiddenByDefault = false } = Astro.props;
 
 const statusClass =
   item.status === 'funciono' ? 'stamp-ok' : item.status === 'fallo' ? 'stamp-fail' : 'stamp-wip';
+
+const coverBadge =
+  item.kind === 'mazo' && item.totalCards
+    ? `${item.totalCards} cartas`
+    : item.kind === 'video' && item.duration
+      ? item.duration
+      : item.kind === 'experimento' && item.code
+        ? item.code
+        : item.kind === 'substack'
+          ? 'Ensayo'
+          : item.kind === 'bitacora'
+            ? item.category || 'Nota'
+            : '';
+
+const artIcon =
+  item.kind === 'experimento'
+    ? 'flask'
+    : item.kind === 'video'
+      ? 'play'
+      : item.kind === 'mazo'
+        ? 'layers'
+        : item.kind === 'substack'
+          ? 'article'
+          : 'terminal';
 ---
 
 <article
@@ -32,149 +58,190 @@ const statusClass =
     class="card-link"
     data-modal-id={item.id}
   >
-    {
-      item.cover && (
-        <div class="card-media">
+    <div class:list={['card-cover', `art-${item.kind}`, { 'is-photo': Boolean(item.cover) }]}>
+      {
+        item.cover ? (
           <img src={item.cover} alt="" loading="lazy" decoding="async" />
-          {item.kind === 'video' && (
-            <span class="media-play" aria-hidden="true">
-              <Icon name="play" size={16} />
+        ) : (
+          <div class="cover-art" aria-hidden="true">
+            <span class="art-wm">
+              <Icon name={artIcon} size={92} />
             </span>
-          )}
-          {item.kind === 'mazo' && item.totalCards && (
-            <span class="media-badge mono">{item.totalCards} cartas</span>
-          )}
-        </div>
-      )
-    }
+
+            {item.kind === 'experimento' && (
+              <div class="art-content">
+                <div class="art-top-row">
+                  <span class="art-code mono">{item.code ?? 'EXP'}</span>
+                  {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
+                </div>
+                {item.cost && (
+                  <div class="art-metric">
+                    <span class="art-metric-k mono">COSTO</span>
+                    <strong class="art-metric-v">{item.cost}</strong>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {item.kind === 'video' && (
+              <div class="art-content">
+                <div class="art-top-row">
+                  <span class="art-code mono">
+                    {item.platform ? platformLabels[item.platform] : 'Video'}
+                    {item.altPlatform ? ` · ${platformLabels[item.altPlatform]}` : ''}
+                  </span>
+                </div>
+                <div class="art-metric">
+                  <span class="art-metric-k mono">VIDEO VERTICAL</span>
+                  <strong class="art-metric-v">{item.duration ? `Ver aquí · ${item.duration}` : 'Reproducir aquí'}</strong>
+                </div>
+              </div>
+            )}
+
+            {item.kind === 'bitacora' && (
+              <div class="art-content">
+                <div class="art-top-row">
+                  <span class="art-code mono">&gt; FUERA DE TURNO</span>
+                </div>
+                <div class="art-metric">
+                  <span class="art-metric-k mono">BITÁCORA</span>
+                  <strong class="art-metric-v">{item.category ? `#${item.category}` : 'Apuntes del Lab'}</strong>
+                </div>
+              </div>
+            )}
+
+            {item.kind === 'substack' && (
+              <div class="art-content">
+                <div class="art-top-row">
+                  <span class="art-code mono">SUBSTACK · ENSAYO</span>
+                </div>
+                <div class="art-metric">
+                  <span class="art-metric-k mono">LECTURA LARGA</span>
+                  <strong class="art-metric-v">Edhatsu en Substack ↗</strong>
+                </div>
+              </div>
+            )}
+
+            {item.kind === 'mazo' && (
+              <div class="art-content">
+                <div class="art-top-row">
+                  <span class="art-code mono">{item.formatLabel ?? 'MAZO PDF'}</span>
+                </div>
+                <div class="art-metric">
+                  <span class="art-metric-k mono">CARTAS</span>
+                  <strong class="art-metric-v">{item.totalCards ? `${item.totalCards} cartas` : 'Mazo imprimible'}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+        )
+      }
+
+      {coverBadge && <span class="cover-badge mono">{coverBadge}</span>}
+    </div>
 
     <div class="card-body">
-    <div class="meta-top">
-      {
-        item.kind === 'experimento' && (
-          <>
-            <span class="kind-pill mono">
-              <Icon name="flask" size={13} />
-              {item.code ?? 'EXP'}
-            </span>
-            {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
-            {item.cost && <span class="cost mono">Costo: {item.cost}</span>}
-          </>
-        )
-      }
-
-      {
-        item.kind === 'mazo' && (
-          <>
-            <span class="kind-pill mono">
-              <Icon name="layers" size={13} />
-              {item.formatLabel ?? 'Mazo'}
-            </span>
-            {item.priceLabel && <span class="price-pill mono">{item.priceLabel}</span>}
-          </>
-        )
-      }
-
-      {
-        item.kind === 'video' && (
-          <>
-            <span class="kind-pill mono">
-              <Icon name="play" size={12} />
-              {item.platform ? platformLabels[item.platform] : 'Video'}
-            </span>
-            {item.duration && <span class="sub-meta mono">{item.duration}</span>}
-            {item.hasDownload && <span class="file-pill mono">+ Archivo</span>}
-          </>
-        )
-      }
-
-      {
-        item.kind === 'substack' && (
-          <>
-            <span class="kind-pill substack-pill mono">
-              <Icon name="article" size={13} />
-              Substack · Lectura larga
-            </span>
-            <span class="ext-arrow" aria-hidden="true">↗</span>
-          </>
-        )
-      }
-
-      {
-        item.kind === 'bitacora' && (
-          <>
-            <span class="log-pill mono">
-              <Icon name="terminal" size={13} />
-              FUERA DE TURNO
-            </span>
-            {item.category && <span class="sub-meta mono">{item.category}</span>}
-          </>
-        )
-      }
-    </div>
-
-    <h3 class="card-title">{item.title}</h3>
-    <p class="card-summary">{item.summary}</p>
-
-    {
-      item.kind === 'experimento' && (item.cost || item.result) && (
-        <dl class="exp-metrics">
-          {item.cost && (
-            <div class="exp-cell">
-              <dt class="mono">Costo</dt>
-              <dd>{item.cost}</dd>
-            </div>
-          )}
-          {item.result && (
-            <div class="exp-cell">
-              <dt class="mono">Resultado</dt>
-              <dd>{item.result}</dd>
-            </div>
-          )}
-        </dl>
-      )
-    }
-
-    {
-      item.kind === 'video' && !item.cover && (
-        <div class="video-cue">
-          <span class="cue-play" aria-hidden="true">
-            <Icon name="play" size={12} />
-          </span>
-          <span class="mono cue-label">
-            Reproducir aquí{item.duration ? ` · ${item.duration}` : ''}
-          </span>
-        </div>
-      )
-    }
-
-    <div class="meta-bottom">
-      <div class="tags">
-        {item.tags.slice(0, 3).map((t) => <span class="tag">#{t}</span>)}
-      </div>
-      <span class="date mono">
+      <div class="meta-top">
         {
-          item.kind === 'mazo'
-            ? 'Probar cartas'
-            : item.kind === 'video'
-              ? 'Ver resumen'
-              : item.kind === 'substack'
-                ? 'Leer resumen'
-                : formatShortDate(item.date)
+          item.kind === 'experimento' && (
+            <>
+              <span class="kind-pill mono">
+                <Icon name="flask" size={12} />
+                {item.code ?? 'EXP'}
+              </span>
+              {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
+            </>
+          )
         }
-        <span class="go" aria-hidden="true"> →</span>
-      </span>
-    </div>
+
+        {
+          item.kind === 'mazo' && (
+            <>
+              <span class="kind-pill mono">
+                <Icon name="layers" size={12} />
+                Mazo
+              </span>
+              {item.priceLabel && <span class="price-pill mono">{item.priceLabel}</span>}
+            </>
+          )
+        }
+
+        {
+          item.kind === 'video' && (
+            <>
+              <span class="kind-pill mono">
+                <Icon name="play" size={11} />
+                {item.platform ? platformLabels[item.platform] : 'Video'}
+              </span>
+              {item.hasDownload && <span class="file-pill mono">+ Archivo</span>}
+            </>
+          )
+        }
+
+        {
+          item.kind === 'substack' && (
+            <>
+              <span class="kind-pill substack-pill mono">
+                <Icon name="article" size={12} />
+                Substack
+              </span>
+              <span class="ext-arrow" aria-hidden="true">↗</span>
+            </>
+          )
+        }
+
+        {
+          item.kind === 'bitacora' && (
+            <>
+              <span class="log-pill mono">
+                <Icon name="terminal" size={12} />
+                Bitácora
+              </span>
+              {item.category && <span class="sub-meta mono">{item.category}</span>}
+            </>
+          )
+        }
+      </div>
+
+      <h3 class="card-title">{item.title}</h3>
+      <p class="card-summary">{item.summary}</p>
+
+      <div class="meta-bottom">
+        <div class="tags">
+          {item.tags.slice(0, 2).map((t) => <span class="tag">#{t}</span>)}
+        </div>
+        <span class="date mono">
+          {formatShortDate(item.date)}
+          <span class="go" aria-hidden="true"> →</span>
+        </span>
+      </div>
     </div>
   </a>
+
+  <button
+    type="button"
+    class="cover-play"
+    data-card-speak
+    data-speak-id={item.id}
+    data-speak-heading={item.title}
+    data-speak-text={item.readText}
+    data-speak-cover={item.cover ?? ''}
+    aria-label={`Escuchar: ${item.title}`}
+    title={`Escuchar: ${item.title}`}
+  >
+    <Icon name="play" size={15} />
+  </button>
 </article>
 
 <style>
   .lab-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: 18px;
+    overflow: hidden;
     transition:
       transform 180ms var(--ease-out),
       border-color 180ms ease,
@@ -186,181 +253,179 @@ const statusClass =
     box-shadow: var(--shadow);
   }
 
-  /* Mazos: efecto sutil de baraja apilada */
-  .kind-mazo {
-    box-shadow:
-      0 3px 0 -1px var(--surface),
-      0 3px 0 0 var(--line),
-      0 6px 0 -2px var(--surface),
-      0 6px 0 -1px var(--line);
-  }
-  .kind-mazo:hover {
-    box-shadow:
-      0 4px 0 -1px var(--surface),
-      0 4px 0 0 var(--field-border),
-      0 8px 0 -2px var(--surface),
-      0 8px 0 -1px var(--line),
-      var(--shadow);
-  }
-
-  /* Bitácora: borde sutil de consola */
-  .kind-bitacora {
-    border-style: dashed;
-  }
-
   .card-link {
     display: flex;
     flex-direction: column;
     height: 100%;
     text-decoration: none;
     color: inherit;
-    border-radius: inherit;
-    overflow: hidden;
   }
 
-  .card-media {
+  /* Carátula fija 4:3 para todas las tarjetas */
+  .card-cover {
     position: relative;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
+    width: 100%;
     background: var(--surface-2);
     border-bottom: 1px solid var(--line);
     overflow: hidden;
+    flex: none;
   }
-  .card-media img {
+  .card-cover img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
     transition: transform 260ms var(--ease-out);
   }
-  .lab-card:hover .card-media img {
-    transform: scale(1.025);
-  }
-  .media-play {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--hl);
-    color: #141414;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  }
-  .media-badge {
-    position: absolute;
-    right: 10px;
-    bottom: 10px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(20, 20, 20, 0.86);
-    color: #f4f4f0;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+  .lab-card:hover .card-cover img {
+    transform: scale(1.03);
   }
 
-  .card-body {
+  /* Portadas editoriales / de datos cuando la ficha no tiene foto propia */
+  .cover-art {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    flex: 1;
-    padding: 18px 20px;
+    justify-content: space-between;
   }
-
-  .exp-metrics {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
-    gap: 10px;
-    margin: 2px 0 0;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1px solid var(--line);
+  .art-experimento:not(.is-photo) {
+    background:
+      radial-gradient(var(--dot) 1px, transparent 1px),
+      linear-gradient(145deg, var(--surface) 20%, color-mix(in srgb, var(--ok) 11%, var(--surface)) 100%);
+    background-size: 16px 16px, auto;
   }
-  .exp-cell {
+  .art-video:not(.is-photo) {
+    background:
+      linear-gradient(145deg, var(--surface) 25%, color-mix(in srgb, var(--hl) 18%, var(--surface)) 100%);
+  }
+  .art-bitacora:not(.is-photo) {
+    background:
+      linear-gradient(145deg, var(--surface) 20%, color-mix(in srgb, var(--console) 15%, var(--surface)) 100%);
+  }
+  .art-substack:not(.is-photo) {
+    background:
+      linear-gradient(145deg, var(--surface) 30%, var(--surface-2) 100%);
+  }
+  .art-wm {
+    position: absolute;
+    right: -10px;
+    top: -10px;
+    color: var(--ink);
+    opacity: 0.065;
+    pointer-events: none;
+    line-height: 0;
+  }
+  :global([data-theme='dark']) .art-wm {
+    opacity: 0.09;
+  }
+  .art-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding-bottom: 24px;
+  }
+  .art-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .art-code {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .art-bitacora .art-code {
+    color: var(--console);
+  }
+  .art-metric {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    min-width: 0;
+    max-width: 82%;
   }
-  .exp-cell dt {
-    font-size: 0.66rem;
+  .art-metric-k {
+    font-size: 0.64rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.07em;
     color: var(--muted);
   }
-  .exp-cell dd {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.35;
-    font-weight: 600;
+  .art-metric-v {
+    font-size: 1.05rem;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     color: var(--ink);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
-  .video-cue {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    align-self: flex-start;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: var(--bg);
-    border: 1px solid var(--line);
+  .cover-badge {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgba(20, 20, 20, 0.84);
+    color: #f4f4f0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    max-width: calc(100% - 66px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .cue-play {
-    width: 22px;
-    height: 22px;
+
+  /* Botón directo de Play/Escuchar en la carátula (hermano de <a>, nunca anidado) */
+  .cover-play {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    z-index: 3;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
+    border: 2px solid var(--surface);
     background: var(--hl);
     color: #141414;
     display: grid;
     place-items: center;
-    flex: none;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+    transition: transform 150ms var(--ease-out), filter 150ms ease;
   }
-  .cue-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--ink-2);
+  .cover-play:hover {
+    transform: scale(1.07);
+    filter: brightness(0.97);
   }
-
-  @media (min-width: 760px) {
-    .lab-card.has-cover {
-      grid-column: 1 / -1;
-    }
-    .lab-card.has-cover .card-link {
-      display: grid;
-      grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-      align-items: stretch;
-    }
-    .lab-card.has-cover .card-media {
-      aspect-ratio: auto;
-      min-height: 185px;
-      height: 100%;
-      border-bottom: 0;
-      border-right: 1px solid var(--line);
-    }
+  .cover-play:active {
+    transform: scale(0.95);
   }
 
-  @media (max-width: 480px) {
-    .exp-metrics {
-      grid-template-columns: 1fr;
-    }
+  /* Cuerpo uniforme y acotado */
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    padding: 15px 16px 16px;
   }
 
   .meta-top {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    min-height: 24px;
   }
-
   .kind-pill {
     display: inline-flex;
     align-items: center;
@@ -369,7 +434,7 @@ const statusClass =
     border-radius: 6px;
     background: var(--surface-2);
     color: var(--ink);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.03em;
   }
@@ -385,33 +450,30 @@ const statusClass =
     border-radius: 6px;
     background: var(--console-soft);
     color: var(--console);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.04em;
   }
   .price-pill {
     margin-left: auto;
-    padding: 3px 9px;
+    padding: 2px 8px;
     border-radius: 999px;
     background: var(--hl);
     color: #141414;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 800;
   }
-  .cost,
   .sub-meta {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: var(--muted);
   }
-  .cost {
-    margin-left: auto;
-  }
   .file-pill {
+    margin-left: auto;
     padding: 2px 7px;
     border-radius: 6px;
     background: var(--ok-soft);
     color: var(--ok);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 700;
   }
   .ext-arrow {
@@ -421,40 +483,115 @@ const statusClass =
   }
 
   .card-title {
-    font-size: 1.125rem;
+    font-size: 1.02rem;
     line-height: 1.3;
     letter-spacing: -0.015em;
-    font-weight: 700;
+    font-weight: 750;
     color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .card-summary {
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    font-size: 0.875rem;
+    line-height: 1.48;
     color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     flex: 1;
   }
 
   .meta-bottom {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    padding-top: 8px;
+    gap: 8px;
+    margin-top: 2px;
+    padding-top: 10px;
     border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   }
   .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
   }
   .date {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--muted);
     white-space: nowrap;
+    flex: none;
   }
   .go {
     color: var(--ink);
     font-weight: 700;
+  }
+
+  /* Vista Tracklist (lista compacta estilo reproductor) */
+  :global([data-view='list']) .lab-card {
+    border-radius: 14px;
+  }
+  :global([data-view='list']) .card-link {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 58px 10px 10px;
+  }
+  :global([data-view='list']) .card-cover {
+    width: 72px;
+    height: 54px;
+    aspect-ratio: auto;
+    border-radius: 10px;
+    border-bottom: 0;
+    border: 1px solid var(--line);
+  }
+  :global([data-view='list']) .cover-art {
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  :global([data-view='list']) .art-content,
+  :global([data-view='list']) .cover-badge {
+    display: none;
+  }
+  :global([data-view='list']) .art-wm {
+    position: static;
+    opacity: 0.55;
+    transform: scale(0.32);
+  }
+  :global([data-view='list']) .card-body {
+    padding: 0;
+    gap: 4px;
+    min-width: 0;
+  }
+  :global([data-view='list']) .card-title {
+    font-size: 0.96rem;
+    -webkit-line-clamp: 1;
+  }
+  :global([data-view='list']) .card-summary {
+    font-size: 0.82rem;
+    -webkit-line-clamp: 1;
+  }
+  :global([data-view='list']) .meta-bottom {
+    border-top: 0;
+    padding-top: 2px;
+    margin-top: 0;
+  }
+  :global([data-view='list']) .tags {
+    display: none;
+  }
+  :global([data-view='list']) .cover-play {
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    box-shadow: none;
+  }
+  :global([data-view='list']) .cover-play:hover {
+    transform: translateY(-50%) scale(1.06);
   }
 </style>

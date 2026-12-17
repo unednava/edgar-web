@@ -17,6 +17,7 @@ const lab = defineCollection({
     downloadUrl: z.string().optional(),
     downloadLabel: z.string().optional(),
     relatedDeck: z.string().optional(),
+    cover: z.string().optional(),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false), // borradores internos (p. ej. plantilla de colección vacía): no se publican
   }),
@@ -38,6 +39,7 @@ const videos = defineCollection({
     downloadUrl: z.string().optional(),
     downloadLabel: z.string().optional(),
     relatedDeck: z.string().optional(),
+    cover: z.string().optional(),
     featured: z.boolean().default(false),
   }),
 });
@@ -50,6 +52,7 @@ const bitacora = defineCollection({
     summary: z.string(),
     category: z.enum(['videojuegos', 'personal', 'notas']).default('notas'),
     tags: z.array(z.string()).default([]),
+    cover: z.string().optional(),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false), // borradores internos (p. ej. plantilla de colección vacía): no se publican
   }),
