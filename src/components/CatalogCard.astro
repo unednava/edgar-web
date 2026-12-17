@@ -318,7 +318,7 @@ const artIcon =
   .art-wm {
     position: absolute;
     right: -10px;
-    top: -10px;
+    bottom: -14px;
     color: var(--ink);
     opacity: 0.065;
     pointer-events: none;
@@ -338,9 +338,11 @@ const artIcon =
   }
   .art-top-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 6px 8px;
+    padding-right: 48px;
   }
   .art-code {
     font-size: 0.7rem;

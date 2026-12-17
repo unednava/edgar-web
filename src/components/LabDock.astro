@@ -1261,17 +1261,19 @@ import Icon from './Icon.astro';
         ensureTextLoaded();
         speakFromWord(Math.floor(currentWordIdx));
       } else if (!paused) {
-        synth?.pause();
-        paused = true;
+        // En móviles (especialmente Chrome Android), speechSynthesis.pause()/resume() suele quedar mudo.
+        // Cancelar guardando el índice de palabra y reanudar con un utterance nuevo desde ahí funciona siempre.
+        speechGen++;
         stopTicker();
+        synth?.cancel();
+        paused = true;
         if (audioNow) audioNow.textContent = `En pausa · ${activeHeading}`;
+        syncProgressUI();
         syncAudioUI();
       } else {
-        synth?.resume();
         paused = false;
-        if (audioNow) audioNow.textContent = activeHeading;
-        startTicker();
-        syncAudioUI();
+        const resumeIdx = currentWordIdx >= activeWords.length - 1 ? 0 : Math.floor(currentWordIdx);
+        speakFromWord(resumeIdx);
       }
     }
 
