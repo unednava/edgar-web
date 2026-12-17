@@ -93,5 +93,14 @@ const personJsonLd = JSON.stringify({
     <slot />
     {!hideDock && <LabModal />}
     {!hideDock && <LabDock />}
+    {
+      import.meta.env.PROD && site.cfAnalyticsToken && (
+        <script
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: site.cfAnalyticsToken })}
+        />
+      )
+    }
   </body>
 </html>

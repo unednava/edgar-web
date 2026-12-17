@@ -22,43 +22,52 @@ datos estructurados (`name: 'Edgar Navarro'`, `alternateName: ['Edhatsu', 'Edhat
 Instagram es `@edhatsu` (`https://www.instagram.com/edhatsu/`); YouTube (`@esedgarnavarro`), LinkedIn
 (`https://www.linkedin.com/in/edgnavarros`) y TikTok (`@esedgarnavarro`) siguen igual. WhatsApp: `+58 414 0277848`.
 
-## Edhatsu Lab v1 (dic. 2026)
+## Edhatsu Lab v2 (dic. 2026)
 
-La web pasó de ser una página personal clásica a un **laboratorio técnico abierto y buscable**,
-100 % estático (sin servidor ni frameworks de UI):
+La web es un **laboratorio técnico abierto, buscable y modal-first**, 100 % estático (sin servidor ni frameworks de UI):
 
 - **Concepto:** cuaderno de trabajo de campañas, datos y automatizaciones. Todo lo publicado
   (experimentos, videos, mazos, ensayos de Substack y bitácora) se reúne en un catálogo común con
   identidad visual propia por formato.
-- **Portada mobile-first:** cabecera compacta, propuesta de dos líneas («De día hago campañas de
-  publicidad. De noche, automatizaciones.» + «Lo que funciona, lo que no y cuánto cuesta.»), tarjeta
-  de última publicación, buscador instantáneo, pastillas deslizables de formato y tema, feed inicial
-  de 6 fichas y enlace al archivo completo (`/lab/`). Al final, un bloque de Substack.
-- **Buscador sin servidor:** el índice estático `/search-index.json` se genera al compilar desde
-  `src/lib/catalog.ts` (`getCatalog()`) y alimenta `CatalogExplorer.astro` (filtro por texto,
-  formato y etiquetas en el navegador, sin dependencias).
+- **Experiencia modal-first (`LabModal.astro`):** todas las tarjetas (mazos, videos, experimentos,
+  bitácora, Substack) y «Sobre mí» (`?modal=sobre-mi`) se abren en un `<dialog id="lab-modal">`
+  nativo sin sacar al visitante de `/`, actualizando la URL con `?ficha=<id>` y manteniendo las
+  rutas clásicas para SEO.
+  - **Videos verticales bajo clic:** Reels/TikTok (reproductor oficial de TikTok) y futuros YouTube
+    Shorts (`/shorts/`) muestran «▶ Reproducir aquí» (0 iframes al abrir), cambian a 2 columnas en
+    escritorio al reproducirse, enlazan al mazo relacionado (`relatedDeck`) y desmontan el `<iframe>`
+    al cerrar con `Esc`, `×` o clic fuera (con fallback para Safari/Firefox y retorno de foco).
+  - **Mazos interactivos:** visor de cartas de muestra volteables con contador real del PDF
+    completo (`totalCards`), pestaña de prompt editable en *Pídeselo a la IA* y barra inferior fija.
+- **Dock flotante (`LabDock.astro`, oculto en `/bio/`):** lector de voz nativo del navegador
+  (Web Speech API con selector de voz y velocidad `0.85x`–`2x`) y **Chat del Lab** sin servidor
+  sobre `/search-index.json`.
+- **Portada mobile-first:** cabecera compacta con filtros en vivo, propuesta de dos líneas («De día
+  hago campañas de publicidad. De noche, automatizaciones.» + «Lo que funciona, lo que no y cuánto
+  cuesta.»), tarjeta de última publicación, buscador instantáneo + «Preguntar IA», pastillas de
+  formato y tema, feed inicial y bloque de Substack al final.
 - **Colecciones:** `src/content/{lab,videos,bitacora}` en Markdown (Astro Content Collections,
   definidas en `src/content.config.ts`). Los mazos vienen de `src/data/shop.ts` y los ensayos de
-  Substack de `src/data/blog.ts` (RSS en compilación); todo se suma en el catálogo común.
-  `lab` y `bitacora` todavía no tienen entradas publicadas: sus carpetas incluyen `_plantilla.md`
-  con `draft: true` para que Astro no avise de colecciones vacías. Los borradores se filtran en
-  `getCatalog()` y en los `getStaticPaths`, así que no se publican ni aparecen en el índice.
-- **Fichas con botón «Copiar para IA» (`CopyForAI.astro`):** cada ficha (experimento, video, mazo y
-  bitácora) ofrece un resumen en Markdown listo para pegar en ChatGPT o Claude.
+  Substack de `src/data/blog.ts` (RSS en compilación). Los archivos con `draft: true` se filtran en
+  `getCatalog()` y en `getStaticPaths`.
+- **Fichas con botón «Copiar para IA» (`CopyForAI.astro`):** cada ficha ofrece un resumen en
+  Markdown listo para pegar en ChatGPT o Claude.
 - **Mazos gratis / `$0+`:** los tres mazos (`antes-de-lanzar`, `campanas-en-claro`,
   `pideselo-a-la-ia`) tienen `priceUsd: 0`; «Antes de lanzar» es gratis y los otros dos son «paga
   lo que quieras» (`pricingModel: 'pwyw'`, se muestran como `$0+`). Se descargan con Gumroad Overlay
   y, si quieren aportar en bolívares, hay enlace opcional a WhatsApp.
 - **Mentorías retiradas:** no existe `/mentorias/`; `public/_redirects` redirige `/mentorias` y
   `/mentorias/` con 301 a `/` para no romper enlaces viejos. No volver a enlazar Mentorías en menú,
-  pie, portada ni `/bio/`. `src/data/mentoring.ts` y `MentoringTeaser.astro` quedan en el repo sin uso.
-- **Substack sin promesa semanal:** el copy dice «sin calendario fijo» y «solo cuando hay algo que
-  vale la pena». No prometer envíos «una vez por semana» ni frecuencia fija.
-- **Rutas generadas (12 páginas HTML):** `/`, `/lab/`, `/videos/`, `/videos/<id>/` (hoy
-  `/videos/marketing-sin-recetas-magicas/`), `/bitacora/`, `/recursos/`, las 3 fichas
-  `/recursos/<id>/`, `/sobre-mi/`, `/bio/` y `/404.html`. Además: `/sitemap-index.xml`,
-  `/search-index.json` y `/_redirects`. Las fichas de `/lab/<id>/` y `/bitacora/<id>/` se generan
-  solas cuando existan entradas publicadas.
+  pie, portada ni `/bio/`.
+- **Substack sin promesa semanal:** el copy dice «sin calendario fijo» y «cuando hay algo que valga
+  la pena contar». No prometer envíos «una vez por semana» ni frecuencia fija.
+- **Medición y seguridad:** **Cloudflare Web Analytics** activo en `Base.astro` (sin cookies ni
+  banners, `site.cfAnalyticsToken`) y cabecera `Content-Security-Policy` (CSP) en `public/_headers`
+  restringiendo marcos y scripts externos a YouTube, TikTok, Gumroad y Cloudflare Web Analytics.
+- **Rutas generadas (18 páginas HTML):** `/`, `/lab/`, `/lab/<id>/`, `/videos/`, `/videos/<id>/`
+  (5 videos), `/bitacora/`, `/bitacora/<id>/`, `/recursos/`, `/recursos/<id>/` (3 mazos),
+  `/sobre-mi/`, `/bio/` y `/404.html`. Además: `/sitemap-index.xml`, `/search-index.json` (11 fichas)
+  y `/_redirects`.
 
 ## Tono y estrategia (obligatorio en cualquier texto)
 
@@ -177,21 +186,20 @@ monoespaciados, y dos atmósferas reales que cambian con el tema.
 | Caché y cabeceras de seguridad                   | `public/_headers`               |
 
 Componentes activos en `src/components/`: `Header`, `Footer`, `CatalogExplorer`, `CatalogCard`,
-`CopyForAI`, `About`, `Newsletter`, `ProductCard`, `BuyBox`, `Icon`. Páginas: `index`, `lab/index`,
-`lab/[id]`, `videos/index`, `videos/[id]`, `bitacora/index`, `bitacora/[id]`, `recursos/index`,
-`recursos/[id]`, `sobre-mi`, `bio`, `404` y el endpoint `search-index.json.ts`.
-Componentes/datos antiguos que siguen en el repo sin uso: `Hero.astro`, `Topics.astro`,
-`Videos.astro`, `Blog.astro`, `ShopTeaser.astro`, `MentoringTeaser.astro`, `src/data/mentoring.ts`
-y `src/data/videos.ts` (no se renderizan; no rompen el build).
+`LabModal`, `LabDock`, `FlipCards`, `PromptPlayground`, `CopyForAI`, `About`, `Newsletter`,
+`ProductCard`, `BuyBox`, `Icon`. Páginas: `index`, `lab/index`, `lab/[id]`, `videos/index`,
+`videos/[id]`, `bitacora/index`, `bitacora/[id]`, `recursos/index`, `recursos/[id]`, `sobre-mi`,
+`bio`, `404` y el endpoint `search-index.json.ts`.
 
 ## Comandos
 
 ```bash
 npm install
-npm run dev       # http://localhost:4321
-npm run build     # astro check (tipos) + astro build → dist/
-npm test          # pruebas del sitio: node --test tests/site.test.mjs (0 dependencias)
-npm run preview   # sirve dist/ en local
+npm run dev          # http://localhost:4321
+npm run build        # astro check (tipos) + astro build → dist/
+npm test             # pruebas estáticas de dist/: node --test tests/site.test.mjs (0 dependencias)
+npm run test:browser # pruebas reales en navegador headless (modal, video, foco, 375 px; 0 dependencias)
+npm run preview      # sirve dist/ en local
 ```
 
 `npm run build` tiene que terminar con **0 errores, 0 warnings y 0 hints** antes de hacer push.
@@ -279,9 +287,8 @@ La página `/mentorias/` se retiró y ya no se genera. `public/_redirects` tiene
 ```
 
 para redirigir enlaces viejos a `/`. No añadir enlaces a Mentorías en el menú, pie, portada,
-`/bio/` ni textos nuevos. `src/data/mentoring.ts` y `src/components/MentoringTeaser.astro` quedan
-en el repo sin uso; no hace falta borrarlos. Las pruebas verifican que `dist/mentorias/index.html`
-no exista y que `dist/_redirects` contenga las redirecciones.
+`/bio/` ni textos nuevos. Las pruebas verifican que `dist/mentorias/index.html` no exista y que
+`dist/_redirects` contenga las redirecciones.
 
 ## Colecciones de contenido y buscador
 

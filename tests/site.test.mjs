@@ -290,4 +290,14 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.ok(home.includes('"relatedItem":{"id":"mazo-campanas-en-claro"'), 'Falta el mazo relacionado en los videos dentro de lab-modal-data');
   assert.ok(home.includes('"totalCards":54'), 'Falta totalCards en lab-modal-data para aclarar cuántas cartas trae cada mazo');
   assert.ok(!home.includes('<iframe'), 'No debe haber iframes precargados en la portada antes del clic');
+  assert.ok(
+    home.includes('static.cloudflareinsights.com/beacon.min.js'),
+    'Falta el script de Cloudflare Web Analytics en la compilación de producción',
+  );
+
+  const headers = fs.readFileSync(path.join(distDir, '_headers'), 'utf8');
+  assert.match(headers, /Content-Security-Policy:/, 'Falta Content-Security-Policy en dist/_headers');
+  assert.ok(headers.includes('https://www.tiktok.com'), 'La CSP debe permitir el reproductor de TikTok');
+  assert.ok(headers.includes('https://www.youtube-nocookie.com'), 'La CSP debe permitir YouTube nocookie');
+  assert.ok(headers.includes('https://gumroad.com'), 'La CSP debe permitir Gumroad');
 });

@@ -56,6 +56,9 @@ export const site = {
   // Mientras esté vacía: los botones llevan a LinkedIn, la newsletter dice que arranca pronto
   // y no aparece el enlace "Blog". Al pegarla, todo cambia solo.
   substack: 'edgarnavarro.substack.com',
+
+  // Cloudflare Web Analytics (sin cookies ni banners). Token público del sitio web.edgar14np.workers.dev.
+  cfAnalyticsToken: '066e6ff3687f462d891864e371a51452',
 } as const;
 
 // Dirección de Substack normalizada (https://, sin barra final), o null si aún no hay.

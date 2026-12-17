@@ -1,0 +1,351 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+
+const distDir = path.resolve('dist');
+
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function findBrowser() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].filter(Boolean);
+  return candidates.find((p) => fs.existsSync(p));
+}
+
+function startStaticServer() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = new URL(req.url || '/', 'http://127.0.0.1').pathname;
+      const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+      let filePath = path.join(distDir, safePath);
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(filePath, 'index.html');
+      }
+      if (!fs.existsSync(filePath)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+function launchChrome(browserPath) {
+  return new Promise((resolve, reject) => {
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edhatsu-cdp-'));
+    const proc = spawn(
+      browserPath,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--disable-extensions',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--remote-debugging-port=0',
+        `--user-data-dir=${userDataDir}`,
+        'about:blank',
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'] },
+    );
+
+    let stderr = '';
+    const timer = setTimeout(() => {
+      proc.kill();
+      reject(new Error(`Timeout esperando DevTools de Chrome. stderr: ${stderr}`));
+    }, 15000);
+
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      const match = stderr.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:(\d+)\/[^\s]+)/);
+      if (match) {
+        clearTimeout(timer);
+        resolve({ proc, port: Number(match[2]), userDataDir });
+      }
+    });
+
+    proc.on('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Chrome cerró antes de abrir DevTools (code ${code}). ${stderr}`));
+    });
+  });
+}
+
+class CDPClient {
+  constructor(ws) {
+    this.ws = ws;
+    this.nextId = 1;
+    this.pending = new Map();
+    ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      }
+    });
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async eval(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(res.exceptionDetails.text || 'Error en evaluación JS');
+    }
+    return res.result?.value;
+  }
+
+  async goto(url) {
+    await this.send('Page.navigate', { url });
+    for (let i = 0; i < 60; i++) {
+      const ready = await this.eval('document.readyState');
+      if (ready === 'complete') break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+
+  async pressEscape() {
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: 'Escape',
+      code: 'Escape',
+      windowsVirtualKeyCode: 27,
+    });
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: 'Escape',
+      code: 'Escape',
+      windowsVirtualKeyCode: 27,
+    });
+    await new Promise((r) => setTimeout(r, 100));
+  }
+
+  async setViewport(width, height, mobile = false) {
+    await this.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: mobile ? 2 : 1,
+      mobile,
+    });
+  }
+}
+
+const browserPath = findBrowser();
+
+test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horizontal a 375 px', { skip: !browserPath }, async () => {
+  assert.ok(fs.existsSync(path.join(distDir, 'index.html')), 'Ejecuta npm run build antes de npm run test:browser');
+
+  const { server, baseUrl } = await startStaticServer();
+  const chrome = await launchChrome(browserPath);
+
+  let ws;
+  try {
+    const targetsRes = await fetch(`http://127.0.0.1:${chrome.port}/json/list`);
+    const targets = await targetsRes.json();
+    const pageTarget = targets.find((t) => t.type === 'page');
+    assert.ok(pageTarget?.webSocketDebuggerUrl, 'No se encontró pestaña de página en DevTools');
+
+    ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve, { once: true });
+      ws.addEventListener('error', reject, { once: true });
+    });
+
+    const cdp = new CDPClient(ws);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.setViewport(1440, 900, false);
+
+    // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
+    await cdp.goto(`${baseUrl}/`);
+    const beforeClick = await cdp.eval(`(() => {
+      const trigger = document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]');
+      trigger.focus();
+      trigger.click();
+      const dialog = document.getElementById('lab-modal');
+      return {
+        open: dialog.open,
+        iframes: document.querySelectorAll('iframe').length,
+        hasPlayBtn: Boolean(dialog.querySelector('[data-embed-play="tiktok"]')),
+        hasRelatedBtn: Boolean(dialog.querySelector('[data-related-open="mazo-campanas-en-claro"]')),
+      };
+    })()`);
+    assert.equal(beforeClick.open, true, 'El modal de video debe abrirse');
+    assert.equal(beforeClick.iframes, 0, 'Debe haber 0 iframes antes de pulsar Reproducir aquí');
+    assert.equal(beforeClick.hasPlayBtn, true, 'Falta el botón ▶ Reproducir aquí');
+    assert.equal(beforeClick.hasRelatedBtn, true, 'Falta la tarjeta del mazo relacionado');
+
+    const afterClick = await cdp.eval(`(() => {
+      const dialog = document.getElementById('lab-modal');
+      dialog.querySelector('[data-embed-play="tiktok"]').click();
+      const iframe = dialog.querySelector('iframe');
+      return {
+        split: dialog.classList.contains('is-video-split'),
+        iframes: document.querySelectorAll('iframe').length,
+        src: iframe?.getAttribute('src') || '',
+      };
+    })()`);
+    assert.equal(afterClick.split, true, 'El modal debe activar vista en 2 columnas al cargar video vertical');
+    assert.equal(afterClick.iframes, 1, 'Debe cargar exactamente 1 iframe tras el clic');
+    assert.match(afterClick.src, /tiktok\.com\/player\/v1\/7713356951236791559/);
+
+    await cdp.pressEscape();
+    const afterEsc = await cdp.eval(`(() => ({
+      open: document.getElementById('lab-modal').open,
+      iframes: document.querySelectorAll('iframe').length,
+      focusedModalId: document.activeElement?.getAttribute('data-modal-id') || '',
+    }))()`);
+    assert.equal(afterEsc.open, false, 'Esc debe cerrar el modal');
+    assert.equal(afterEsc.iframes, 0, 'Cerrar el modal debe desmontar el iframe');
+    assert.equal(
+      afterEsc.focusedModalId,
+      'video-ctr-alto-no-significa-ventas',
+      'Al cerrar el modal con Esc el foco debe volver a la tarjeta que lo abrió',
+    );
+
+    // 2. Salto al mazo relacionado, contador total de cartas y volteo de carta
+    const deckState = await cdp.eval(`(() => {
+      document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]').click();
+      document.querySelector('[data-related-open="mazo-campanas-en-claro"]').click();
+      const dialog = document.getElementById('lab-modal');
+      const card = dialog.querySelector('.flip-single');
+      card.click();
+      return {
+        open: dialog.open,
+        split: dialog.classList.contains('is-video-split'),
+        title: document.getElementById('lab-modal-title').textContent,
+        text: dialog.textContent,
+        flipped: card.getAttribute('aria-pressed'),
+        iframes: document.querySelectorAll('iframe').length,
+      };
+    })()`);
+    assert.equal(deckState.open, true);
+    assert.equal(deckState.split, false, 'Al pasar al mazo debe volver al ancho normal');
+    assert.equal(deckState.title, 'Campañas en claro');
+    assert.match(deckState.text, /MUESTRA DE 3 DE 54 CARTAS/);
+    assert.match(deckState.text, /PDF completo: 54 cartas/);
+    assert.equal(deckState.flipped, 'true', 'La carta de muestra debe voltearse al tocarla');
+    assert.equal(deckState.iframes, 0);
+    await cdp.pressEscape();
+
+    // 3. Foco al cerrar Chat del Lab y Lector de voz con Esc
+    await cdp.eval(`document.getElementById('dock-chat-btn').click()`);
+    await cdp.pressEscape();
+    const chatClosed = await cdp.eval(`(() => ({
+      hidden: document.getElementById('chat-sheet').hidden,
+      activeId: document.activeElement?.id || '',
+    }))()`);
+    assert.equal(chatClosed.hidden, true, 'Esc debe cerrar el Chat del Lab');
+    assert.equal(chatClosed.activeId, 'dock-chat-btn', 'El foco debe volver al botón Chat del Lab');
+
+    const audioResult = await cdp.eval(`(() => {
+      const btn = document.getElementById('dock-audio-btn');
+      if (btn.hidden) return { skipped: true };
+      btn.click();
+      return { skipped: false, hidden: document.getElementById('audio-panel').hidden };
+    })()`);
+    if (!audioResult.skipped) {
+      assert.equal(audioResult.hidden, false, 'El panel de audio debe abrirse');
+      await cdp.pressEscape();
+      const audioClosed = await cdp.eval(`(() => ({
+        hidden: document.getElementById('audio-panel').hidden,
+        activeId: document.activeElement?.id || '',
+      }))()`);
+      assert.equal(audioClosed.hidden, true, 'Esc debe cerrar el panel de audio');
+      assert.equal(audioClosed.activeId, 'dock-audio-btn', 'El foco debe volver al botón Escuchar');
+    }
+
+    // 4. Vista móvil 375 px: 0 scroll horizontal en portada, con modal de video abierto y en /bio/
+    await cdp.setViewport(375, 812, true);
+    await cdp.goto(`${baseUrl}/`);
+    const mobileHome = await cdp.eval(`(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))()`);
+    assert.ok(
+      mobileHome.scrollWidth <= mobileHome.innerWidth,
+      `Scroll horizontal en portada móvil: ${mobileHome.scrollWidth} > ${mobileHome.innerWidth}`,
+    );
+
+    const mobileModal = await cdp.eval(`(() => {
+      document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]').click();
+      document.querySelector('[data-embed-play="tiktok"]').click();
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    })()`);
+    assert.ok(
+      mobileModal.scrollWidth <= mobileModal.innerWidth,
+      `Scroll horizontal en modal móvil: ${mobileModal.scrollWidth} > ${mobileModal.innerWidth}`,
+    );
+
+    await cdp.goto(`${baseUrl}/bio/`);
+    const mobileBio = await cdp.eval(`(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      hasDock: Boolean(document.getElementById('lab-dock')),
+    }))()`);
+    assert.ok(
+      mobileBio.scrollWidth <= mobileBio.innerWidth,
+      `Scroll horizontal en /bio/ móvil: ${mobileBio.scrollWidth} > ${mobileBio.innerWidth}`,
+    );
+    assert.equal(mobileBio.hasDock, false, '/bio/ no debe cargar el dock flotante');
+  } finally {
+    ws?.close();
+    chrome.proc.kill();
+    server.close();
+    setTimeout(() => {
+      try {
+        fs.rmSync(chrome.userDataDir, { recursive: true, force: true });
+      } catch {}
+    }, 300);
+  }
+});

@@ -765,11 +765,14 @@ import Icon from './Icon.astro';
     }
   }
 
-  function setChat(open: boolean, restoreFocus = false) {
+  function setChat(open: boolean, restoreFocus = false, trigger?: HTMLElement | null) {
     if (!chatSheet || !chatBackdrop || !chatBtn) return;
     if (open && chatSheet.hidden) {
-      const active = document.activeElement;
-      lastChatTrigger = active instanceof HTMLElement && !chatSheet.contains(active) ? active : chatBtn;
+      const candidate = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      lastChatTrigger =
+        candidate && candidate !== document.body && !chatSheet.contains(candidate)
+          ? candidate
+          : chatBtn;
     }
     chatSheet.hidden = !open;
     chatBackdrop.hidden = !open;
@@ -784,7 +787,7 @@ import Icon from './Icon.astro';
     }
   }
 
-  chatBtn?.addEventListener('click', () => setChat(Boolean(chatSheet?.hidden), !chatSheet?.hidden));
+  chatBtn?.addEventListener('click', () => setChat(Boolean(chatSheet?.hidden), !chatSheet?.hidden, chatBtn));
   chatClose?.addEventListener('click', () => setChat(false, true));
   chatBackdrop?.addEventListener('click', () => setChat(false, true));
   document.addEventListener('keydown', (e) => {
