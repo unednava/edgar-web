@@ -42,10 +42,10 @@ La web es un **laboratorio técnico abierto, buscable y modal-first**, 100 % est
 - **Dock flotante (`LabDock.astro`, oculto en `/bio/`):** lector de voz nativo del navegador
   (Web Speech API con selector de voz y velocidad `0.85x`–`2x`) y **Chat del Lab** sin servidor
   sobre `/search-index.json`.
-- **Portada mobile-first:** cabecera compacta con filtros en vivo, propuesta de dos líneas («De día
-  hago campañas de publicidad. De noche, automatizaciones.» + «Lo que funciona, lo que no y cuánto
-  cuesta.»), tarjeta de última publicación, buscador instantáneo + «Preguntar IA», pastillas de
-  formato y tema, feed inicial y bloque de Substack al final.
+- **Portada mobile-first:** cabecera compacta con filtros en vivo, propuesta de dos líneas («Un cuaderno
+  abierto de pruebas.» + «Aquí comparto lo que funciona, lo que no y cuánto cuesta.»), tarjeta de última
+  publicación, buscador instantáneo + «Preguntar IA», pastillas de formato y tema, feed inicial y bloque
+  de Substack al final.
 - **Colecciones:** `src/content/{lab,videos,bitacora}` en Markdown (Astro Content Collections,
   definidas en `src/content.config.ts`). Los mazos vienen de `src/data/shop.ts` y los ensayos de
   Substack de `src/data/blog.ts` (RSS en compilación). Los archivos con `draft: true` se filtran en
@@ -82,8 +82,8 @@ La web es un **laboratorio técnico abierto, buscable y modal-first**, 100 % est
   (artesano, no gurú: calmado, sin promesas, los problemas se llaman problemas, frases cortas).
   Titular clásico de la marca: "En marketing sobran las recetas mágicas." (la tira amarilla va en
   `mágicas`). En el Lab la portada usa la propuesta de dos líneas:
-  "De día hago campañas de publicidad. De noche, automatizaciones." y
-  "Lo que funciona, lo que no y cuánto cuesta."
+  "Un cuaderno abierto de pruebas." y
+  "Aquí comparto lo que funciona, lo que no y cuánto cuesta."
 - **No cambies el concepto visual, los textos ni el tono sin preguntar a Edgar.** Si algo es
   mejorable, propónlo primero.
 - No añadas dependencias innecesarias: la web tiene que seguir siendo ligera.

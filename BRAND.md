@@ -5,14 +5,13 @@ Existe también en versión interactiva en la ruta `/marca/` de la web (colores 
 
 ---
 
-## 1. Esencia y posicionamiento (en evolución)
+## 1. Esencia y posicionamiento
 
 - **Marca del laboratorio:** `Edhatsu` / `Edhatsu Lab`.
 - **Persona detrás:** `Edgar Navarro` (se mantiene en el saludo, `/sobre-mi/`, firma de artículos y contacto por WhatsApp).
 - **Enfoque:** investigador práctico que prueba, documenta y comparte conocimiento sin limitarse únicamente a campañas de anuncios.
-- **Frase ancla aprobada:** *«Lo que funciona, lo que no y cuánto cuesta.»*
-- **Lema principal:** **[pendiente de definir junto a Alfred]** (reemplazará a *«De día hago campañas de publicidad. De noche, automatizaciones.»*).
-  - *Dónde cambiarlo en código cuando quede aprobado:* `src/data/site.ts` (líneas `description`, `labLine1` y `about.lead`) y las etiquetas de modo en `src/pages/index.astro` (`mode-day` / `mode-night`).
+- **Frase principal aprobada:** *«Un cuaderno abierto de pruebas. Aquí comparto lo que funciona, lo que no y cuánto cuesta.»*
+  - *Dónde vive en código:* `src/data/site.ts` (`description`, `labLine1`, `labLine2` y `about.lead`), etiquetas de modo en `src/pages/index.astro` (`CUADERNO DE PRUEBAS` / `CONSOLA DE PRUEBAS`) y plantilla social en `scripts/og.html` (`public/og.png`).
 
 ---
 

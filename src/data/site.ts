@@ -33,9 +33,9 @@ export const site = {
   brandShort: 'Edhatsu',
   title: 'Edhatsu Lab · Campañas, datos y automatizaciones',
   description:
-    'De día hago campañas de publicidad. De noche, automatizaciones. Un laboratorio abierto con experimentos, videos, mazos descargables y bitácora: lo que funciona, lo que no y cuánto cuesta.',
-  labLine1: 'De día hago campañas de publicidad. De noche, automatizaciones.',
-  labLine2: 'Lo que funciona, lo que no y cuánto cuesta.',
+    'Un cuaderno abierto de pruebas. Aquí comparto lo que funciona, lo que no y cuánto cuesta: experimentos, videos, mazos descargables y bitácora.',
+  labLine1: 'Un cuaderno abierto de pruebas.',
+  labLine2: 'Aquí comparto lo que funciona, lo que no y cuánto cuesta.',
   headline: 'En marketing sobran las recetas mágicas.',
   headlineHighlight: 'mágicas',
   greeting: 'Hola, soy Edgar Navarro',
@@ -93,7 +93,7 @@ export const heroExample = {
 
 // "Sobre mí": va justo después del inicio.
 export const about = {
-  lead: 'De día hago campañas de publicidad. De noche, automatizaciones.',
+  lead: 'Un cuaderno abierto de pruebas. Aquí comparto lo que funciona, lo que no y cuánto cuesta.',
   text: [
     'En mi trabajo hay una pregunta que se repite: ¿cuánto cuesta conseguir un cliente? Es lo primero que miro en cualquier campaña.',
     'Aquí comparto lo que voy probando para que un negocio crezca, con la IA como una herramienta más. Lo que funciona lo cuento, y lo que no, también.',
