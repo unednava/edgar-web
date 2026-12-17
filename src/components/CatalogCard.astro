@@ -330,6 +330,24 @@ const statusClass =
     color: var(--ink-2);
   }
 
+  @media (min-width: 760px) {
+    .lab-card.has-cover {
+      grid-column: 1 / -1;
+    }
+    .lab-card.has-cover .card-link {
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .lab-card.has-cover .card-media {
+      aspect-ratio: auto;
+      min-height: 185px;
+      height: 100%;
+      border-bottom: 0;
+      border-right: 1px solid var(--line);
+    }
+  }
+
   @media (max-width: 480px) {
     .exp-metrics {
       grid-template-columns: 1fr;

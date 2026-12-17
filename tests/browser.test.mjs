@@ -300,6 +300,26 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       }))()`);
       assert.equal(audioClosed.hidden, true, 'Esc debe cerrar el panel de audio');
       assert.equal(audioClosed.activeId, 'dock-audio-btn', 'El foco debe volver al botón Escuchar');
+
+      // 3b. Al pulsar "Leer en voz alta" dentro de una ficha modal, el panel debe montarse encima del modal
+      const modalAudio = await cdp.eval(`(() => {
+        document.querySelector('[data-modal-id="bitacora-dejar-de-buscar-app-de-notas"]').click();
+        document.getElementById('modal-read-btn').click();
+        const dialog = document.getElementById('lab-modal');
+        const panel = document.getElementById('audio-panel');
+        const rateBtn = panel.querySelector('[data-rate="1.5"]');
+        rateBtn.click();
+        return {
+          inModal: panel.parentElement === dialog,
+          visible: !panel.hidden,
+          rateActive: rateBtn.classList.contains('active'),
+        };
+      })()`);
+      assert.equal(modalAudio.inModal, true, 'El reproductor debe montarse dentro del Top Layer del modal');
+      assert.equal(modalAudio.visible, true, 'El reproductor debe quedar visible al pulsar Leer en voz alta');
+      assert.equal(modalAudio.rateActive, true, 'Los controles de velocidad deben ser interactivos con el modal abierto');
+      await cdp.eval(`document.getElementById('audio-close').click()`);
+      await cdp.pressEscape();
     }
 
     // 4. Vista móvil 375 px: 0 scroll horizontal en portada, con modal de video abierto y en /bio/

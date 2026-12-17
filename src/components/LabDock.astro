@@ -51,9 +51,9 @@ import Icon from './Icon.astro';
 
   <div class="audio-fields">
     <label class="field">
-      <span class="mono">Voz disponible en tu dispositivo</span>
+      <span class="mono">Voces</span>
       <select id="audio-voice" class="select">
-        <option value="">Voz predeterminada</option>
+        <option value="">Jorge</option>
       </select>
     </label>
 
@@ -215,6 +215,10 @@ import Icon from './Icon.astro';
     flex-direction: column;
     gap: 12px;
     box-shadow: var(--shadow-lg);
+  }
+  .audio-panel.in-modal {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 100;
   }
   .audio-panel[hidden] {
     display: none;
@@ -470,21 +474,85 @@ import Icon from './Icon.astro';
     let currentRate = 1;
     let customSpeech: { heading: string; text: string } | null = null;
 
+    const audioHomeParent = audioPanel?.parentNode ?? null;
+    const audioHomeNext = audioPanel?.nextSibling ?? null;
+    const labModal = document.getElementById('lab-modal') as HTMLDialogElement | null;
+
+    function mountAudioPanel(open: boolean) {
+      if (!audioPanel) return;
+      if (open && labModal?.open) {
+        if (audioPanel.parentNode !== labModal) {
+          labModal.appendChild(audioPanel);
+        }
+        audioPanel.classList.add('in-modal');
+      } else if (audioHomeParent && audioPanel.parentNode !== audioHomeParent) {
+        audioPanel.classList.remove('in-modal');
+        audioHomeParent.insertBefore(audioPanel, audioHomeNext);
+      } else {
+        audioPanel.classList.remove('in-modal');
+      }
+    }
+
+    labModal?.addEventListener('close', () => {
+      if (audioPanel && audioHomeParent && audioPanel.parentNode === labModal) {
+        audioPanel.classList.remove('in-modal');
+        audioHomeParent.insertBefore(audioPanel, audioHomeNext);
+      }
+    });
+
+    function scorePreferredVoice(v: SpeechSynthesisVoice, nameRe: RegExp, langPrefix: string): number {
+      const n = v.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (!nameRe.test(n)) return -1;
+      let score = 10;
+      if (n.includes('natural')) score += 6;
+      if (n.includes('online')) score += 4;
+      if (v.lang.toLowerCase().startsWith(langPrefix)) score += 3;
+      return score;
+    }
+
+    function pickBestVoice(list: SpeechSynthesisVoice[], nameRe: RegExp, langPrefix: string): SpeechSynthesisVoice | null {
+      let best: SpeechSynthesisVoice | null = null;
+      let bestScore = -1;
+      for (const v of list) {
+        const s = scorePreferredVoice(v, nameRe, langPrefix);
+        if (s > bestScore) {
+          bestScore = s;
+          best = v;
+        }
+      }
+      return best;
+    }
+
     function populateVoices() {
       if (!synth || !audioVoice) return;
       const list = synth.getVoices();
       if (!list.length) return;
-      voices = [...list].sort((a, b) => {
-        const aEs = a.lang.toLowerCase().startsWith('es') ? 0 : 1;
-        const bEs = b.lang.toLowerCase().startsWith('es') ? 0 : 1;
-        return aEs - bEs || a.name.localeCompare(b.name);
-      });
+
+      const jorge = pickBestVoice(list, /\bjorge\b/, 'es-mx');
+      const salome = pickBestVoice(list, /\bsalome\b/, 'es-co');
+
+      const curated: { label: string; voice: SpeechSynthesisVoice }[] = [];
+      if (jorge) curated.push({ label: 'Jorge', voice: jorge });
+      if (salome) curated.push({ label: 'Salomé', voice: salome });
+
+      // Respaldo limpio (máx. 2 voces en español) para dispositivos sin Jorge/Salomé (ej. iOS/macOS).
+      if (curated.length === 0) {
+        const esVoices = list.filter((v) => v.lang.toLowerCase().startsWith('es'));
+        const mx = esVoices.find((v) => v.lang.toLowerCase().startsWith('es-mx')) ?? esVoices[0];
+        const co =
+          esVoices.find((v) => v !== mx && v.lang.toLowerCase().startsWith('es-co')) ??
+          esVoices.find((v) => v !== mx);
+        if (mx) curated.push({ label: 'Jorge', voice: mx });
+        if (co) curated.push({ label: 'Salomé', voice: co });
+      }
+
+      voices = curated.map((c) => c.voice);
       const current = audioVoice.value;
       audioVoice.replaceChildren();
-      for (const v of voices) {
+      for (const item of curated) {
         const opt = document.createElement('option');
-        opt.value = v.voiceURI;
-        opt.textContent = `${v.name} (${v.lang})`;
+        opt.value = item.voice.voiceURI;
+        opt.textContent = item.label;
         audioVoice.appendChild(opt);
       }
       if (current && voices.some((v) => v.voiceURI === current)) {
@@ -591,6 +659,7 @@ import Icon from './Icon.astro';
     function toggleAudio(open: boolean, restoreFocus = false) {
       if (!audioPanel || !audioBtn) return;
       const focusWasInside = audioPanel.contains(document.activeElement);
+      mountAudioPanel(open);
       audioPanel.hidden = !open;
       audioBtn.setAttribute('aria-expanded', String(open));
       if (open) {
@@ -598,7 +667,11 @@ import Icon from './Icon.astro';
         const h1 = document.querySelector('main h1')?.textContent?.trim();
         if (!speaking && audioNow && h1) audioNow.textContent = h1;
       } else if (restoreFocus || focusWasInside) {
-        audioBtn.focus();
+        if (labModal?.open) {
+          document.getElementById('modal-read-btn')?.focus();
+        } else {
+          audioBtn.focus();
+        }
       }
     }
 
