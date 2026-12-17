@@ -227,6 +227,42 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       assert.equal(feedControls.dockTitle, feedControls.expectedTitle, 'La barra inferior debe mostrar el título de la ficha reproducida');
     }
 
+    // 0b. Filtros reales por formato y desplegable de # Temas
+    const filterCheck = await cdp.eval(`(() => {
+      const cards = [...document.querySelectorAll('[data-catalog-card]')];
+      const total = cards.length;
+      document.querySelector('[data-kind-btn="bitacora"]').click();
+      const visibleBitacora = cards.filter((c) => getComputedStyle(c).display !== 'none');
+      const hiddenNonBitacora = cards.filter((c) => c.dataset.kind !== 'bitacora' && getComputedStyle(c).display === 'none');
+      document.querySelector('[data-kind-btn="todo"]').click();
+      const toggle = document.querySelector('[data-tags-toggle]');
+      const tagRow = document.querySelector('[data-tag-row]');
+      const rowInitiallyHidden = tagRow.hidden;
+      toggle.click();
+      const rowAfterToggle = tagRow.hidden;
+      const firstTagBtn = tagRow.querySelector('[data-tag-btn]');
+      firstTagBtn.click();
+      const visibleAfterTag = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
+      document.querySelector('[data-clear-btn]').click();
+      const visibleAfterClear = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
+      return {
+        total,
+        visibleBitacoraCount: visibleBitacora.length,
+        allVisibleAreBitacora: visibleBitacora.every((c) => c.dataset.kind === 'bitacora'),
+        hiddenNonBitacoraCount: hiddenNonBitacora.length,
+        rowInitiallyHidden,
+        rowAfterToggle,
+        visibleAfterTag,
+        visibleAfterClear,
+      };
+    })()`);
+    assert.equal(filterCheck.allVisibleAreBitacora, true, 'Al filtrar por Bitácora solo deben verse tarjetas de Bitácora');
+    assert.ok(filterCheck.visibleBitacoraCount >= 1 && filterCheck.hiddenNonBitacoraCount > 0, 'Las tarjetas de otros formatos deben ocultarse con display: none');
+    assert.equal(filterCheck.rowInitiallyHidden, true, 'La fila de temas debe iniciar oculta detrás de # Temas');
+    assert.equal(filterCheck.rowAfterToggle, false, 'Pulsar # Temas debe desplegar las etiquetas');
+    assert.ok(filterCheck.visibleAfterTag > 0 && filterCheck.visibleAfterTag < filterCheck.total, 'Filtrar por etiqueta debe reducir las tarjetas visibles');
+    assert.equal(filterCheck.visibleAfterClear, filterCheck.total, 'Limpiar debe restaurar todas las tarjetas');
+
     // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
     const beforeClick = await cdp.eval(`(() => {
       const trigger = document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]');
@@ -324,13 +360,22 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       assert.equal(audioClosed.hidden, true, 'Esc debe cerrar el panel de audio');
       assert.equal(audioClosed.activeId, 'dock-audio-btn', 'El foco debe volver al botón Escuchar');
 
-      // 3b. Al pulsar "Leer en voz alta" dentro de una ficha modal, el panel debe montarse encima del modal
-      //     y tener barra de progreso + botones -10s / +10s funcionales
+      // 3b. Al pulsar "Leer en voz alta" dentro de una ficha modal, arranca directo en la barra inferior
+      //     (sin tapar el texto con panel flotante), la barra sigue clickeable encima del modal
+      //     y el panel de Voces/Velocidad funciona al abrirlo desde la barra
       const modalAudio = await cdp.eval(`(() => {
         document.querySelector('[data-modal-id="bitacora-dejar-de-buscar-app-de-notas"]').click();
-        document.getElementById('modal-read-btn').click();
-        const dialog = document.getElementById('lab-modal');
+        const readBtn = document.getElementById('modal-read-btn');
+        readBtn.click();
         const panel = document.getElementById('audio-panel');
+        const panelHiddenOnStart = panel.hidden;
+        const readBtnLabel = document.getElementById('modal-read-label')?.textContent || '';
+        const dock = document.getElementById('lab-dock');
+        const dockPlay = document.getElementById('dock-play');
+        const r = dockPlay.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const dockClickableOverModal = Boolean(hit && dock.contains(hit));
+        document.getElementById('dock-audio-btn').click();
         const progress = document.getElementById('audio-progress');
         const fwdBtn = document.getElementById('audio-fwd');
         const backBtn = document.getElementById('audio-back');
@@ -342,8 +387,10 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         backBtn.click();
         const afterBack = Number(progress.value);
         return {
-          inModal: panel.parentElement === dialog,
-          visible: !panel.hidden,
+          panelHiddenOnStart,
+          readBtnLabel,
+          dockClickableOverModal,
+          panelVisibleWhenOpened: !panel.hidden,
           rateActive: rateBtn.classList.contains('active'),
           hasProgress: Boolean(progress),
           totalText: document.getElementById('audio-total')?.textContent || '',
@@ -351,8 +398,9 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
           jumpedBack: afterBack < afterFwd,
         };
       })()`);
-      assert.equal(modalAudio.inModal, true, 'El reproductor debe montarse dentro del Top Layer del modal');
-      assert.equal(modalAudio.visible, true, 'El reproductor debe quedar visible al pulsar Leer en voz alta');
+      assert.equal(modalAudio.panelHiddenOnStart, true, 'Leer en voz alta no debe abrir un panel flotante encima del texto');
+      assert.equal(modalAudio.dockClickableOverModal, true, 'La barra inferior debe quedar encima del modal y ser clickeable');
+      assert.equal(modalAudio.panelVisibleWhenOpened, true, 'El panel de Voces/Velocidad debe abrirse al tocar Escuchar en la barra');
       assert.equal(modalAudio.rateActive, true, 'Los controles de velocidad deben ser interactivos con el modal abierto');
       assert.equal(modalAudio.hasProgress, true, 'Debe existir la barra de progreso #audio-progress');
       assert.match(modalAudio.totalText, /^\d{2}:\d{2}$/, 'Debe mostrar duración estimada MM:SS');

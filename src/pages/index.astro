@@ -10,7 +10,6 @@ import { getCatalog, getAllTags, kindLabels, formatShortDate, type CatalogKind }
 const catalog = await getCatalog();
 const tags = getAllTags(catalog);
 const latest = catalog[0];
-const recentPills = catalog.slice(0, 4);
 
 const countByKind = (kind: CatalogKind) => catalog.filter((i) => i.kind === kind).length;
 const firstVideoCover = catalog.find((i) => i.kind === 'video' && i.cover)?.cover ?? '/collage/megafono.webp';
@@ -106,7 +105,7 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
       }
     </section>
 
-    <section class="wrap showcase-section" aria-label="Explorar por formato y recientes">
+    <section class="wrap showcase-section" aria-label="Explorar por formato">
       <div class="format-grid">
         {
           formatCards.map((fc) => (
@@ -114,6 +113,7 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
               type="button"
               class:list={['format-tile', `ft-${fc.tone}`]}
               data-jump-kind={fc.kind}
+              aria-pressed="false"
             >
               <span class="ft-top">
                 <span class="ft-icon" aria-hidden="true">
@@ -135,28 +135,6 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
           ))
         }
       </div>
-
-      {
-        recentPills.length > 0 && (
-          <div class="recent-strip">
-            <span class="recent-label mono">Reciente</span>
-            <div class="recent-pills">
-              {recentPills.map((item) => (
-                <a href={item.href} class="recent-pill" data-modal-id={item.id}>
-                  {item.cover ? (
-                    <img class="rp-thumb" src={item.cover} alt="" width="24" height="24" loading="lazy" decoding="async" />
-                  ) : (
-                    <span class="rp-icon" aria-hidden="true">
-                      <Icon name={latestIconByKind[item.kind]} size={13} />
-                    </span>
-                  )}
-                  <span class="rp-title">{item.title}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )
-      }
     </section>
 
     <section class="wrap feed-section">
@@ -400,67 +378,14 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
   .format-tile:hover .ft-peek {
     transform: rotate(-6deg) scale(1.05);
   }
-
-  .recent-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
+  .format-tile.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 55%, transparent);
   }
-  .recent-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .recent-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-width: 0;
-  }
-  .recent-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 260px;
-    padding: 5px 12px 5px 6px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    text-decoration: none;
-    font-size: 0.82rem;
-    font-weight: 600;
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
-  .recent-pill:hover {
-    border-color: var(--field-border);
-    background: var(--surface-2);
-  }
-  .rp-thumb {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex: none;
-    border: 1px solid var(--line);
-  }
-  .rp-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    flex: none;
-  }
-  .rp-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .format-tile.active .ft-icon {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
   }
 
   .feed-section {
@@ -526,9 +451,6 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
     }
   }
   @media (max-width: 480px) {
-    .recent-pill {
-      max-width: 100%;
-    }
     .ft-peek {
       width: 62px;
       height: 50px;
@@ -541,11 +463,22 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
 </style>
 
 <script>
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-jump-kind]')) {
+  const jumpBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-jump-kind]')];
+
+  for (const btn of jumpBtns) {
     btn.addEventListener('click', () => {
       const kind = btn.dataset.jumpKind;
       if (!kind) return;
-      document.dispatchEvent(new CustomEvent('lab:filter-kind', { detail: { kind } }));
+      document.dispatchEvent(new CustomEvent('lab:filter-kind', { detail: { kind, toggle: true } }));
     });
   }
+
+  document.addEventListener('lab:filter-state', (e) => {
+    const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind ?? 'todo';
+    for (const btn of jumpBtns) {
+      const isAct = btn.dataset.jumpKind === kind;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', String(isAct));
+    }
+  });
 </script>

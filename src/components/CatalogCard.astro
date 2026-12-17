@@ -227,9 +227,11 @@ const artIcon =
     data-speak-text={item.readText}
     data-speak-cover={item.cover ?? ''}
     aria-label={`Escuchar: ${item.title}`}
+    aria-pressed="false"
     title={`Escuchar: ${item.title}`}
   >
-    <Icon name="play" size={15} />
+    <span class="cover-play-icon"><Icon name="play" size={15} /></span>
+    <span class="cover-pause-icon" hidden><Icon name="pause" size={15} /></span>
   </button>
 </article>
 
@@ -246,6 +248,9 @@ const artIcon =
       transform 180ms var(--ease-out),
       border-color 180ms ease,
       box-shadow 180ms ease;
+  }
+  .lab-card[hidden] {
+    display: none;
   }
   .lab-card:hover {
     transform: translateY(-2px);

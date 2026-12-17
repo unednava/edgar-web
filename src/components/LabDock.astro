@@ -224,7 +224,7 @@ import Icon from './Icon.astro';
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 60;
+    z-index: 70;
     padding-bottom: env(safe-area-inset-bottom);
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(18px) saturate(160%);
@@ -428,17 +428,17 @@ import Icon from './Icon.astro';
     cursor: pointer;
   }
 
-  /* Panel expandido de audio */
+  /* Panel expandido de audio anclado sobre la barra inferior (a la derecha en escritorio) */
   .audio-panel {
     position: fixed;
-    left: 50%;
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
-    transform: translateX(-50%);
-    z-index: 65;
-    width: min(420px, calc(100vw - 24px));
+    right: max(16px, calc((100vw - var(--wrap)) / 2 + 16px));
+    left: auto;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px);
+    z-index: 75;
+    width: min(390px, calc(100vw - 24px));
     padding: 18px;
     border-radius: 22px;
-    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
     backdrop-filter: blur(20px) saturate(160%);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     display: flex;
@@ -446,12 +446,15 @@ import Icon from './Icon.astro';
     gap: 14px;
     box-shadow: var(--shadow-lg);
   }
-  .audio-panel.in-modal {
-    bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 100;
-  }
   .audio-panel[hidden] {
     display: none;
+  }
+  @media (max-width: 640px) {
+    .audio-panel {
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .lab-dock,
@@ -736,7 +739,7 @@ import Icon from './Icon.astro';
   .sheet-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 70;
+    z-index: 78;
     background: rgba(0, 0, 0, 0.35);
   }
   .sheet-backdrop[hidden] {
@@ -747,7 +750,7 @@ import Icon from './Icon.astro';
     top: 12px;
     right: 12px;
     bottom: 12px;
-    z-index: 75;
+    z-index: 80;
     width: min(410px, calc(100vw - 24px));
     display: flex;
     flex-direction: column;
@@ -927,7 +930,8 @@ import Icon from './Icon.astro';
     let speaking = false;
     let paused = false;
     let currentRate = 1;
-    let customSpeech: { heading: string; text: string; cover?: string } | null = null;
+    let customSpeech: { id?: string; heading: string; text: string; cover?: string } | null = null;
+    let activeId = '';
     let activeHeading = '';
     let activeCover = '';
     let activeWords: string[] = [];
@@ -937,34 +941,6 @@ import Icon from './Icon.astro';
     let lastBoundaryMs = 0;
     let tickTimer: number | null = null;
     let scrubbing = false;
-
-    const audioHomeParent = audioPanel?.parentNode ?? null;
-    const audioHomeNext = audioPanel?.nextSibling ?? null;
-    const labModal = document.getElementById('lab-modal') as HTMLDialogElement | null;
-
-    function mountAudioEl(el: HTMLElement | null, homeParent: ParentNode | null, homeNext: ChildNode | null, inTopLayer: boolean) {
-      if (!el) return;
-      if (inTopLayer && labModal?.open) {
-        if (el.parentNode !== labModal) {
-          labModal.appendChild(el);
-        }
-        el.classList.add('in-modal');
-      } else if (homeParent && el.parentNode !== homeParent) {
-        el.classList.remove('in-modal');
-        homeParent.insertBefore(el, homeNext);
-      } else {
-        el.classList.remove('in-modal');
-      }
-    }
-
-    function syncAudioLayer() {
-      const modalOpen = Boolean(labModal?.open);
-      mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, modalOpen && !audioPanel?.hidden);
-    }
-
-    labModal?.addEventListener('close', () => {
-      mountAudioEl(audioPanel, audioHomeParent, audioHomeNext, false);
-    });
 
     function fmtTime(sec: number): string {
       const s = Math.max(0, Math.round(sec));
@@ -1151,7 +1127,11 @@ import Icon from './Icon.astro';
         }
       }
       if (audioStop) audioStop.disabled = !speaking;
-      syncAudioLayer();
+      document.dispatchEvent(
+        new CustomEvent('lab:audio-state', {
+          detail: { id: activeId, speaking, paused },
+        }),
+      );
     }
 
     function stopSpeech() {
@@ -1241,15 +1221,17 @@ import Icon from './Icon.astro';
       synth.speak(utt);
     }
 
-    function startSpeech(override?: { heading: string; text: string; cover?: string }, fromWord = 0) {
+    function startSpeech(override?: { id?: string; heading: string; text: string; cover?: string }, fromWord = 0) {
       if (!synth) return;
       if (override) {
         customSpeech = override;
+        activeId = override.id ?? '';
         activeHeading = override.heading;
         activeCover = override.cover ?? '';
         activeWords = tokenizeWords(override.text);
       } else {
         const src = customSpeech ?? getReadableText();
+        activeId = customSpeech?.id ?? '';
         activeHeading = src.heading;
         activeCover = customSpeech?.cover ?? '';
         activeWords = tokenizeWords(src.text);
@@ -1329,6 +1311,7 @@ import Icon from './Icon.astro';
 
     audioStop?.addEventListener('click', () => {
       customSpeech = null;
+      activeId = '';
       activeWords = [];
       stopSpeech();
     });
@@ -1348,12 +1331,25 @@ import Icon from './Icon.astro';
 
     document.addEventListener('lab:speak', (e) => {
       const detail = (
-        e as CustomEvent<{ heading?: string; text?: string; cover?: string; openPanel?: boolean }>
+        e as CustomEvent<{
+          id?: string;
+          heading?: string;
+          text?: string;
+          cover?: string;
+          openPanel?: boolean;
+          toggleIfSame?: boolean;
+        }>
       ).detail;
       if (!detail?.text) return;
-      const shouldOpen = detail.openPanel !== false;
-      if (shouldOpen) toggleAudio(true);
-      startSpeech({ heading: detail.heading || 'Ficha del Lab', text: detail.text, cover: detail.cover }, 0);
+      if (detail.toggleIfSame && detail.id && detail.id === activeId && speaking) {
+        togglePlayPause();
+        return;
+      }
+      if (detail.openPanel === true) toggleAudio(true);
+      startSpeech(
+        { id: detail.id, heading: detail.heading || 'Ficha del Lab', text: detail.text, cover: detail.cover },
+        0,
+      );
     });
 
     function toggleAudio(open: boolean, restoreFocus = false) {
@@ -1367,14 +1363,9 @@ import Icon from './Icon.astro';
         if (!speaking && audioNow && activeHeading) audioNow.textContent = activeHeading;
         syncProgressUI();
       } else if (restoreFocus || focusWasInside) {
-        if (labModal?.open) {
-          document.getElementById('modal-read-btn')?.focus();
-        } else {
-          audioBtn.focus();
-        }
+        audioBtn.focus();
       }
       syncAudioUI();
-      syncAudioLayer();
     }
 
     audioBtn?.addEventListener('click', () => {

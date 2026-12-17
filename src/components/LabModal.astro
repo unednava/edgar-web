@@ -42,12 +42,13 @@ const modalPayload = JSON.stringify({
 }).replace(/</g, '\\u003c');
 ---
 
-<dialog id="lab-modal" class="lab-modal" closedby="any" aria-labelledby="lab-modal-title">
+<div class="modal-backdrop" id="lab-modal-backdrop" hidden></div>
+<dialog id="lab-modal" class="lab-modal" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title">
   <div class="modal-shell">
     <header class="modal-head">
       <div class="modal-badges mono" id="lab-modal-badges"></div>
       <form method="dialog">
-        <button type="submit" class="modal-close" aria-label="Cerrar ficha">
+        <button type="submit" class="modal-close" id="lab-modal-close" aria-label="Cerrar ficha">
           <Icon name="close" size={18} />
         </button>
       </form>
@@ -62,9 +63,9 @@ const modalPayload = JSON.stringify({
 
     <footer class="modal-foot" id="lab-modal-foot">
       <div class="modal-tools">
-        <button type="button" class="tool-btn" id="modal-read-btn">
+        <button type="button" class="tool-btn" id="modal-read-btn" aria-pressed="false">
           <Icon name="audio" size={15} />
-          <span>Leer en voz alta</span>
+          <span id="modal-read-label">Leer en voz alta</span>
         </button>
         <button type="button" class="tool-btn" id="modal-copy-btn">
           <Icon name="copy" size={15} />
@@ -79,19 +80,27 @@ const modalPayload = JSON.stringify({
 <script type="application/json" id="lab-modal-data" set:html={modalPayload} />
 
 <style>
-  /* Reglas obligatorias de modern-web-guidance: dialog + prevent-page-scroll-under-modal-dialog */
-  dialog.lab-modal:modal {
-    overscroll-behavior: contain;
+  :global(html.has-lab-modal) {
+    overflow: hidden;
   }
-  dialog.lab-modal::backdrop {
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
     background: rgba(14, 16, 19, 0.56);
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
-    overflow: hidden;
     overscroll-behavior: contain;
+  }
+  .modal-backdrop[hidden] {
+    display: none;
   }
 
   .lab-modal {
+    position: fixed;
+    inset: 16px 12px calc(max(12px, env(safe-area-inset-bottom)) + 72px) 12px;
+    z-index: 55;
     margin: auto;
     padding: 0;
     border: 1px solid var(--line);
@@ -99,9 +108,10 @@ const modalPayload = JSON.stringify({
     background: var(--surface);
     color: var(--ink);
     width: min(680px, calc(100vw - 24px));
-    max-height: min(88dvh, 780px);
+    max-height: min(calc(100dvh - 100px), 780px);
     box-shadow: var(--shadow-lg);
     overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .lab-modal.is-video-split {
@@ -659,6 +669,14 @@ const modalPayload = JSON.stringify({
     border-color: var(--field-border);
     background: var(--surface-2);
   }
+  .tool-btn.is-playing {
+    background: var(--hl);
+    border-color: var(--hl);
+    color: #141414;
+  }
+  .tool-btn.is-playing:hover {
+    filter: brightness(0.96);
+  }
   .modal-ctas {
     display: flex;
     flex-wrap: wrap;
@@ -683,8 +701,9 @@ const modalPayload = JSON.stringify({
 
   @media (max-width: 640px) {
     .lab-modal {
+      inset: 10px 8px calc(max(10px, env(safe-area-inset-bottom)) + 68px) 8px;
       width: calc(100vw - 16px);
-      max-height: 90dvh;
+      max-height: calc(100dvh - 86px);
       border-radius: 16px;
     }
     .modal-head,
@@ -731,6 +750,7 @@ const modalPayload = JSON.stringify({
     dateLabel: string;
     href: string;
     external: boolean;
+    cover?: string;
     tags: string[];
     code?: string;
     status?: 'funciono' | 'fallo' | 'en-curso';
@@ -783,6 +803,8 @@ const modalPayload = JSON.stringify({
   }
 
   const dialog = document.getElementById('lab-modal') as HTMLDialogElement | null;
+  const backdrop = document.getElementById('lab-modal-backdrop');
+  const closeBtn = document.getElementById('lab-modal-close') as HTMLButtonElement | null;
   const dataEl = document.getElementById('lab-modal-data');
   const badgesEl = document.getElementById('lab-modal-badges');
   const bodyEl = document.getElementById('lab-modal-body');
@@ -792,6 +814,7 @@ const modalPayload = JSON.stringify({
   const contentEl = document.getElementById('lab-modal-content');
   const ctasEl = document.getElementById('lab-modal-ctas');
   const readBtn = document.getElementById('modal-read-btn') as HTMLButtonElement | null;
+  const readLabel = document.getElementById('modal-read-label');
   const copyBtn = document.getElementById('modal-copy-btn') as HTMLButtonElement | null;
   const copyLabel = document.getElementById('modal-copy-label');
 
@@ -802,27 +825,70 @@ const modalPayload = JSON.stringify({
     };
     const itemMap = new Map(parsed.items.map((it) => [it.id, it]));
 
+    let currentItemId = '';
     let currentCopyText = '';
     let currentReadHeading = '';
     let currentReadText = '';
+    let currentReadCover = '';
     let lastTrigger: HTMLElement | null = null;
+    let audioState: { id: string; speaking: boolean; paused: boolean } = {
+      id: '',
+      speaking: false,
+      paused: false,
+    };
 
-    // Fallback de closedby="any" para navegadores sin soporte (p. ej. Safari o Firefox anteriores)
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const outside = (e: PointerEvent, el: HTMLDialogElement) => {
-        const r = el.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        if (!dialog.open) return;
-        pressedOutside = outside(e, dialog);
-      });
-      dialog.addEventListener('pointerup', (e) => {
-        if (dialog.open && pressedOutside && outside(e, dialog)) dialog.close();
-        pressedOutside = false;
-      });
+    function syncReadBtn() {
+      if (!readBtn || !readLabel) return;
+      const isSame = Boolean(currentItemId && audioState.id === currentItemId && audioState.speaking);
+      const isPlaying = isSame && !audioState.paused;
+      readBtn.classList.toggle('is-playing', isPlaying);
+      readBtn.setAttribute('aria-pressed', String(isSame));
+      readLabel.textContent = isPlaying
+        ? 'Pausar lectura'
+        : isSame && audioState.paused
+          ? 'Continuar lectura'
+          : 'Leer en voz alta';
     }
+
+    function setBackgroundInert(isInert: boolean) {
+      for (const el of document.querySelectorAll<HTMLElement>('body > header, body > main, body > footer')) {
+        el.inert = isInert;
+      }
+    }
+
+    function openDialog() {
+      if (!dialog) return;
+      if (backdrop) backdrop.hidden = false;
+      document.documentElement.classList.add('has-lab-modal');
+      setBackgroundInert(true);
+      if (!dialog.open) dialog.show();
+      syncReadBtn();
+      closeBtn?.focus({ preventScroll: true });
+    }
+
+    backdrop?.addEventListener('click', () => {
+      if (dialog.open) dialog.close();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !dialog.open) return;
+      const audioPanel = document.getElementById('audio-panel');
+      const chatSheet = document.getElementById('chat-sheet');
+      if ((audioPanel && !audioPanel.hidden) || (chatSheet && !chatSheet.hidden)) return;
+      e.preventDefault();
+      dialog.close();
+    });
+
+    document.addEventListener('lab:audio-state', (e) => {
+      const detail = (e as CustomEvent<{ id?: string; speaking?: boolean; paused?: boolean }>).detail;
+      if (!detail) return;
+      audioState = {
+        id: detail.id ?? '',
+        speaking: Boolean(detail.speaking),
+        paused: Boolean(detail.paused),
+      };
+      syncReadBtn();
+    });
 
     function setUrlParam(key: string | null, value: string | null) {
       try {
@@ -1307,14 +1373,16 @@ const modalPayload = JSON.stringify({
         }
       }
 
+      currentItemId = item.id;
       currentCopyText = item.copyText;
       currentReadHeading = item.title;
       currentReadText = item.readText;
+      currentReadCover = item.cover ?? '';
       if (copyBtn) copyBtn.hidden = false;
       if (copyLabel) copyLabel.textContent = 'Copiar para IA';
 
       setUrlParam('ficha', item.id);
-      if (!dialog.open) dialog.showModal();
+      openDialog();
     }
 
     function openAbout() {
@@ -1372,18 +1440,24 @@ const modalPayload = JSON.stringify({
       }
       ctasEl.appendChild(makeLink('Suscribirme en Substack ↗', a.substackUrl, 'btn btn-primary', true));
 
+      currentItemId = 'sobre-mi';
       currentCopyText = `# ${a.greeting}\n${a.lead}\n\n${a.motto}\n\n${a.text.join('\n')}`;
       currentReadHeading = a.greeting;
       currentReadText = [a.greeting, a.lead, a.motto, ...a.text].join('. ');
+      currentReadCover = '';
       if (copyBtn) copyBtn.hidden = true;
 
       setUrlParam('modal', 'sobre-mi');
-      if (!dialog.open) dialog.showModal();
+      openDialog();
     }
 
     dialog.addEventListener('close', () => {
       dialog.returnValue = '';
       dialog.classList.remove('is-video-split');
+      if (backdrop) backdrop.hidden = true;
+      document.documentElement.classList.remove('has-lab-modal');
+      setBackgroundInert(false);
+      currentItemId = '';
       // Limpia iframes activos al cerrar para detener audio/video al instante
       contentEl?.replaceChildren();
       setUrlParam(null, null);
@@ -1396,7 +1470,14 @@ const modalPayload = JSON.stringify({
     readBtn?.addEventListener('click', () => {
       document.dispatchEvent(
         new CustomEvent('lab:speak', {
-          detail: { heading: currentReadHeading, text: currentReadText },
+          detail: {
+            id: currentItemId,
+            heading: currentReadHeading,
+            text: currentReadText,
+            cover: currentReadCover,
+            openPanel: false,
+            toggleIfSame: true,
+          },
         }),
       );
     });

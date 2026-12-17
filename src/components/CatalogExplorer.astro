@@ -64,29 +64,51 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
   </div>
 
   {
-    !hideKindPills && (
-      <div class="pill-row" role="tablist" aria-label="Filtrar por formato">
-        {formats.map((f) => (
+    (!hideKindPills || tags.length > 0) && (
+      <div class="filter-bar">
+        {!hideKindPills && (
+          <div class="pill-row" role="tablist" aria-label="Filtrar por formato">
+            {formats.map((f) => (
+              <button
+                type="button"
+                role="tab"
+                class:list={['pill', { active: f.id === defaultKind }]}
+                aria-selected={f.id === defaultKind ? 'true' : 'false'}
+                data-kind-btn={f.id}
+              >
+                <Icon name={f.icon} size={14} />
+                <span>{f.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tags.length > 0 && (
           <button
             type="button"
-            role="tab"
-            class:list={['pill', { active: f.id === defaultKind }]}
-            aria-selected={f.id === defaultKind ? 'true' : 'false'}
-            data-kind-btn={f.id}
+            class="pill tags-toggle mono"
+            data-tags-toggle
+            aria-expanded="false"
           >
-            <Icon name={f.icon} size={14} />
-            <span>{f.label}</span>
+            <span data-tags-toggle-label># Temas</span>
+            <span class="tags-chevron" aria-hidden="true">▾</span>
           </button>
-        ))}
+        )}
       </div>
     )
   }
 
   {
     tags.length > 0 && (
-      <div class="pill-row tag-row" aria-label="Filtrar por tema">
-        {tags.slice(0, 10).map((t) => (
-          <button type="button" class="pill tag-pill mono" aria-pressed="false" data-tag-btn={t.toLowerCase()}>
+      <div class="pill-row tag-row" data-tag-row aria-label="Filtrar por tema" hidden>
+        {tags.slice(0, 12).map((t) => (
+          <button
+            type="button"
+            class="pill tag-pill mono"
+            aria-pressed="false"
+            data-tag-btn={t.toLowerCase()}
+            data-tag-label={t}
+          >
             #{t}
           </button>
         ))}
@@ -215,10 +237,38 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     filter: brightness(0.96);
   }
 
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
   .pill-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .tag-row {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .tag-row[hidden] {
+    display: none;
+  }
+  .tags-toggle {
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .tags-chevron {
+    font-size: 0.72rem;
+    transition: transform 150ms ease;
+  }
+  .tags-toggle[aria-expanded='true'] .tags-chevron {
+    transform: rotate(180deg);
   }
 
   .pill {
@@ -372,7 +422,11 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     const emptyEl = root.querySelector<HTMLElement>('[data-empty]');
     const kindBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-kind-btn]')];
     const tagBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-tag-btn]')];
+    const tagsToggleBtn = root.querySelector<HTMLButtonElement>('[data-tags-toggle]');
+    const tagsToggleLabel = root.querySelector<HTMLElement>('[data-tags-toggle-label]');
+    const tagRow = root.querySelector<HTMLElement>('[data-tag-row]');
     const viewBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
+    const speakBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-card-speak]')];
     const cardGrid = root.querySelector<HTMLElement>('[data-card-grid]');
     const cards = [...root.querySelectorAll<HTMLElement>('[data-catalog-card]')];
 
@@ -403,26 +457,56 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       });
     }
 
-    for (const speakBtn of root.querySelectorAll<HTMLButtonElement>('[data-card-speak]')) {
+    for (const speakBtn of speakBtns) {
       speakBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        const id = speakBtn.dataset.speakId || '';
         const heading = speakBtn.dataset.speakHeading || 'Ficha del Lab';
         const text = speakBtn.dataset.speakText || '';
         const cover = speakBtn.dataset.speakCover || '';
         if (!text) return;
         document.dispatchEvent(
           new CustomEvent('lab:speak', {
-            detail: { heading, text, cover, openPanel: false },
+            detail: { id, heading, text, cover, openPanel: false, toggleIfSame: true },
           }),
         );
       });
     }
 
+    document.addEventListener('lab:audio-state', (e) => {
+      const detail = (e as CustomEvent<{ id?: string; speaking?: boolean; paused?: boolean }>).detail;
+      if (!detail) return;
+      for (const btn of speakBtns) {
+        const isCurrent = Boolean(detail.id && btn.dataset.speakId === detail.id && detail.speaking);
+        const isPlaying = isCurrent && !detail.paused;
+        btn.classList.toggle('is-playing', isPlaying);
+        btn.setAttribute('aria-pressed', String(isCurrent));
+        const playIc = btn.querySelector<HTMLElement>('.cover-play-icon');
+        const pauseIc = btn.querySelector<HTMLElement>('.cover-pause-icon');
+        if (playIc) playIc.hidden = isPlaying;
+        if (pauseIc) pauseIc.hidden = !isPlaying;
+      }
+    });
+
     const limitRaw = root.dataset.limit ? Number(root.dataset.limit) : 0;
     let activeKind = root.dataset.defaultKind || 'todo';
     let activeTag = '';
+    let activeTagLabel = '';
     let query = '';
+
+    function syncTagsToggle() {
+      if (!tagsToggleBtn || !tagsToggleLabel) return;
+      tagsToggleBtn.classList.toggle('active', Boolean(activeTag));
+      tagsToggleLabel.textContent = activeTagLabel ? `#${activeTagLabel}` : '# Temas';
+    }
+
+    tagsToggleBtn?.addEventListener('click', () => {
+      if (!tagRow) return;
+      const nextOpen = tagRow.hidden;
+      tagRow.hidden = !nextOpen;
+      tagsToggleBtn.setAttribute('aria-expanded', String(nextOpen));
+    });
 
     function apply() {
       const q = query.trim().toLowerCase();
@@ -451,6 +535,12 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
         const suffix = !filtering && limitRaw && cards.length > limitRaw ? ` de ${cards.length}` : '';
         countEl.textContent = `${shown} ${shown === 1 ? 'ficha' : 'fichas'}${suffix}`;
       }
+      syncTagsToggle();
+      document.dispatchEvent(
+        new CustomEvent('lab:filter-state', {
+          detail: { kind: activeKind, tag: activeTag },
+        }),
+      );
     }
 
     input?.addEventListener('input', () => {
@@ -458,22 +548,33 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       apply();
     });
 
+    function selectKind(kind: string) {
+      activeKind = kind;
+      for (const b of kindBtns) {
+        const isAct = b.dataset.kindBtn === activeKind;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', String(isAct));
+      }
+      apply();
+    }
+
     for (const btn of kindBtns) {
       btn.addEventListener('click', () => {
-        activeKind = btn.dataset.kindBtn ?? 'todo';
-        for (const b of kindBtns) {
-          const isAct = b === btn;
-          b.classList.toggle('active', isAct);
-          b.setAttribute('aria-selected', String(isAct));
-        }
-        apply();
+        selectKind(btn.dataset.kindBtn ?? 'todo');
       });
     }
 
     for (const btn of tagBtns) {
       btn.addEventListener('click', () => {
         const val = btn.dataset.tagBtn ?? '';
-        activeTag = activeTag === val ? '' : val;
+        const lbl = btn.dataset.tagLabel ?? val;
+        if (activeTag === val) {
+          activeTag = '';
+          activeTagLabel = '';
+        } else {
+          activeTag = val;
+          activeTagLabel = lbl;
+        }
         for (const b of tagBtns) {
           const isAct = b.dataset.tagBtn === activeTag;
           b.setAttribute('aria-pressed', String(isAct));
@@ -486,6 +587,7 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       query = '';
       activeKind = root.dataset.defaultKind || 'todo';
       activeTag = '';
+      activeTagLabel = '';
       if (input) input.value = '';
       for (const b of kindBtns) {
         const isAct = b.dataset.kindBtn === activeKind;
@@ -494,6 +596,10 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       }
       for (const b of tagBtns) {
         b.setAttribute('aria-pressed', 'false');
+      }
+      if (tagRow && tagsToggleBtn) {
+        tagRow.hidden = true;
+        tagsToggleBtn.setAttribute('aria-expanded', 'false');
       }
       apply();
     }
@@ -505,11 +611,12 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     });
 
     document.addEventListener('lab:filter-kind', (e) => {
-      const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
+      const detail = (e as CustomEvent<{ kind?: string; toggle?: boolean }>).detail;
+      const kind = detail?.kind;
       if (!kind) return;
-      const targetBtn = kindBtns.find((b) => b.dataset.kindBtn === kind);
-      if (targetBtn) {
-        targetBtn.click();
+      const nextKind = detail?.toggle && activeKind === kind ? 'todo' : kind;
+      selectKind(nextKind);
+      if (nextKind !== 'todo') {
         root.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });

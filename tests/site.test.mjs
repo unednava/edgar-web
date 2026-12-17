@@ -279,9 +279,9 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.ok(mcpVideo.includes('instagram.com/edhatsu/reel/DgTV28tNP1W'), 'Falta el enlace de Reels en la ficha MCP');
   assert.ok(mcpVideo.includes('tiktok.com/@esedgarnavarro/video/7713354506892889351'), 'Falta el enlace de TikTok en la ficha MCP');
 
-  // Arquitectura modal-first
-  assert.ok(home.includes('id="lab-modal"'), 'Falta el modal nativo <dialog id="lab-modal"> en la portada');
-  assert.ok(home.includes('closedby="any"'), 'El modal debe permitir cierre externo (closedby="any")');
+  // Arquitectura modal-first (con backdrop propio para mantener la barra inferior interactiva)
+  assert.ok(home.includes('id="lab-modal"'), 'Falta el modal <dialog id="lab-modal"> en la portada');
+  assert.ok(home.includes('id="lab-modal-backdrop"'), 'Falta el backdrop #lab-modal-backdrop para cierre externo');
   assert.ok(home.includes('id="lab-modal-data"'), 'Faltan los datos del catálogo para el modal');
   assert.ok(home.includes('data-modal-id="mazo-antes-de-lanzar"'), 'Las tarjetas de mazo deben abrir el modal');
   assert.ok(home.includes('data-open-about'), 'Sobre mí debe abrirse en modal');
