@@ -10,8 +10,8 @@ export default defineConfig({
   output: 'static',
   integrations: [
     sitemap({
-      // La tienda solo entra en el sitemap cuando tiene productos.
-      filter: (page) => hasShop || !page.includes('/recursos'),
+      // La tienda solo entra en el sitemap cuando tiene productos; /marca/ es guía interna (noindex).
+      filter: (page) => !page.includes('/marca') && (hasShop || !page.includes('/recursos')),
     }),
   ],
 });

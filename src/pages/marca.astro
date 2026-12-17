@@ -1,0 +1,461 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const brandColors = [
+  { name: 'Amarillo Edhatsu', hex: '#fcd812', role: 'Acento principal, etiqueta LAB, énfasis', darkText: true },
+  { name: 'Papel Día', hex: '#f4f4f0', role: 'Fondo Modo Día (con puntos cada 22 px)', darkText: true },
+  { name: 'Tinta Día', hex: '#141414', role: 'Texto principal y botones en Modo Día', darkText: false },
+  { name: 'Grafito Noche', hex: '#0e1013', role: 'Fondo Modo Noche (consola oscura)', darkText: false },
+  { name: 'Superficie Noche', hex: '#15181e', role: 'Tarjetas y modales en Modo Noche', darkText: false },
+  { name: 'Azul Consola', hex: '#7cc4ff', role: 'Acento técnico en Modo Noche', darkText: true },
+  { name: 'Éxito (Funcionó)', hex: '#126b42', role: 'Estado positivo (noche: #5ee2a0)', darkText: false },
+  { name: 'Alerta (Falló)', hex: '#a62b17', role: 'Error o fallo (noche: #ff8e7a)', darkText: false },
+];
+
+const logoAssets = [
+  {
+    label: 'Firma oficial · Fondo claro',
+    file: '/brand/edhatsu-lab-light.svg',
+    download: 'edhatsu-lab-light.svg',
+    bg: '#f4f4f0',
+    alt: 'Firma horizontal Edhatsu Lab para fondo claro',
+  },
+  {
+    label: 'Firma oficial · Fondo oscuro',
+    file: '/brand/edhatsu-lab-dark.svg',
+    download: 'edhatsu-lab-dark.svg',
+    bg: '#0e1013',
+    alt: 'Firma horizontal Edhatsu Lab para fondo oscuro',
+  },
+  {
+    label: 'Monocromo negro (1 tinta)',
+    file: '/brand/edhatsu-lab-mono-black.svg',
+    download: 'edhatsu-lab-mono-black.svg',
+    bg: '#ffffff',
+    alt: 'Firma Edhatsu Lab en una tinta negra',
+  },
+  {
+    label: 'Monocromo blanco (marca de agua)',
+    file: '/brand/edhatsu-lab-mono-white.svg',
+    download: 'edhatsu-lab-mono-white.svg',
+    bg: '#141414',
+    alt: 'Firma Edhatsu Lab en una tinta blanca',
+  },
+];
+---
+
+<Base
+  title="Manual de Marca · Edhatsu Lab"
+  description="Sistema visual vivo de Edhatsu Lab: colores copiables, tipografía, firmas SVG y reglas de uso."
+  noindex={true}
+  hideDock={true}
+>
+  <Header />
+  <main id="principal" class="wrap brand-page">
+    <header class="brand-hero">
+      <p class="mono brand-kicker">EDHATSU LAB // MANUAL DE MARCA VIVO</p>
+      <h1>Sistema visual y reglas de marca</h1>
+      <p class="brand-lead">
+        Referencia interna de <strong>Edhatsu Lab</strong>: colores verificados en Modo Día y Modo Noche, tipografía,
+        firmas descargables en SVG y criterios para web, videos y mazos. Usa el botón de tema arriba para probar
+        ambas atmósferas en vivo.
+      </p>
+      <div class="anchor-box card">
+        <span class="mono anchor-kicker">FRASES DE REFERENCIA</span>
+        <p class="anchor-main">«Lo que funciona, lo que no y cuánto cuesta.»</p>
+        <p class="anchor-note">
+          Enfoque: investigador práctico que prueba y comparte conocimiento sin limitarse solo a campañas de anuncios.
+          <em>Lema principal de portada en definición junto a Alfred.</em>
+        </p>
+      </div>
+    </header>
+
+    <section class="brand-sec" aria-labelledby="sec-colores">
+      <div class="sec-head">
+        <p class="mono sec-kicker">01 · PALETA (CLIC PARA COPIAR)</p>
+        <h2 id="sec-colores">Colores oficiales</h2>
+      </div>
+      <div class="swatch-grid">
+        {
+          brandColors.map((c) => (
+            <button type="button" class="swatch card" data-copy-hex={c.hex}>
+              <span
+                class:list={['swatch-bar', c.darkText ? 'is-dark-ink' : 'is-light-ink']}
+                style={`background:${c.hex}`}
+              >
+                <span class="mono swatch-hex">{c.hex}</span>
+                <span class="mono swatch-status" data-copy-status>Copiar</span>
+              </span>
+              <span class="swatch-meta">
+                <strong>{c.name}</strong>
+                <span>{c.role}</span>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="brand-sec" aria-labelledby="sec-logos">
+      <div class="sec-head">
+        <p class="mono sec-kicker">02 · LOGOTIPO Y FIRMAS</p>
+        <h2 id="sec-logos">Activos descargables</h2>
+      </div>
+
+      <div class="iso-card card">
+        <img src="/brand/llama.webp" alt="Isotipo llama de Edhatsu Lab" width="56" height="56" />
+        <div class="iso-copy">
+          <strong>Isotipo · La llama (`llama.webp`)</strong>
+          <p>
+            Se usa en avatar, encabezado, `/bio/` y favicon. En espacios menores a 110 px de ancho usa solo la llama en
+            lugar de la firma horizontal.
+          </p>
+        </div>
+        <a class="btn btn-ghost" href="/brand/llama.webp" download="edhatsu-llama.webp">Descargar WebP</a>
+      </div>
+
+      <div class="logo-grid">
+        {
+          logoAssets.map((a) => (
+            <div class="logo-card card">
+              <div class="logo-stage" style={`background:${a.bg}`}>
+                <img src={a.file} alt={a.alt} width="200" height="41" loading="lazy" />
+              </div>
+              <div class="logo-foot">
+                <span>{a.label}</span>
+                <a class="mono logo-dl" href={a.file} download={a.download}>
+                  Descargar SVG ↓
+                </a>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="brand-sec" aria-labelledby="sec-tipo">
+      <div class="sec-head">
+        <p class="mono sec-kicker">03 · TIPOGRAFÍA</p>
+        <h2 id="sec-tipo">Lectura y datos</h2>
+      </div>
+      <div class="type-grid">
+        <article class="card type-card">
+          <span class="mono type-tag">LECTURA · PLUS JAKARTA SANS</span>
+          <p class="type-sample-h">En marketing sobran las recetas <span class="hl">mágicas</span></p>
+          <p class="type-sample-p">
+            Alojada en la propia web (sin Google Fonts). Titulares en peso 800 sin punto final y cuerpo de 17 px con
+            frases cortas en español neutro.
+          </p>
+        </article>
+        <article class="card type-card">
+          <span class="mono type-tag">METADATOS · MONOESPACIADA DEL SISTEMA</span>
+          <p class="mono type-sample-m">EXP-001 · EN CURSO · 2026-12-16 · MUESTRA 3 DE 54</p>
+          <p class="type-sample-p">
+            Solo para códigos, fechas, etiquetas, precios y contadores. Nunca para bloques largos de lectura.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="brand-sec" aria-labelledby="sec-reglas">
+      <div class="sec-head">
+        <p class="mono sec-kicker">04 · CRITERIO VISUAL Y EDITORIAL</p>
+        <h2 id="sec-reglas">Qué sí y qué no</h2>
+      </div>
+      <div class="rules-grid">
+        <div class="card rule-card is-ok">
+          <p class="mono rule-kicker">SÍ · SIEMPRE</p>
+          <ul>
+            <li>Retícula de puntos (`22 px`), contraste AA/AAA y amarillo `#fcd812` como foco puntual.</li>
+            <li>Toques medidos de collage (`public/collage/`) sin tapar texto ni recargar la portada.</li>
+            <li>Capturas reales con borde limpio y datos de clientes censurados.</li>
+            <li>Lenguaje cotidiano y honesto: lo que funciona, lo que no y cuánto cuesta.</li>
+          </ul>
+        </div>
+        <div class="card rule-card is-no">
+          <p class="mono rule-kicker">NO · DESCARTADO</p>
+          <ul>
+            <li>Paleta vino, verde oliva o rosa, ni degradados neón de plantilla genérica.</li>
+            <li>Ilustraciones chibi, variantes con Bulbasaur o emblema de la Cruz Roja.</li>
+            <li>Promesas mágicas, eslóganes vacíos («Sin humo») o envíos «cada semana» en Substack.</li>
+            <li>Jerga técnica sin traducir (CPA, LLM, paid media) en textos para público general.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .brand-page {
+    padding-block: clamp(28px, 4vw, 48px) 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .brand-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 760px;
+  }
+  .brand-kicker,
+  .sec-kicker,
+  .anchor-kicker,
+  .type-tag,
+  .rule-kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .brand-hero h1 {
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+  }
+  .brand-lead {
+    color: var(--ink-2);
+    font-size: 1.02rem;
+  }
+  .anchor-box {
+    margin-top: 6px;
+    padding: 18px 20px;
+    border-left: 4px solid var(--hl);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .anchor-main {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .anchor-note {
+    font-size: 0.92rem;
+    color: var(--ink-2);
+  }
+
+  .brand-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sec-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sec-head h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .swatch {
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 140ms var(--ease-out), border-color 140ms ease;
+  }
+  .swatch:hover {
+    transform: translateY(-2px);
+    border-color: var(--field-border);
+  }
+  .swatch-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 76px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .swatch-bar.is-dark-ink {
+    color: #141414;
+  }
+  .swatch-bar.is-light-ink {
+    color: #f0f2f5;
+  }
+  .swatch-hex {
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+  .swatch-status {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .swatch-meta {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .swatch-meta strong {
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+  .swatch-meta span {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  .iso-card {
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .iso-card img {
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #141414;
+    flex: none;
+  }
+  .iso-copy {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .iso-copy p {
+    font-size: 0.9rem;
+    color: var(--ink-2);
+  }
+
+  .logo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .logo-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .logo-stage {
+    padding: 28px 20px;
+    display: grid;
+    place-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .logo-stage img {
+    max-width: 100%;
+    height: auto;
+  }
+  .logo-foot {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .logo-dl {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .logo-dl:hover {
+    text-decoration: underline;
+  }
+
+  .type-grid,
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .type-card,
+  .rule-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .type-sample-h {
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .type-sample-m {
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .type-sample-p {
+    font-size: 0.92rem;
+    color: var(--ink-2);
+  }
+  .rule-card.is-ok {
+    border-left: 4px solid var(--ok);
+  }
+  .rule-card.is-no {
+    border-left: 4px solid var(--warn);
+  }
+  .rule-card ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 900px) {
+    .swatch-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .swatch-grid,
+    .logo-grid,
+    .type-grid,
+    .rules-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-hex]')) {
+    btn.addEventListener('click', async () => {
+      const hex = btn.dataset.copyHex;
+      const status = btn.querySelector<HTMLElement>('[data-copy-status]');
+      if (!hex) return;
+      try {
+        await navigator.clipboard.writeText(hex);
+        if (status) {
+          status.textContent = 'Copiado ✓';
+          setTimeout(() => {
+            status.textContent = 'Copiar';
+          }, 1400);
+        }
+      } catch {}
+    });
+  }
+</script>

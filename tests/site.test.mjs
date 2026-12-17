@@ -21,7 +21,7 @@ function readHtml(rel) {
   return fs.readFileSync(path.join(distDir, rel), 'utf8');
 }
 
-test('genera las 18 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
+test('genera las 19 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
@@ -41,13 +41,14 @@ test('genera las 18 páginas esperadas, el sitemap, el índice de búsqueda y la
     path.join('recursos', 'pideselo-a-la-ia', 'index.html'),
     path.join('sobre-mi', 'index.html'),
     path.join('bio', 'index.html'),
+    path.join('marca', 'index.html'),
     'sitemap-index.xml',
     'search-index.json',
   ];
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
-  assert.equal(htmlFiles.length, 18, `Se esperaban 18 páginas HTML y se generaron ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 19, `Se esperaban 19 páginas HTML y se generaron ${htmlFiles.length}`);
 
   assert.ok(
     !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
@@ -300,4 +301,9 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.ok(headers.includes('https://www.tiktok.com'), 'La CSP debe permitir el reproductor de TikTok');
   assert.ok(headers.includes('https://www.youtube-nocookie.com'), 'La CSP debe permitir YouTube nocookie');
   assert.ok(headers.includes('https://gumroad.com'), 'La CSP debe permitir Gumroad');
+
+  const marca = readHtml(path.join('marca', 'index.html'));
+  assert.match(marca, /name="robots" content="noindex"/, 'La guía interna /marca/ debe llevar noindex');
+  assert.ok(marca.includes('/brand/edhatsu-lab-light.svg'), 'Falta la firma SVG clara en /marca/');
+  assert.ok(marca.includes('/brand/edhatsu-lab-dark.svg'), 'Falta la firma SVG oscura en /marca/');
 });
