@@ -427,6 +427,12 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     const tagRow = root.querySelector<HTMLElement>('[data-tag-row]');
     const viewBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
     const speakBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-card-speak]')];
+    const queueBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-card-queue]')];
+    const cardTagBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-card-tag]')];
+    const deckFlipBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-deck-flip]')];
+    const videoQuickBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-video-quickplay]')];
+    const cardChatBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-card-chat]')];
+    const progressFills = [...root.querySelectorAll<HTMLElement>('[data-card-progress]')];
     const cardGrid = root.querySelector<HTMLElement>('[data-card-grid]');
     const cards = [...root.querySelectorAll<HTMLElement>('[data-catalog-card]')];
 
@@ -474,9 +480,79 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       });
     }
 
+    for (const qBtn of queueBtns) {
+      qBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = qBtn.dataset.queueId || '';
+        const heading = qBtn.dataset.queueHeading || 'Ficha del Lab';
+        const text = qBtn.dataset.queueText || '';
+        const cover = qBtn.dataset.queueCover || '';
+        if (!id || !text) return;
+        document.dispatchEvent(
+          new CustomEvent('lab:queue-toggle', {
+            detail: { id, heading, text, cover },
+          }),
+        );
+      });
+    }
+
+    for (const flipBtn of deckFlipBtns) {
+      flipBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const card = flipBtn.closest<HTMLElement>('[data-catalog-card]');
+        if (!card) return;
+        const flipped = card.classList.toggle('is-flipped');
+        flipBtn.setAttribute('aria-pressed', String(flipped));
+        const lbl = flipBtn.querySelector<HTMLElement>('[data-deck-flip-label]');
+        if (lbl) lbl.textContent = flipped ? 'Portada' : 'Ver 1 carta';
+      });
+    }
+
+    for (const vBtn of videoQuickBtns) {
+      vBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = vBtn.dataset.videoQuickplay || '';
+        if (!id) return;
+        document.dispatchEvent(new CustomEvent('lab:open-item', { detail: { id, autoplayVideo: true } }));
+      });
+    }
+
+    for (const cBtn of cardChatBtns) {
+      cBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = cBtn.dataset.chatId || '';
+        const title = cBtn.dataset.chatTitle || 'Ficha del Lab';
+        const summary = cBtn.dataset.chatSummary || '';
+        const url = cBtn.dataset.chatUrl || '/';
+        const kind = cBtn.dataset.chatKind || 'ficha';
+        const tags = (cBtn.dataset.chatTags || '').split(',').filter(Boolean);
+        const bullets = (cBtn.dataset.chatBullets || '').split('||').filter(Boolean);
+        document.dispatchEvent(
+          new CustomEvent('lab:open-chat', {
+            detail: { context: { id, title, summary, url, kind, tags, bullets } },
+          }),
+        );
+      });
+    }
+
     document.addEventListener('lab:audio-state', (e) => {
       const detail = (e as CustomEvent<{ id?: string; speaking?: boolean; paused?: boolean }>).detail;
       if (!detail) return;
+      for (const card of cards) {
+        const isCurrent = Boolean(detail.id && card.dataset.cardId === detail.id && detail.speaking);
+        const isPlaying = isCurrent && !detail.paused;
+        card.classList.toggle('is-audio-active', isCurrent);
+        card.classList.toggle('is-audio-playing', isPlaying);
+      }
+      for (const fill of progressFills) {
+        if (!detail.speaking || fill.dataset.cardProgress !== detail.id) {
+          fill.style.width = '0%';
+        }
+      }
       for (const btn of speakBtns) {
         const isCurrent = Boolean(detail.id && btn.dataset.speakId === detail.id && detail.speaking);
         const isPlaying = isCurrent && !detail.paused;
@@ -491,6 +567,36 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
         if (pauseIc) pauseIc.hidden = !isPlaying;
       }
     });
+
+    document.addEventListener('lab:audio-progress', (e) => {
+      const detail = (e as CustomEvent<{ id?: string; ratio?: number; speaking?: boolean }>).detail;
+      if (!detail) return;
+      const pct = detail.speaking ? `${(Math.min(1, Math.max(0, detail.ratio ?? 0)) * 100).toFixed(2)}%` : '0%';
+      for (const fill of progressFills) {
+        fill.style.width = detail.speaking && fill.dataset.cardProgress === detail.id ? pct : '0%';
+      }
+    });
+
+    document.addEventListener('lab:queue-state', (e) => {
+      const detail = (e as CustomEvent<{ ids?: string[] }>).detail;
+      if (!detail) return;
+      const set = new Set(detail.ids ?? []);
+      for (const btn of queueBtns) {
+        const id = btn.dataset.queueId || '';
+        const heading = btn.dataset.queueHeading || '';
+        const inQ = Boolean(id && set.has(id));
+        btn.classList.toggle('in-queue', inQ);
+        btn.setAttribute('aria-pressed', String(inQ));
+        btn.setAttribute('aria-label', inQ ? `Quitar de la cola: ${heading}` : `Agregar a la cola: ${heading}`);
+        btn.title = inQ ? 'Quitar de la cola' : 'Agregar a la cola de reproducción';
+        const addIc = btn.querySelector<HTMLElement>('.queue-icon-add');
+        const okIc = btn.querySelector<HTMLElement>('.queue-icon-ok');
+        if (addIc) addIc.hidden = inQ;
+        if (okIc) okIc.hidden = !inQ;
+      }
+    });
+
+    document.dispatchEvent(new CustomEvent('lab:request-state'));
 
     const limitRaw = root.dataset.limit ? Number(root.dataset.limit) : 0;
     let activeKind = root.dataset.defaultKind || 'todo';
@@ -567,22 +673,41 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       });
     }
 
+    function syncTagButtons() {
+      for (const b of tagBtns) {
+        const isAct = Boolean(activeTag && b.dataset.tagBtn === activeTag);
+        b.setAttribute('aria-pressed', String(isAct));
+      }
+      for (const b of cardTagBtns) {
+        const isAct = Boolean(activeTag && b.dataset.cardTag === activeTag);
+        b.classList.toggle('is-active', isAct);
+        b.setAttribute('aria-pressed', String(isAct));
+      }
+    }
+
+    function toggleTag(val: string, lbl: string) {
+      if (activeTag === val) {
+        activeTag = '';
+        activeTagLabel = '';
+      } else {
+        activeTag = val;
+        activeTagLabel = lbl;
+      }
+      syncTagButtons();
+      apply();
+    }
+
     for (const btn of tagBtns) {
       btn.addEventListener('click', () => {
-        const val = btn.dataset.tagBtn ?? '';
-        const lbl = btn.dataset.tagLabel ?? val;
-        if (activeTag === val) {
-          activeTag = '';
-          activeTagLabel = '';
-        } else {
-          activeTag = val;
-          activeTagLabel = lbl;
-        }
-        for (const b of tagBtns) {
-          const isAct = b.dataset.tagBtn === activeTag;
-          b.setAttribute('aria-pressed', String(isAct));
-        }
-        apply();
+        toggleTag(btn.dataset.tagBtn ?? '', btn.dataset.tagLabel ?? '');
+      });
+    }
+
+    for (const btn of cardTagBtns) {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleTag(btn.dataset.cardTag ?? '', btn.dataset.cardTagLabel ?? '');
       });
     }
 
@@ -597,9 +722,7 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
         b.classList.toggle('active', isAct);
         b.setAttribute('aria-selected', String(isAct));
       }
-      for (const b of tagBtns) {
-        b.setAttribute('aria-pressed', 'false');
-      }
+      syncTagButtons();
       if (tagRow && tagsToggleBtn) {
         tagRow.hidden = true;
         tagsToggleBtn.setAttribute('aria-expanded', 'false');

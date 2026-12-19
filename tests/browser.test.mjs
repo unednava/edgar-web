@@ -137,7 +137,9 @@ class CDPClient {
       userGesture,
     });
     if (res.exceptionDetails) {
-      throw new Error(res.exceptionDetails.text || 'Error en evaluación JS');
+      throw new Error(
+        res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'Error en evaluación JS',
+      );
     }
     return res.result?.value;
   }
@@ -391,6 +393,117 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(filterCheck.rowAfterToggle, false, 'Pulsar # Temas debe desplegar las etiquetas');
     assert.ok(filterCheck.visibleAfterTag > 0 && filterCheck.visibleAfterTag < filterCheck.total, 'Filtrar por etiqueta debe reducir las tarjetas visibles');
     assert.equal(filterCheck.visibleAfterClear, filterCheck.total, 'Limpiar debe restaurar todas las tarjetas');
+
+    // 0c. Interactividad avanzada: cola en localStorage, hashtags en tarjeta, volteo 3D en mazo,
+    //     video quick-play, métrica de experimento, Chat contextual y Copiar enlace en modal
+    const interactivityCheck = await cdp.eval(`(async () => {
+      // Cola de reproducción (+ Cola -> localStorage -> desplegable en .lab-dock -> Vaciar)
+      const qBtn = document.querySelector('[data-card-queue]');
+      qBtn.click();
+      const storedQueue = JSON.parse(localStorage.getItem('edhatsu_audio_queue') || '[]');
+      const queueLabelAfterAdd = document.getElementById('dock-queue-label')?.textContent || '';
+      const qToggleBtn = document.getElementById('dock-queue-btn');
+      qToggleBtn?.click();
+      const queuePanelVisible = !document.getElementById('queue-panel')?.hidden;
+      document.getElementById('queue-clear-btn')?.click();
+      const queueLabelAfterClear = document.getElementById('dock-queue-label')?.textContent || '';
+      document.getElementById('queue-close')?.click();
+
+      // Hashtag clickeable en tarjeta sincronizado con # Temas
+      const cards = [...document.querySelectorAll('[data-catalog-card]')];
+      const firstCardTag = document.querySelector('[data-card-tag]');
+      const tagLabel = firstCardTag.dataset.cardTagLabel || '';
+      firstCardTag.click();
+      const visibleAfterCardTag = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
+      const themesLabelAfterCardTag = document.querySelector('[data-tags-toggle-label]')?.textContent || '';
+      const cardTagActive = firstCardTag.classList.contains('is-active');
+      firstCardTag.click();
+      const visibleAfterSecondClick = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
+
+      // Mazo: volteo 3D en carátula ("Ver 1 carta" <-> "Portada")
+      const flipBtn = document.querySelector('[data-deck-flip]');
+      const mazoCard = flipBtn.closest('[data-catalog-card]');
+      flipBtn.click();
+      const mazoFlipped = mazoCard.classList.contains('is-flipped');
+      const flipLabelAfter = flipBtn.querySelector('[data-deck-flip-label]')?.textContent || '';
+      flipBtn.click();
+      const mazoUnflipped = !mazoCard.classList.contains('is-flipped');
+
+      // Experimento: dato en hover honesto (EXP-001)
+      const expMetricText = document.querySelector('.exp-hover-metric')?.textContent?.trim() || '';
+
+      // Video quick-play abre dialog y carga embed directo
+      const videoQuick = document.querySelector('[data-video-quickplay="video-ctr-alto-no-significa-ventas"]');
+      videoQuick.click();
+      const dialog = document.getElementById('lab-modal');
+      const quickVideoOpen = dialog.open;
+      const quickVideoIframes = dialog.querySelectorAll('iframe').length;
+      const hasPermalink = Boolean([...document.querySelectorAll('#lab-modal-ctas a')].some((a) => a.textContent.includes('Ver ficha completa')));
+      const copyLinkBtn = document.getElementById('modal-copy-link-btn');
+      copyLinkBtn.click();
+      await new Promise((r) => setTimeout(r, 30));
+      const copyLinkLabel = document.getElementById('modal-copy-link-label')?.textContent || '';
+      dialog.close();
+      await new Promise((r) => setTimeout(r, 30));
+
+      // Chat contextual desde tarjeta con 2 chips rápidos resueltos en local
+      const cardChatBtn = document.querySelector('[data-card-chat]');
+      cardChatBtn.click();
+      const chatSheet = document.getElementById('chat-sheet');
+      const chatOpen = !chatSheet.hidden;
+      const ctxCard = chatSheet.querySelector('.ctx-card');
+      const ctxChips = [...chatSheet.querySelectorAll('[data-ctx-prompt]')].map((b) => b.textContent);
+      chatSheet.querySelector('[data-ctx-prompt]')?.click();
+      const botReplies = [...chatSheet.querySelectorAll('.msg-bot')].map((m) => m.textContent || '');
+      const lastBotReply = botReplies[botReplies.length - 1] || '';
+      document.getElementById('chat-close')?.click();
+
+      return {
+        storedQueueLen: storedQueue.length,
+        queueLabelAfterAdd,
+        queuePanelVisible,
+        queueLabelAfterClear,
+        tagLabel,
+        visibleAfterCardTag,
+        themesLabelAfterCardTag,
+        cardTagActive,
+        visibleAfterSecondClick,
+        totalCards: cards.length,
+        mazoFlipped,
+        flipLabelAfter,
+        mazoUnflipped,
+        expMetricText,
+        quickVideoOpen,
+        quickVideoIframes,
+        hasPermalink,
+        copyLinkLabel,
+        chatOpen,
+        hasCtxCard: Boolean(ctxCard),
+        ctxChips,
+        lastBotReply,
+      };
+    })()`, true);
+
+    assert.equal(interactivityCheck.storedQueueLen, 1, 'Pulsar + debe guardar la ficha en localStorage (edhatsu_audio_queue)');
+    assert.equal(interactivityCheck.queueLabelAfterAdd, 'Cola (1)', 'El dock debe actualizar el contador a Cola (1)');
+    assert.equal(interactivityCheck.queuePanelVisible, true, 'El desplegable de la cola debe abrirse desde .lab-dock');
+    assert.equal(interactivityCheck.queueLabelAfterClear, 'Cola (0)', 'Vaciar la cola debe volver el contador a Cola (0)');
+    assert.equal(interactivityCheck.cardTagActive, true, 'El chip #hashtag pulsado debe marcarse activo');
+    assert.equal(interactivityCheck.themesLabelAfterCardTag, `#${interactivityCheck.tagLabel}`, 'El hashtag de tarjeta debe sincronizar # Temas');
+    assert.ok(interactivityCheck.visibleAfterCardTag > 0 && interactivityCheck.visibleAfterCardTag < interactivityCheck.totalCards, 'El hashtag de tarjeta debe filtrar el catálogo');
+    assert.equal(interactivityCheck.visibleAfterSecondClick, interactivityCheck.totalCards, 'Un segundo clic en el hashtag debe limpiar el filtro');
+    assert.equal(interactivityCheck.mazoFlipped, true, 'Ver 1 carta debe voltear la carátula del mazo en 3D');
+    assert.equal(interactivityCheck.flipLabelAfter, 'Portada', 'El botón del mazo debe cambiar a Portada al voltearse');
+    assert.equal(interactivityCheck.mazoUnflipped, true, 'Pulsar Portada debe regresar a la carátula');
+    assert.ok(interactivityCheck.expMetricText.length > 0, 'El experimento debe incluir etiqueta de dato/estado en hover');
+    assert.equal(interactivityCheck.quickVideoOpen, true, 'El botón rápido de video debe abrir el modal <dialog>');
+    assert.equal(interactivityCheck.quickVideoIframes, 1, 'El botón rápido de video debe cargar el reproductor embebido al clic');
+    assert.equal(interactivityCheck.hasPermalink, true, 'El modal Quick Peek debe incluir enlace a la ficha completa');
+    assert.equal(interactivityCheck.copyLinkLabel, '✓ Copiado', 'Copiar enlace debe confirmar con ✓ Copiado');
+    assert.equal(interactivityCheck.chatOpen, true, 'Preguntar sobre esto debe abrir el drawer Chat del Lab');
+    assert.equal(interactivityCheck.hasCtxCard, true, 'El Chat del Lab debe precargar la tarjeta de contexto de la ficha');
+    assert.deepEqual(interactivityCheck.ctxChips, ['Resúmeme esto en 3 puntos', '¿Cómo lo aplico hoy?'], 'Debe mostrar los 2 chips rápidos');
+    assert.match(interactivityCheck.lastBotReply, /Resumen en 3 puntos/, 'Los chips contextuales deben responder localmente sin servidor');
 
     // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
     const beforeClick = await cdp.eval(`(() => {

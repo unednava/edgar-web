@@ -29,6 +29,7 @@ export interface CatalogItem {
   cost?: string;
   hypothesis?: string;
   result?: string;
+  labMetric?: string;
   platform?: 'youtube' | 'tiktok' | 'instagram';
   altPlatform?: 'youtube' | 'tiktok' | 'instagram';
   videoUrl?: string;
@@ -144,6 +145,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
       cost: d.cost,
       hypothesis: d.hypothesis,
       result: d.result,
+      labMetric: d.labMetric,
       hasDownload: Boolean(d.downloadUrl),
       downloadUrl: d.downloadUrl,
       downloadLabel: d.downloadLabel,

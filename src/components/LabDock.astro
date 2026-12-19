@@ -43,6 +43,18 @@ import Icon from './Icon.astro';
     <div class="dock-actions">
       <button
         type="button"
+        class="dock-btn dock-queue-btn"
+        id="dock-queue-btn"
+        aria-expanded="false"
+        aria-controls="queue-panel"
+        title="Cola de reproducción"
+      >
+        <Icon name="queue" size={15} />
+        <span class="dock-queue-label mono" id="dock-queue-label">Cola (0)</span>
+      </button>
+
+      <button
+        type="button"
         class="dock-btn"
         id="dock-audio-btn"
         aria-expanded="false"
@@ -68,6 +80,23 @@ import Icon from './Icon.astro';
     </div>
   </div>
 </div>
+
+<!-- Desplegable de cola de reproducción -->
+<section class="queue-panel card" id="queue-panel" aria-label="Cola de reproducción" hidden>
+  <header class="panel-head">
+    <div>
+      <p class="mono panel-kicker">REPRODUCCIÓN CONTINUA</p>
+      <p class="audio-now" id="queue-panel-title">Cola (0)</p>
+    </div>
+    <div class="queue-head-actions">
+      <button type="button" class="queue-clear-btn mono" id="queue-clear-btn" disabled>Vaciar</button>
+      <button type="button" class="icon-close" id="queue-close" aria-label="Cerrar cola de reproducción">
+        <Icon name="chevronDown" size={18} />
+      </button>
+    </div>
+  </header>
+  <div class="queue-body" id="queue-list"></div>
+</section>
 
 <!-- Panel expandido del lector de audio -->
 <section class="audio-panel card" id="audio-panel" aria-label="Lector de audio" hidden>
@@ -441,8 +470,9 @@ import Icon from './Icon.astro';
     cursor: pointer;
   }
 
-  /* Panel expandido de audio anclado sobre la barra inferior (a la derecha en escritorio) */
-  .audio-panel {
+  /* Panel expandido de audio y panel de cola anclados sobre la barra inferior */
+  .audio-panel,
+  .queue-panel {
     position: fixed;
     right: max(16px, calc((100vw - var(--wrap)) / 2 + 16px));
     left: auto;
@@ -459,11 +489,142 @@ import Icon from './Icon.astro';
     gap: 14px;
     box-shadow: var(--shadow-lg);
   }
-  .audio-panel[hidden] {
+  .audio-panel[hidden],
+  .queue-panel[hidden] {
     display: none;
   }
+  .dock-queue-btn.has-items {
+    border-color: color-mix(in srgb, var(--hl) 75%, var(--line));
+  }
+  .dock-queue-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .queue-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .queue-clear-btn {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .queue-clear-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .queue-clear-btn:not(:disabled):hover {
+    border-color: var(--field-border);
+    color: var(--ink);
+  }
+  .queue-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .queue-body :global(.queue-empty) {
+    font-size: 0.84rem;
+    color: var(--muted);
+    padding: 6px 2px;
+  }
+  .queue-body :global(.queue-item) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .queue-body :global(.queue-play-item) {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 0.84rem/1.3 var(--font);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .queue-body :global(.queue-play-item:hover) {
+    text-decoration: underline;
+  }
+  .queue-body :global(.queue-remove-btn) {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .queue-body :global(.queue-remove-btn:hover) {
+    color: var(--ink);
+    border-color: var(--field-border);
+  }
+  .chat-body :global(.ctx-card) {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--hl) 65%, var(--line));
+    background: color-mix(in srgb, var(--hl) 10%, var(--surface));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chat-body :global(.ctx-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .chat-body :global(.ctx-kicker) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .chat-body :global(.ctx-clear) {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .chat-body :global(.ctx-title) {
+    font-size: 0.9rem;
+    font-weight: 750;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .chat-body :global(.ctx-summary) {
+    font-size: 0.82rem;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
   @media (max-width: 640px) {
-    .audio-panel {
+    .audio-panel,
+    .queue-panel {
       left: 12px;
       right: 12px;
       width: auto;
@@ -471,7 +632,8 @@ import Icon from './Icon.astro';
   }
   @media (prefers-reduced-transparency: reduce) {
     .lab-dock,
-    .audio-panel {
+    .audio-panel,
+    .queue-panel {
       background: var(--surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -480,8 +642,8 @@ import Icon from './Icon.astro';
   @media (max-width: 720px) {
     .dock-inner {
       grid-template-columns: minmax(0, 1fr) auto auto;
-      gap: 8px;
-      padding: 8px 12px;
+      gap: 6px;
+      padding: 8px 10px;
     }
     .dock-seek-btn,
     .dock-btn-label,
@@ -489,7 +651,7 @@ import Icon from './Icon.astro';
       display: none;
     }
     .dock-btn {
-      padding: 0 10px;
+      padding: 0 9px;
     }
     .dock-chat-label {
       font-size: 0.78rem;
@@ -503,6 +665,14 @@ import Icon from './Icon.astro';
       width: 36px;
       padding: 0;
       justify-content: center;
+    }
+    .dock-queue-btn {
+      width: auto;
+      padding: 0 8px;
+      gap: 4px;
+    }
+    .dock-queue-label {
+      font-size: 0.7rem;
     }
   }
   .panel-head {
@@ -929,17 +1099,126 @@ import Icon from './Icon.astro';
   const audioVoice = document.getElementById('audio-voice') as HTMLSelectElement | null;
   const audioNow = document.getElementById('audio-now') as HTMLElement | null;
   const dockSep = document.querySelector<HTMLElement>('.dock-sep');
+  const queueBtn = document.getElementById('dock-queue-btn') as HTMLButtonElement | null;
+  const queueLabel = document.getElementById('dock-queue-label') as HTMLElement | null;
+  const queuePanel = document.getElementById('queue-panel') as HTMLElement | null;
+  const queuePanelTitle = document.getElementById('queue-panel-title') as HTMLElement | null;
+  const queueList = document.getElementById('queue-list') as HTMLElement | null;
+  const queueClearBtn = document.getElementById('queue-clear-btn') as HTMLButtonElement | null;
+  const queueClose = document.getElementById('queue-close') as HTMLButtonElement | null;
 
   const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 
   if (!synth) {
     if (audioBtn) audioBtn.hidden = true;
+    if (queueBtn) queueBtn.hidden = true;
     if (dockNowBtn) dockNowBtn.hidden = true;
     if (dockTransport) dockTransport.hidden = true;
     if (dockSep) dockSep.hidden = true;
   } else {
+    interface QueueEntry {
+      id: string;
+      heading: string;
+      text: string;
+      cover?: string;
+    }
+
+    const QUEUE_KEY = 'edhatsu_audio_queue';
     const BASE_WPS = 2.65;
+    let queue: QueueEntry[] = [];
     let voices: SpeechSynthesisVoice[] = [];
+
+    function loadQueue(): QueueEntry[] {
+      try {
+        const raw = localStorage.getItem(QUEUE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(
+          (q): q is QueueEntry =>
+            Boolean(q && typeof q.id === 'string' && typeof q.heading === 'string' && typeof q.text === 'string'),
+        );
+      } catch {
+        return [];
+      }
+    }
+
+    function saveQueue() {
+      try {
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+      } catch {}
+    }
+
+    function renderQueueUI() {
+      const count = queue.length;
+      const text = `Cola (${count})`;
+      if (queueLabel) queueLabel.textContent = text;
+      if (queuePanelTitle) queuePanelTitle.textContent = text;
+      if (queueBtn) queueBtn.classList.toggle('has-items', count > 0);
+      if (queueClearBtn) queueClearBtn.disabled = count === 0;
+
+      if (queueList) {
+        queueList.replaceChildren();
+        if (count === 0) {
+          const p = document.createElement('p');
+          p.className = 'queue-empty';
+          p.textContent = 'Aún no hay fichas en cola. Pulsa + en cualquier tarjeta para sumarlas.';
+          queueList.appendChild(p);
+        } else {
+          for (const item of queue) {
+            const row = document.createElement('div');
+            row.className = 'queue-item';
+            const playItem = document.createElement('button');
+            playItem.type = 'button';
+            playItem.className = 'queue-play-item';
+            playItem.textContent = item.heading;
+            playItem.title = `Reproducir ahora: ${item.heading}`;
+            playItem.addEventListener('click', () => {
+              queue = queue.filter((q) => q.id !== item.id);
+              saveQueue();
+              renderQueueUI();
+              startSpeech(item, 0);
+            });
+            const remBtn = document.createElement('button');
+            remBtn.type = 'button';
+            remBtn.className = 'queue-remove-btn';
+            remBtn.textContent = '×';
+            remBtn.setAttribute('aria-label', `Quitar de la cola: ${item.heading}`);
+            remBtn.addEventListener('click', () => {
+              queue = queue.filter((q) => q.id !== item.id);
+              saveQueue();
+              renderQueueUI();
+            });
+            row.append(playItem, remBtn);
+            queueList.appendChild(row);
+          }
+        }
+      }
+
+      document.dispatchEvent(
+        new CustomEvent('lab:queue-state', {
+          detail: { ids: queue.map((q) => q.id), count },
+        }),
+      );
+    }
+
+    function toggleQueuePanel(open: boolean, restoreFocus = false) {
+      if (!queuePanel || !queueBtn) return;
+      const focusWasInside = queuePanel.contains(document.activeElement);
+      if (open && audioPanel && !audioPanel.hidden) {
+        audioPanel.hidden = true;
+        audioBtn?.setAttribute('aria-expanded', 'false');
+      }
+      queuePanel.hidden = !open;
+      queueBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        renderQueueUI();
+      } else if (restoreFocus || focusWasInside) {
+        queueBtn.focus();
+      }
+    }
+
+    queue = loadQueue();
     let speaking = false;
     let paused = false;
     let currentRate = 1;
@@ -995,6 +1274,11 @@ import Icon from './Icon.astro';
           ? `${paused ? 'En pausa' : 'Leyendo'} · ${elapsedStr} / ${totalStr}`
           : 'Toca ▶ en cualquier ficha';
       }
+      document.dispatchEvent(
+        new CustomEvent('lab:audio-progress', {
+          detail: { id: activeId, ratio: speaking ? ratio : 0, speaking },
+        }),
+      );
     }
 
     function stopTicker() {
@@ -1222,6 +1506,13 @@ import Icon from './Icon.astro';
 
       utt.onend = () => {
         if (myGen !== speechGen) return;
+        if (queue.length > 0) {
+          const next = queue.shift()!;
+          saveQueue();
+          renderQueueUI();
+          startSpeech(next, 0);
+          return;
+        }
         stopSpeech();
       };
       utt.onerror = (ev) => {
@@ -1382,6 +1673,10 @@ import Icon from './Icon.astro';
     function toggleAudio(open: boolean, restoreFocus = false) {
       if (!audioPanel || !audioBtn) return;
       const focusWasInside = audioPanel.contains(document.activeElement);
+      if (open && queuePanel && !queuePanel.hidden) {
+        queuePanel.hidden = true;
+        queueBtn?.setAttribute('aria-expanded', 'false');
+      }
       audioPanel.hidden = !open;
       audioBtn.setAttribute('aria-expanded', String(open));
       if (open) {
@@ -1400,15 +1695,54 @@ import Icon from './Icon.astro';
       toggleAudio(open);
     });
     audioClose?.addEventListener('click', () => toggleAudio(false, true));
+
+    queueBtn?.addEventListener('click', () => {
+      toggleQueuePanel(Boolean(queuePanel?.hidden));
+    });
+    queueClose?.addEventListener('click', () => toggleQueuePanel(false, true));
+    queueClearBtn?.addEventListener('click', () => {
+      queue = [];
+      saveQueue();
+      renderQueueUI();
+    });
+
+    document.addEventListener('lab:queue-toggle', (e) => {
+      const detail = (e as CustomEvent<QueueEntry>).detail;
+      if (!detail?.id || !detail.text) return;
+      const exists = queue.some((q) => q.id === detail.id);
+      if (exists) {
+        queue = queue.filter((q) => q.id !== detail.id);
+      } else {
+        queue.push({
+          id: detail.id,
+          heading: detail.heading || 'Ficha del Lab',
+          text: detail.text,
+          cover: detail.cover,
+        });
+      }
+      saveQueue();
+      renderQueueUI();
+    });
+
+    document.addEventListener('lab:request-state', () => {
+      renderQueueUI();
+      syncAudioUI();
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && audioPanel && !audioPanel.hidden) {
-        toggleAudio(false, true);
+      if (e.key === 'Escape') {
+        if (queuePanel && !queuePanel.hidden) {
+          toggleQueuePanel(false, true);
+        } else if (audioPanel && !audioPanel.hidden) {
+          toggleAudio(false, true);
+        }
       }
     });
     window.addEventListener('beforeunload', () => {
       stopTicker();
       synth.cancel();
     });
+    renderQueueUI();
   }
 
   // ---- 2. Chat del Lab sobre /search-index.json ----
@@ -1432,8 +1766,19 @@ import Icon from './Icon.astro';
   const chatInput = document.getElementById('chat-input') as HTMLInputElement | null;
   const chatMessages = document.getElementById('chat-messages') as HTMLElement | null;
 
+  interface ChatContext {
+    id: string;
+    title: string;
+    summary: string;
+    url: string;
+    kind: string;
+    tags: string[];
+    bullets?: string[];
+  }
+
   let indexCache: IndexItem[] | null = null;
   let lastChatTrigger: HTMLElement | null = null;
+  let activeChatContext: ChatContext | null = null;
 
   async function loadIndex(): Promise<IndexItem[]> {
     if (indexCache) return indexCache;
@@ -1544,10 +1889,105 @@ import Icon from './Icon.astro';
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
+  function buildContextualReply(question: string, ctx: ChatContext): string {
+    const q = norm(question);
+    const points = (ctx.bullets ?? []).filter(Boolean).slice(0, 3);
+    const sentences = ctx.summary
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (q.includes('3 puntos') || q.includes('resum')) {
+      const lines: string[] = [];
+      if (points.length > 0) {
+        points.forEach((pt, idx) => lines.push(`${idx + 1}. ${pt}`));
+      } else {
+        lines.push(`1. Idea central: ${sentences[0] || ctx.summary}`);
+        if (sentences[1]) lines.push(`2. Detalle: ${sentences[1]}`);
+        else lines.push(`2. Formato: ${ctx.kind}${ctx.tags.length ? ` (${ctx.tags.map((t) => `#${t}`).join(', ')})` : ''}.`);
+        lines.push(`3. Referencia completa disponible en la ficha "${ctx.title}".`);
+      }
+      return `Resumen en 3 puntos de "${ctx.title}":\n${lines.join('\n')}`;
+    }
+
+    if (q.includes('aplico') || q.includes('hoy') || q.includes('paso')) {
+      const firstAction = points[0]
+        ? `Empieza por este paso concreto: ${points[0]}`
+        : `Toma esta idea como punto de partida: ${sentences[0] || ctx.summary}`;
+      return `Para aplicarlo hoy con "${ctx.title}":\n1. ${firstAction}\n2. Mide un cambio pequeño antes de escalar.\n3. Abre la ficha completa para revisar las notas o recursos vinculados.`;
+    }
+
+    return `Sobre "${ctx.title}": ${ctx.summary}${points.length ? ` Puntos clave: ${points.join(' · ')}.` : ''}`;
+  }
+
+  function renderChatContextCard(ctx: ChatContext) {
+    if (!chatMessages) return;
+    chatMessages.querySelector('.ctx-card')?.remove();
+    const card = document.createElement('div');
+    card.className = 'ctx-card';
+    card.dataset.chatContextId = ctx.id;
+
+    const head = document.createElement('div');
+    head.className = 'ctx-head';
+    const kicker = document.createElement('span');
+    kicker.className = 'ctx-kicker';
+    kicker.textContent = `CONTEXTO · ${ctx.kind.toUpperCase()}`;
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'ctx-clear';
+    clear.textContent = 'Quitar';
+    clear.addEventListener('click', () => {
+      activeChatContext = null;
+      card.remove();
+    });
+    head.append(kicker, clear);
+
+    const title = document.createElement('p');
+    title.className = 'ctx-title';
+    title.textContent = ctx.title;
+
+    const summary = document.createElement('p');
+    summary.className = 'ctx-summary';
+    summary.textContent = ctx.summary;
+
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    for (const prompt of ['Resúmeme esto en 3 puntos', '¿Cómo lo aplico hoy?']) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.dataset.ctxPrompt = prompt;
+      chip.textContent = prompt;
+      chip.addEventListener('click', () => askLab(prompt));
+      chips.appendChild(chip);
+    }
+
+    card.append(head, title, summary, chips);
+    chatMessages.appendChild(card);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
   async function askLab(question: string) {
     const q = question.trim();
     if (!q) return;
     appendMessage('user', q);
+    if (activeChatContext) {
+      const reply = buildContextualReply(q, activeChatContext);
+      const isExternal = /^https?:\/\//i.test(activeChatContext.url);
+      appendMessage('bot', reply, [
+        {
+          id: activeChatContext.id,
+          kind: activeChatContext.kind,
+          title: activeChatContext.title,
+          summary: activeChatContext.summary,
+          href: activeChatContext.url,
+          external: isExternal,
+          tags: activeChatContext.tags,
+          searchText: '',
+        },
+      ]);
+      return;
+    }
     const items = await loadIndex();
     const matches = findMatches(q, items);
     if (matches.length > 0) {
@@ -1605,8 +2045,13 @@ import Icon from './Icon.astro';
   }
 
   document.addEventListener('lab:open-chat', (e) => {
-    const q = (e as CustomEvent<{ query?: string }>).detail?.query?.trim() || '';
+    const detail = (e as CustomEvent<{ query?: string; context?: ChatContext }>).detail;
+    const q = detail?.query?.trim() || '';
     setChat(true);
+    if (detail?.context) {
+      activeChatContext = detail.context;
+      renderChatContextCard(detail.context);
+    }
     if (q) askLab(q);
   });
 </script>

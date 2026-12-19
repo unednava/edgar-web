@@ -13,6 +13,7 @@ const lab = defineCollection({
     cost: z.string(), // ej. "$0", "$45 USD", "2 horas"
     hypothesis: z.string(),
     result: z.string(),
+    labMetric: z.string().optional(), // dato clave breve para revelar en hover (costo real, hallazgo o estado)
     tags: z.array(z.string()).default([]),
     downloadUrl: z.string().optional(),
     downloadLabel: z.string().optional(),

@@ -43,24 +43,69 @@ const artIcon =
         : item.kind === 'substack'
           ? 'article'
           : 'terminal';
+
+const firstSampleCard = item.sampleCards?.[0];
+const hasInlineVideo = item.kind === 'video' && Boolean(item.youtubeId || item.tiktokId);
+const expHoverMetric =
+  item.labMetric ??
+  (item.status === 'en-curso'
+    ? 'En medición · datos al cierre'
+    : item.result || item.cost || 'Experimento del Lab');
 ---
 
 <article
   class:list={['lab-card', `kind-${item.kind}`, { 'has-cover': Boolean(item.cover), 'is-overflow': hiddenByDefault }]}
   data-catalog-card
+  data-card-id={item.id}
   data-kind={item.kind}
   data-tags={item.tags.map((t) => t.toLowerCase()).join(',')}
   data-search={item.searchText}
   hidden={hiddenByDefault}
 >
-  <a
-    href={item.href}
-    class="card-link"
-    data-modal-id={item.id}
-  >
-    <div class:list={['card-cover', `art-${item.kind}`, { 'is-photo': Boolean(item.cover) }]}>
-      {
-        item.cover ? (
+  <div class="card-media">
+    {item.kind === 'mazo' && (
+      <>
+        <span class="deck-fan deck-fan-left" aria-hidden="true"></span>
+        <span class="deck-fan deck-fan-right" aria-hidden="true"></span>
+      </>
+    )}
+
+    <a
+      href={item.href}
+      class="card-cover-link"
+      data-modal-id={item.id}
+      aria-label={`Abrir ficha: ${item.title}`}
+    >
+      <div class:list={['card-cover', `art-${item.kind}`, { 'is-photo': Boolean(item.cover) }]}>
+        {item.kind === 'mazo' ? (
+          <div class="deck-flipper">
+            <div class="deck-face deck-face-front">
+              {item.cover ? (
+                <img src={item.cover} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <div class="cover-art" aria-hidden="true">
+                  <span class="art-wm">
+                    <Icon name="layers" size={92} />
+                  </span>
+                  <div class="art-content">
+                    <div class="art-top-row">
+                      <span class="art-code mono">{item.formatLabel ?? 'MAZO PDF'}</span>
+                    </div>
+                    <div class="art-metric">
+                      <span class="art-metric-k mono">CARTAS</span>
+                      <strong class="art-metric-v">{item.totalCards ? `${item.totalCards} cartas` : 'Mazo imprimible'}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div class="deck-face deck-face-back" aria-hidden="true">
+              <span class="deck-sample-code mono">{firstSampleCard?.code ?? 'MUESTRA'}</span>
+              <strong class="deck-sample-front">{firstSampleCard?.front ?? item.title}</strong>
+              <p class="deck-sample-back">{firstSampleCard?.back ?? item.summary}</p>
+            </div>
+          </div>
+        ) : item.cover ? (
           <img src={item.cover} alt="" loading="lazy" decoding="async" />
         ) : (
           <div class="cover-art" aria-hidden="true">
@@ -121,25 +166,53 @@ const artIcon =
                 </div>
               </div>
             )}
-
-            {item.kind === 'mazo' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">{item.formatLabel ?? 'MAZO PDF'}</span>
-                </div>
-                <div class="art-metric">
-                  <span class="art-metric-k mono">CARTAS</span>
-                  <strong class="art-metric-v">{item.totalCards ? `${item.totalCards} cartas` : 'Mazo imprimible'}</strong>
-                </div>
-              </div>
-            )}
           </div>
-        )
-      }
+        )}
 
-      {coverBadge && <span class="cover-badge mono">{coverBadge}</span>}
-    </div>
+        {coverBadge && <span class="cover-badge mono">{coverBadge}</span>}
 
+        {item.kind === 'experimento' && (
+          <span class="exp-hover-metric mono" aria-hidden="true">{expHoverMetric}</span>
+        )}
+
+        <div class="cover-audio-progress" aria-hidden="true">
+          <span class="cover-audio-fill" data-card-progress={item.id}></span>
+        </div>
+      </div>
+    </a>
+
+    {item.kind === 'mazo' && (
+      <button
+        type="button"
+        class="cover-action-btn mono"
+        data-deck-flip
+        aria-pressed="false"
+        aria-label={`Ver 1 carta de muestra de ${item.title}`}
+      >
+        <Icon name="flip" size={12} />
+        <span data-deck-flip-label>Ver 1 carta</span>
+      </button>
+    )}
+
+    {hasInlineVideo && (
+      <button
+        type="button"
+        class="cover-action-btn cover-video-btn mono"
+        data-video-quickplay={item.id}
+        aria-label={`Reproducir video: ${item.title}`}
+        title={`Reproducir video: ${item.title}`}
+      >
+        <Icon name="video" size={13} />
+        <span>Ver video</span>
+      </button>
+    )}
+  </div>
+
+  <a
+    href={item.href}
+    class="card-body-link"
+    data-modal-id={item.id}
+  >
     <div class="card-body">
       <div class="meta-top">
         {
@@ -207,34 +280,91 @@ const artIcon =
         <h3 class="card-title">{item.title}</h3>
         <p class="card-summary">{item.summary}</p>
       </div>
-
-      <div class="meta-bottom">
-        <div class="tags">
-          {item.tags.slice(0, 2).map((t) => <span class="tag">#{t}</span>)}
-        </div>
-        <span class="date mono">
-          {formatShortDate(item.date)}
-          <span class="go" aria-hidden="true"> →</span>
-        </span>
-      </div>
     </div>
   </a>
 
-  <button
-    type="button"
-    class="cover-play"
-    data-card-speak
-    data-speak-id={item.id}
-    data-speak-heading={item.title}
-    data-speak-text={item.readText}
-    data-speak-cover={item.cover ?? ''}
-    aria-label={`Escuchar: ${item.title}`}
-    aria-pressed="false"
-    title={`Escuchar: ${item.title}`}
-  >
-    <span class="cover-play-icon"><Icon name="play" size={15} /></span>
-    <span class="cover-pause-icon" hidden><Icon name="pause" size={15} /></span>
-  </button>
+  <div class="card-foot">
+    <div class="tags">
+      {item.tags.slice(0, 2).map((t) => (
+        <button
+          type="button"
+          class="tag tag-btn"
+          data-card-tag={t.toLowerCase()}
+          data-card-tag-label={t}
+          aria-pressed="false"
+        >
+          #{t}
+        </button>
+      ))}
+    </div>
+
+    <div class="foot-right">
+      <span class="date mono">{formatShortDate(item.date)}</span>
+      {hasInlineVideo && (
+        <button
+          type="button"
+          class="foot-icon-btn list-video-btn"
+          data-video-quickplay={item.id}
+          aria-label={`Reproducir video: ${item.title}`}
+          title={`Reproducir video: ${item.title}`}
+        >
+          <Icon name="video" size={14} />
+        </button>
+      )}
+      <button
+        type="button"
+        class="foot-icon-btn"
+        data-card-chat
+        data-chat-id={item.id}
+        data-chat-title={item.title}
+        data-chat-summary={item.summary}
+        data-chat-url={item.href}
+        data-chat-kind={item.kind}
+        data-chat-tags={item.tags.join(',')}
+        data-chat-bullets={(item.bullets ?? []).slice(0, 3).join('||')}
+        aria-label={`Preguntar sobre: ${item.title}`}
+        title="Preguntar sobre esto en Chat del Lab"
+      >
+        <Icon name="chat" size={14} />
+      </button>
+    </div>
+  </div>
+
+  <div class="card-audio-controls">
+    <span class="audio-eq" aria-hidden="true">
+      <i></i><i></i><i></i>
+    </span>
+    <button
+      type="button"
+      class="cover-queue"
+      data-card-queue
+      data-queue-id={item.id}
+      data-queue-heading={item.title}
+      data-queue-text={item.readText}
+      data-queue-cover={item.cover ?? ''}
+      aria-label={`Agregar a la cola: ${item.title}`}
+      aria-pressed="false"
+      title="Agregar a la cola de reproducción"
+    >
+      <span class="queue-icon-add"><Icon name="plus" size={13} /></span>
+      <span class="queue-icon-ok" hidden><Icon name="check" size={13} /></span>
+    </button>
+    <button
+      type="button"
+      class="cover-play"
+      data-card-speak
+      data-speak-id={item.id}
+      data-speak-heading={item.title}
+      data-speak-text={item.readText}
+      data-speak-cover={item.cover ?? ''}
+      aria-label={`Escuchar: ${item.title}`}
+      aria-pressed="false"
+      title={`Escuchar: ${item.title}`}
+    >
+      <span class="cover-play-icon"><Icon name="play" size={15} /></span>
+      <span class="cover-pause-icon" hidden><Icon name="pause" size={15} /></span>
+    </button>
+  </div>
 </article>
 
 <style>
@@ -247,7 +377,7 @@ const artIcon =
     border-radius: 18px;
     overflow: hidden;
     transition:
-      transform 180ms var(--ease-out),
+      transform 190ms var(--ease-out),
       border-color 180ms ease,
       box-shadow 180ms ease;
   }
@@ -255,28 +385,36 @@ const artIcon =
     display: none;
   }
   .lab-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--field-border);
+    transform: translateY(-4px);
+    border-color: var(--hl);
     box-shadow: var(--shadow);
   }
+  .lab-card.is-audio-active {
+    border-color: color-mix(in srgb, var(--hl) 80%, var(--line));
+  }
 
-  .card-link {
-    display: flex;
-    flex-direction: column;
+  /* Contenedor 4:3 de la carátula + controles sobre la portada */
+  .card-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    flex: none;
+    overflow: hidden;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .card-cover-link {
+    display: block;
+    width: 100%;
     height: 100%;
     text-decoration: none;
     color: inherit;
   }
-
-  /* Carátula fija 4:3 para todas las tarjetas */
   .card-cover {
     position: relative;
-    aspect-ratio: 4 / 3;
     width: 100%;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--line);
+    height: 100%;
     overflow: hidden;
-    flex: none;
   }
   .card-cover img {
     width: 100%;
@@ -288,7 +426,35 @@ const artIcon =
   .lab-card:hover .card-cover img {
     transform: scale(1.03);
   }
-  /* Carátulas de mazos (16:9 con fondo papel): encuadre completo sin recortar texto lateral */
+
+  /* Mazos: abanico sutil en hover + volteo 3D dentro del mismo 4:3 */
+  .kind-mazo .card-media {
+    background: #f2f2ef;
+  }
+  .deck-fan {
+    position: absolute;
+    inset: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    box-shadow: 0 4px 12px rgba(20, 20, 20, 0.1);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 240ms var(--ease-out), opacity 220ms ease;
+  }
+  .lab-card.kind-mazo:hover .deck-fan-left {
+    opacity: 0.92;
+    transform: rotate(-2.5deg) translate(-5px, 2px);
+  }
+  .lab-card.kind-mazo:hover .deck-fan-right {
+    opacity: 0.92;
+    transform: rotate(2.5deg) translate(5px, 2px);
+  }
+  .card-cover.art-mazo {
+    perspective: 900px;
+    z-index: 1;
+  }
   .card-cover.art-mazo.is-photo {
     background: #f2f2ef;
     padding: 6px;
@@ -296,6 +462,61 @@ const artIcon =
   .card-cover.art-mazo.is-photo img {
     object-fit: contain;
     object-position: center;
+  }
+  .deck-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 420ms var(--ease-out);
+  }
+  .lab-card.is-flipped .deck-flipper {
+    transform: rotateY(180deg);
+  }
+  .deck-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .deck-face-back {
+    transform: rotateY(180deg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 12px 14px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    color: var(--ink);
+  }
+  .deck-sample-code {
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .deck-sample-front {
+    font-size: 0.86rem;
+    line-height: 1.25;
+    font-weight: 800;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .deck-sample-back {
+    font-size: 0.76rem;
+    line-height: 1.38;
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
 
   /* Portadas editoriales / de datos cuando la ficha no tiene foto propia */
@@ -353,7 +574,7 @@ const artIcon =
     align-items: center;
     justify-content: flex-start;
     gap: 6px 8px;
-    padding-right: 48px;
+    padding-right: 84px;
   }
   .art-code {
     font-size: 0.7rem;
@@ -397,18 +618,170 @@ const artIcon =
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.04em;
-    max-width: calc(100% - 66px);
+    max-width: calc(100% - 126px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* Botón directo de Play/Escuchar en la carátula (hermano de <a>, nunca anidado) */
-  .cover-play {
+  /* Dato de laboratorio revelado en hover (EXP-*) */
+  .exp-hover-metric {
     position: absolute;
-    right: 12px;
-    top: 12px;
+    right: 10px;
+    bottom: 10px;
     z-index: 3;
+    max-width: calc(100% - 104px);
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--hl);
+    color: #141414;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(20, 20, 20, 0.16);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 180ms ease, transform 200ms var(--ease-out);
+    pointer-events: none;
+  }
+  .lab-card.kind-experimento:hover .exp-hover-metric,
+  .lab-card.kind-experimento:focus-within .exp-hover-metric {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Botón de acción en la esquina inferior derecha de la carátula (Ver 1 carta / Ver video) */
+  .cover-action-btn {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(20, 20, 20, 0.86);
+    color: #f4f4f0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 140ms var(--ease-out), background-color 140ms ease;
+  }
+  .cover-action-btn:hover {
+    background: #141414;
+    transform: translateY(-1px);
+  }
+  .cover-action-btn[aria-pressed='true'] {
+    background: var(--hl);
+    color: #141414;
+    border-color: var(--hl);
+  }
+
+  /* Barra de progreso de audio de 3px pegada al borde inferior de .card-cover */
+  .cover-audio-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    z-index: 5;
+    background: transparent;
+    pointer-events: none;
+  }
+  .cover-audio-fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--hl);
+    transition: width 220ms linear;
+  }
+
+  /* Controles de audio en esquina superior derecha (ecualizador + cola + Play/Pausa) */
+  .card-audio-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .audio-eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 16px;
+    padding: 3px 5px;
+    border-radius: 999px;
+    background: rgba(20, 20, 20, 0.82);
+  }
+  .lab-card.is-audio-playing .audio-eq {
+    display: inline-flex;
+  }
+  .audio-eq i {
+    display: block;
+    width: 2.5px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--hl);
+    transform-origin: bottom;
+    animation: eqBar 750ms ease-in-out infinite alternate;
+  }
+  .audio-eq i:nth-child(2) {
+    animation-delay: 180ms;
+    height: 6px;
+  }
+  .audio-eq i:nth-child(3) {
+    animation-delay: 340ms;
+    height: 9px;
+  }
+  @keyframes eqBar {
+    0% {
+      transform: scaleY(0.35);
+    }
+    100% {
+      transform: scaleY(1);
+    }
+  }
+
+  .cover-queue {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid var(--surface);
+    background: rgba(20, 20, 20, 0.82);
+    color: #f4f4f0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: transform 140ms var(--ease-out), background-color 140ms ease, color 140ms ease;
+  }
+  .cover-queue:hover {
+    transform: scale(1.07);
+    background: #141414;
+  }
+  .cover-queue.in-queue {
+    background: var(--ok);
+    color: #ffffff;
+  }
+  .queue-icon-add,
+  .queue-icon-ok {
+    display: grid;
+    place-items: center;
+  }
+  .queue-icon-add[hidden],
+  .queue-icon-ok[hidden] {
+    display: none;
+  }
+
+  .cover-play {
     width: 38px;
     height: 38px;
     border-radius: 50%;
@@ -447,12 +820,20 @@ const artIcon =
   }
 
   /* Cuerpo uniforme y acotado */
+  .card-body-link {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+  }
   .card-body {
     display: flex;
     flex-direction: column;
     gap: 8px;
     flex: 1;
-    padding: 15px 16px 16px;
+    padding: 15px 16px 10px;
   }
 
   .meta-top {
@@ -545,13 +926,14 @@ const artIcon =
     max-height: calc(1.48em * 2);
   }
 
-  .meta-bottom {
+  /* Pie de tarjeta fuera de <a>: hashtags clickeables + fecha + botón Preguntar */
+  .card-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-top: auto;
-    padding-top: 10px;
+    padding: 10px 16px 14px;
     border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   }
   .tags {
@@ -560,34 +942,72 @@ const artIcon =
     gap: 5px;
     min-width: 0;
   }
+  .tag-btn {
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .tag-btn:hover {
+    border-color: var(--field-border);
+    color: var(--ink);
+  }
+  .tag-btn.is-active,
+  .tag-btn[aria-pressed='true'] {
+    background: var(--hl);
+    border-color: var(--hl);
+    color: #141414;
+    font-weight: 700;
+  }
+  .foot-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
   .date {
     font-size: 0.72rem;
     color: var(--muted);
     white-space: nowrap;
-    flex: none;
   }
-  .go {
+  .foot-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .foot-icon-btn:hover {
+    border-color: var(--field-border);
     color: var(--ink);
-    font-weight: 700;
+  }
+  .list-video-btn {
+    display: none;
   }
 
-  /* Vista Tracklist (lista compacta estilo reproductor) */
+  /* Vista Tracklist (lista compacta estilo reproductor, paridad funcional) */
   :global([data-view='list']) .lab-card {
-    border-radius: 14px;
-  }
-  :global([data-view='list']) .card-link {
     flex-direction: row;
     align-items: center;
-    gap: 14px;
-    padding: 10px 58px 10px 10px;
+    gap: 12px;
+    padding: 10px 12px 10px 10px;
+    border-radius: 14px;
   }
-  :global([data-view='list']) .card-cover {
+  :global([data-view='list']) .card-media {
     width: 72px;
     height: 54px;
     aspect-ratio: auto;
     border-radius: 10px;
     border-bottom: 0;
     border: 1px solid var(--line);
+  }
+  :global([data-view='list']) .deck-fan,
+  :global([data-view='list']) .cover-action-btn,
+  :global([data-view='list']) .exp-hover-metric {
+    display: none;
   }
   :global([data-view='list']) .card-cover.art-mazo.is-photo {
     padding: 2px;
@@ -622,23 +1042,43 @@ const artIcon =
     -webkit-line-clamp: 1;
     max-height: 1.48em;
   }
-  :global([data-view='list']) .meta-bottom {
+  :global([data-view='list']) .card-foot {
     border-top: 0;
-    padding-top: 2px;
+    padding: 0;
     margin-top: 0;
+    flex: none;
   }
-  :global([data-view='list']) .tags {
+  :global([data-view='list']) .tags,
+  :global([data-view='list']) .date {
     display: none;
   }
+  :global([data-view='list']) .list-video-btn {
+    display: grid;
+  }
+  :global([data-view='list']) .card-audio-controls {
+    position: static;
+    flex: none;
+  }
   :global([data-view='list']) .cover-play {
-    top: 50%;
-    right: 12px;
-    transform: translateY(-50%);
     width: 36px;
     height: 36px;
     box-shadow: none;
   }
-  :global([data-view='list']) .cover-play:hover {
-    transform: translateY(-50%) scale(1.06);
+  :global([data-view='list']) .cover-queue {
+    width: 28px;
+    height: 28px;
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .audio-eq i {
+      animation: none;
+    }
+    .deck-flipper {
+      transition: none;
+    }
+    .lab-card:hover {
+      transform: none;
+    }
   }
 </style>
