@@ -226,9 +226,9 @@ import Icon from './Icon.astro';
     bottom: 0;
     z-index: 70;
     padding-bottom: env(safe-area-inset-bottom);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    background: var(--dock-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border-top: 1px solid var(--line);
     box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.08);
   }
@@ -369,6 +369,19 @@ import Icon from './Icon.astro';
     border-color: var(--accent);
     filter: brightness(0.95);
   }
+  .dock-icon-play,
+  .dock-icon-pause,
+  .play-icon-play,
+  .play-icon-pause {
+    display: grid;
+    place-items: center;
+  }
+  .dock-icon-play[hidden],
+  .dock-icon-pause[hidden],
+  .play-icon-play[hidden],
+  .play-icon-pause[hidden] {
+    display: none;
+  }
 
   .dock-actions {
     display: inline-flex;
@@ -438,9 +451,9 @@ import Icon from './Icon.astro';
     width: min(390px, calc(100vw - 24px));
     padding: 18px;
     border-radius: 22px;
-    background: color-mix(in srgb, var(--surface) 95%, transparent);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -460,8 +473,8 @@ import Icon from './Icon.astro';
     .lab-dock,
     .audio-panel {
       background: var(--surface);
-      backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
   @media (max-width: 720px) {
@@ -1166,7 +1179,9 @@ import Icon from './Icon.astro';
       }
 
       const myGen = ++speechGen;
-      synth.cancel();
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+      }
 
       const utt = new SpeechSynthesisUtterance(sliceText);
       utt.rate = currentRate;
@@ -1209,13 +1224,23 @@ import Icon from './Icon.astro';
         if (myGen !== speechGen) return;
         stopSpeech();
       };
-      utt.onerror = () => {
+      utt.onerror = (ev) => {
         if (myGen !== speechGen) return;
+        if (ev.error === 'canceled' || ev.error === 'interrupted') return;
+        if (ev.error === 'not-allowed') {
+          paused = true;
+          stopTicker();
+          syncProgressUI();
+          syncAudioUI();
+          return;
+        }
         stopSpeech();
       };
 
       speaking = true;
       paused = false;
+      if (audioNow) audioNow.textContent = activeHeading;
+      startTicker();
       syncProgressUI();
       syncAudioUI();
       synth.speak(utt);

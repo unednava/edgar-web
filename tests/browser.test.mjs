@@ -129,11 +129,12 @@ class CDPClient {
     });
   }
 
-  async eval(expression) {
+  async eval(expression, userGesture = false) {
     const res = await this.send('Runtime.evaluate', {
       expression,
       awaitPromise: true,
       returnByValue: true,
+      userGesture,
     });
     if (res.exceptionDetails) {
       throw new Error(res.exceptionDetails.text || 'Error en evaluación JS');
@@ -203,28 +204,156 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     await cdp.send('Runtime.enable');
     await cdp.setViewport(1440, 900, false);
 
-    // 0. Vista Álbum / Tracklist y Play directo desde una tarjeta sin abrir el modal
+    // 0. Vista Álbum / Tracklist, recorte de 2 líneas, carátula de mazo, blur/opacidad y Play sincronizado
     await cdp.goto(`${baseUrl}/`);
     const feedControls = await cdp.eval(`(() => {
       const grid = document.querySelector('[data-card-grid]');
       const listBtn = document.querySelector('[data-view-btn="list"]');
       const gridBtn = document.querySelector('[data-view-btn="grid"]');
+      const cards = [...document.querySelectorAll('[data-catalog-card]')];
+
+      // 1) Recorte de descripción en 2 líneas exactas y altura uniforme en fila de 3 columnas (Álbum)
+      gridBtn.click();
+      const visibleCards = cards.filter((c) => !c.hidden);
+      const summaryStatsGrid = visibleCards.map((c) => {
+        const p = c.querySelector('.card-summary');
+        const cs = getComputedStyle(p);
+        const lh = parseFloat(cs.lineHeight);
+        return {
+          display: cs.display,
+          webkitLineClamp: cs.webkitLineClamp,
+          overflow: cs.overflow,
+          height: p.getBoundingClientRect().height,
+          maxAllowed: lh * 2 + 2,
+          cardHeight: Math.round(c.getBoundingClientRect().height),
+        };
+      });
+      const firstRowHeights = summaryStatsGrid.slice(0, 3).map((s) => s.cardHeight);
+      const uniformFirstRow = Math.max(...firstRowHeights) - Math.min(...firstRowHeights) <= 1;
+
+      // 2) Carátula del mazo "Pídeselo a la IA" con object-fit: contain
+      const deckImg = document.querySelector('article.lab-card .card-cover img[src="/recursos/pideselo-a-la-ia.webp"]');
+      const deckObjectFit = deckImg ? getComputedStyle(deckImg).objectFit : '';
+
+      // 3) Sincronización del botón amarillo ▶ con .lab-dock en vista Álbum y Tracklist
+      const speakBtns = [...document.querySelectorAll('[data-card-speak]')];
+      const btn1 = speakBtns[0];
+      const btn2 = speakBtns[1];
+      const hasSpeech = 'speechSynthesis' in window;
+      btn1.click();
+      const albumState = {
+        modalOpen: document.getElementById('lab-modal').open,
+        dockTitle: document.getElementById('dock-now-title')?.textContent || '',
+        expectedTitle1: btn1.dataset.speakHeading || '',
+        dockPauseVisible: !document.querySelector('#dock-play .dock-icon-pause')?.hidden,
+        btn1Playing: btn1.classList.contains('is-playing'),
+        btn1PauseVisible: !btn1.querySelector('.cover-pause-icon')?.hidden,
+      };
+      btn2.click();
+      const switchedState = {
+        dockTitle: document.getElementById('dock-now-title')?.textContent || '',
+        expectedTitle2: btn2.dataset.speakHeading || '',
+        btn1Reset: !btn1.classList.contains('is-playing') && Boolean(btn1.querySelector('.cover-pause-icon')?.hidden),
+        btn2Playing: btn2.classList.contains('is-playing') && !btn2.querySelector('.cover-pause-icon')?.hidden,
+      };
+      document.getElementById('audio-stop')?.click();
+      const stoppedState = {
+        dockTitle: document.getElementById('dock-now-title')?.textContent || '',
+        btn2Reset: !btn2.classList.contains('is-playing'),
+      };
+
+      // Tracklist: vista compacta + Play sincronizado
       listBtn.click();
       const afterList = grid.dataset.view;
+      const summaryMaxList = Math.max(
+        ...cards.map((c) => {
+          const p = c.querySelector('.card-summary');
+          const lh = parseFloat(getComputedStyle(p).lineHeight);
+          return p.getBoundingClientRect().height - (lh + 2);
+        }),
+      );
+      btn1.click();
+      const listPlayState = {
+        dockTitle: document.getElementById('dock-now-title')?.textContent || '',
+        btn1Playing: btn1.classList.contains('is-playing'),
+      };
+      document.getElementById('audio-stop')?.click();
       gridBtn.click();
       const afterGrid = grid.dataset.view;
-      const speakBtn = document.querySelector('[data-card-speak]');
-      speakBtn.click();
-      const dockTitle = document.getElementById('dock-now-title')?.textContent || '';
-      const modalOpen = document.getElementById('lab-modal').open;
-      document.getElementById('audio-stop')?.click();
-      return { afterList, afterGrid, dockTitle, modalOpen, expectedTitle: speakBtn.dataset.speakHeading || '' };
-    })()`);
+
+      // 4) Blur y opacidad >= 0.92 en header.header, .lab-dock y #audio-panel (Día y Noche)
+      const parseAlpha = (bg) => {
+        const m = bg.match(/rgba\\([^,]+,[^,]+,[^,]+,\\s*([\\d.]+)\\)/);
+        return m ? parseFloat(m[1]) : 1;
+      };
+      const audioBtn = document.getElementById('dock-audio-btn');
+      if (audioBtn && !audioBtn.hidden) audioBtn.click();
+      const readChromeStyles = () => {
+        const header = document.querySelector('header.header');
+        const dock = document.getElementById('lab-dock');
+        const panel = document.getElementById('audio-panel');
+        return [header, dock, panel].map((el) => {
+          const cs = getComputedStyle(el);
+          return {
+            backdrop: cs.backdropFilter || cs.webkitBackdropFilter || 'none',
+            alpha: parseAlpha(cs.backgroundColor),
+          };
+        });
+      };
+      const reducedTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
+      const dayStyles = readChromeStyles();
+      document.documentElement.dataset.theme = 'dark';
+      const nightStyles = readChromeStyles();
+      delete document.documentElement.dataset.theme;
+      if (audioBtn && !audioBtn.hidden) document.getElementById('audio-close')?.click();
+
+      return {
+        afterList,
+        afterGrid,
+        hasSpeech,
+        summaryDisplays: [...new Set(summaryStatsGrid.map((s) => s.display))],
+        summaryAllClamped: summaryStatsGrid.every((s) => s.height <= s.maxAllowed && s.webkitLineClamp === '2' && s.overflow === 'hidden'),
+        summaryMaxList,
+        uniformFirstRow,
+        deckObjectFit,
+        albumState,
+        switchedState,
+        stoppedState,
+        listPlayState,
+        reducedTransparency,
+        dayStyles,
+        nightStyles,
+      };
+    })()`, true);
     assert.equal(feedControls.afterList, 'list', 'El botón Tracklist debe activar data-view="list"');
     assert.equal(feedControls.afterGrid, 'grid', 'El botón Álbum debe volver a data-view="grid"');
-    assert.equal(feedControls.modalOpen, false, 'El Play directo en tarjeta no debe abrir el modal');
-    if (feedControls.dockTitle !== 'Escuchar Edhatsu Lab') {
-      assert.equal(feedControls.dockTitle, feedControls.expectedTitle, 'La barra inferior debe mostrar el título de la ficha reproducida');
+    assert.equal(
+      feedControls.summaryAllClamped,
+      true,
+      `El resumen en Álbum no debe exceder 2 líneas exactas (displays: ${feedControls.summaryDisplays.join(', ')})`,
+    );
+    assert.ok(feedControls.summaryMaxList <= 0, 'El resumen en Tracklist no debe exceder 1 línea');
+    assert.equal(feedControls.uniformFirstRow, true, 'Las 3 tarjetas de la fila deben mantener altura uniforme');
+    assert.equal(feedControls.deckObjectFit, 'contain', 'La carátula de Pídeselo a la IA debe usar object-fit: contain');
+    assert.equal(feedControls.albumState.modalOpen, false, 'El Play directo en tarjeta no debe abrir el modal');
+    if (feedControls.hasSpeech) {
+      assert.equal(feedControls.albumState.dockTitle, feedControls.albumState.expectedTitle1, 'La barra inferior debe mostrar el título de la ficha activa');
+      assert.equal(feedControls.albumState.dockPauseVisible, true, 'El botón central del dock debe cambiar a pausa');
+      assert.equal(feedControls.albumState.btn1Playing, true, 'El botón amarillo de la tarjeta activa debe marcar estado de reproducción');
+      assert.equal(feedControls.albumState.btn1PauseVisible, true, 'El botón amarillo activo debe mostrar el ícono de pausa');
+      assert.equal(feedControls.switchedState.dockTitle, feedControls.switchedState.expectedTitle2, 'Al cambiar de ficha el dock debe actualizar el título');
+      assert.equal(feedControls.switchedState.btn1Reset, true, 'Al cambiar de ficha el botón anterior debe volver a ▶');
+      assert.equal(feedControls.switchedState.btn2Playing, true, 'La nueva ficha debe activar su botón en pausa');
+      assert.equal(feedControls.stoppedState.dockTitle, 'Escuchar Edhatsu Lab', 'Al detener el dock debe volver al estado inicial');
+      assert.equal(feedControls.stoppedState.btn2Reset, true, 'Al detener el botón de la tarjeta debe volver a ▶');
+      assert.equal(feedControls.listPlayState.dockTitle, feedControls.albumState.expectedTitle1, 'Tracklist debe sincronizar .lab-dock al pulsar ▶');
+      assert.equal(feedControls.listPlayState.btn1Playing, true, 'Tracklist debe marcar activo el botón amarillo al pulsar ▶');
+    }
+    for (const st of [...feedControls.dayStyles, ...feedControls.nightStyles]) {
+      assert.ok(st.alpha >= 0.92, `Opacidad insuficiente (${st.alpha}) en header/dock/panel`);
+      if (!feedControls.reducedTransparency) {
+        assert.match(st.backdrop, /blur\(12px\)/, `Falta backdrop-filter: blur(12px) (actual: ${st.backdrop})`);
+      }
     }
 
     // 0b. Filtros reales por formato y desplegable de # Temas

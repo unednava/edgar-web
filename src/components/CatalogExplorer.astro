@@ -480,8 +480,11 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       for (const btn of speakBtns) {
         const isCurrent = Boolean(detail.id && btn.dataset.speakId === detail.id && detail.speaking);
         const isPlaying = isCurrent && !detail.paused;
+        const heading = btn.dataset.speakHeading || '';
         btn.classList.toggle('is-playing', isPlaying);
-        btn.setAttribute('aria-pressed', String(isCurrent));
+        btn.setAttribute('aria-pressed', String(isPlaying));
+        btn.setAttribute('aria-label', isPlaying ? `Pausar: ${heading}` : `Escuchar: ${heading}`);
+        btn.title = isPlaying ? `Pausar: ${heading}` : `Escuchar: ${heading}`;
         const playIc = btn.querySelector<HTMLElement>('.cover-play-icon');
         const pauseIc = btn.querySelector<HTMLElement>('.cover-pause-icon');
         if (playIc) playIc.hidden = isPlaying;
