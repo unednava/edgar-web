@@ -505,6 +505,164 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.deepEqual(interactivityCheck.ctxChips, ['Resúmeme esto en 3 puntos', '¿Cómo lo aplico hoy?'], 'Debe mostrar los 2 chips rápidos');
     assert.match(interactivityCheck.lastBotReply, /Resumen en 3 puntos/, 'Los chips contextuales deben responder localmente sin servidor');
 
+    // 0d. Parte A (5 correcciones puntuales): sync inmediato de dock+thumb, flip 3D sin recorte,
+    //     chips redondeados en Chat del Lab (Día/Noche), alineación Álbum/Tracklist y Quick Peek no-video
+    const partACheck = await cdp.eval(`(async () => {
+      const gridBtn = document.querySelector('[data-view-btn="grid"]');
+      const listBtn = document.querySelector('[data-view-btn="list"]');
+      gridBtn.click();
+
+      // 1) Sync inmediato de #dock-now-title, #dock-now-sub y #dock-thumb al pulsar ▶ en mazo con portada
+      const mazoCard = document.querySelector('[data-card-id="mazo-pideselo-a-la-ia"]');
+      const mazoPlay = mazoCard.querySelector('[data-card-speak]');
+      mazoPlay.click();
+      const dockSync = {
+        title: document.getElementById('dock-now-title')?.textContent || '',
+        sub: document.getElementById('dock-now-sub')?.textContent || '',
+        thumbSrc: document.getElementById('dock-thumb')?.getAttribute('src') || '',
+        thumbIsLogo: document.getElementById('dock-thumb')?.classList.contains('is-logo'),
+        btnPlaying: mazoPlay.classList.contains('is-playing'),
+      };
+      document.getElementById('audio-stop')?.click();
+
+      // 2) Flip 3D en "Pídeselo a la IA": padding, box-sizing y texto "AS · CONTEXTO" sin recorte izquierdo
+      const mazoFlipBtn = mazoCard.querySelector('[data-deck-flip]');
+      mazoFlipBtn.click();
+      await new Promise((r) => setTimeout(r, 460));
+      const backFace = mazoCard.querySelector('.deck-face-back');
+      const backCs = getComputedStyle(backFace);
+      const coverRect = mazoCard.querySelector('.card-cover').getBoundingClientRect();
+      const codeRect = mazoCard.querySelector('.deck-sample-code').getBoundingClientRect();
+      const flipGeometry = {
+        boxSizing: backCs.boxSizing,
+        paddingLeft: parseFloat(backCs.paddingLeft),
+        paddingRight: parseFloat(backCs.paddingRight),
+        codeText: mazoCard.querySelector('.deck-sample-code')?.textContent?.trim() || '',
+        leftMarginInsideCover: Math.round(codeRect.left - coverRect.left),
+        rightMarginInsideCover: Math.round(coverRect.right - codeRect.right),
+      };
+      mazoFlipBtn.click();
+
+      // 3) Chips redondeados en Chat del Lab (Día y Noche)
+      mazoCard.querySelector('[data-card-chat]').click();
+      const readChipStyles = () => {
+        const chipsWrap = document.querySelector('#chat-messages .ctx-card .chips');
+        const chip = document.querySelector('#chat-messages .ctx-card [data-ctx-prompt]');
+        const wCs = getComputedStyle(chipsWrap);
+        const cCs = getComputedStyle(chip);
+        return {
+          wrapDisplay: wCs.display,
+          wrapFlexWrap: wCs.flexWrap,
+          wrapGap: parseFloat(wCs.columnGap || wCs.gap || '0'),
+          borderRadius: parseFloat(cCs.borderTopLeftRadius),
+          paddingLeft: parseFloat(cCs.paddingLeft),
+          paddingTop: parseFloat(cCs.paddingTop),
+          bg: cCs.backgroundColor,
+          color: cCs.color,
+        };
+      };
+      const chipsDay = readChipStyles();
+      document.documentElement.dataset.theme = 'dark';
+      const chipsNight = readChipStyles();
+      delete document.documentElement.dataset.theme;
+      document.getElementById('chat-close')?.click();
+
+      // 4a) Álbum: hashtags en 1 línea y pies alineados en la primera fila de 3 columnas
+      const visibleCards = [...document.querySelectorAll('[data-catalog-card]')].filter((c) => !c.hidden);
+      const tagsNoWrap = visibleCards.every((c) => {
+        const t = c.querySelector('.tags');
+        const cs = getComputedStyle(t);
+        return cs.flexWrap === 'nowrap' && cs.overflow === 'hidden';
+      });
+      const firstRowFootTops = visibleCards.slice(0, 3).map((c) => Math.round(c.querySelector('.card-foot').getBoundingClientRect().top));
+      const firstRowFootAligned = Math.max(...firstRowFootTops) - Math.min(...firstRowFootTops) <= 2;
+
+      // 4b) Tracklist: ↗ en Substack y $0+ en Mazos centrados verticalmente con botones de acción
+      listBtn.click();
+      const centerDiff = (row, selector) => {
+        const el = row.querySelector(selector);
+        const ref = row.querySelector('.cover-play');
+        const r1 = el.getBoundingClientRect();
+        const r2 = ref.getBoundingClientRect();
+        return Math.abs((r1.top + r1.height / 2) - (r2.top + r2.height / 2));
+      };
+      const substackRow = document.querySelector('.lab-card.kind-substack');
+      const mazoRow = document.querySelector('.lab-card.kind-mazo .price-pill')?.closest('.lab-card');
+      const substackArrowDiff = centerDiff(substackRow, '.ext-arrow');
+      const mazoPriceDiff = centerDiff(mazoRow, '.price-pill');
+      gridBtn.click();
+
+      // 5) Vista rápida (Quick Peek) en fichas no-video (Experimentos, Mazos, Substack, Bitácora)
+      const nonVideoKinds = ['experimento', 'mazo', 'substack', 'bitacora'];
+      const quickPeekCoverage = nonVideoKinds.every((k) =>
+        [...document.querySelectorAll('.lab-card.kind-' + k)].every((c) => Boolean(c.querySelector('[data-quick-peek]'))),
+      );
+      const videoHasNoQuickPeek = [...document.querySelectorAll('.lab-card.kind-video')].every(
+        (c) => !c.querySelector('[data-quick-peek]'),
+      );
+      const expPeekBtn = document.querySelector('.lab-card.kind-experimento [data-quick-peek]');
+      expPeekBtn.click();
+      const dialog = document.getElementById('lab-modal');
+      const peekOpen = dialog.open;
+      const peekUrlHasFicha = window.location.search.includes('ficha=lab-');
+      const peekHasTools = Boolean(
+        document.getElementById('modal-read-btn') &&
+        document.getElementById('modal-copy-btn') &&
+        document.getElementById('modal-copy-link-btn'),
+      );
+      document.getElementById('modal-copy-link-btn').click();
+      await new Promise((r) => setTimeout(r, 30));
+      const peekCopyLabel = document.getElementById('modal-copy-link-label')?.textContent || '';
+      dialog.close();
+
+      return {
+        dockSync,
+        flipGeometry,
+        chipsDay,
+        chipsNight,
+        tagsNoWrap,
+        firstRowFootAligned,
+        substackArrowDiff,
+        mazoPriceDiff,
+        quickPeekCoverage,
+        videoHasNoQuickPeek,
+        peekOpen,
+        peekUrlHasFicha,
+        peekHasTools,
+        peekCopyLabel,
+      };
+    })()`, true);
+
+    assert.equal(partACheck.dockSync.title, 'Pídeselo a la IA', 'El título de .lab-dock debe actualizarse al instante');
+    assert.notEqual(partACheck.dockSync.sub, 'Toca ▶ en cualquier ficha', 'El subtítulo de .lab-dock debe actualizarse al instante');
+    assert.equal(partACheck.dockSync.thumbSrc, '/recursos/pideselo-a-la-ia.webp', 'La miniatura de .lab-dock debe actualizarse a la portada');
+    assert.equal(partACheck.dockSync.thumbIsLogo, false, 'La miniatura de portada no debe quedar con clase is-logo');
+    assert.equal(partACheck.dockSync.btnPlaying, true, 'El botón de la tarjeta debe marcar estado activo al instante');
+
+    assert.equal(partACheck.flipGeometry.boxSizing, 'border-box', 'La cara trasera 3D debe usar box-sizing: border-box');
+    assert.ok(partACheck.flipGeometry.paddingLeft >= 18 && partACheck.flipGeometry.paddingRight >= 18, 'La cara trasera 3D debe tener padding horizontal limpio');
+    assert.ok(partACheck.flipGeometry.leftMarginInsideCover >= 12, `AS · CONTEXTO queda muy pegado/cortado al borde izquierdo (${partACheck.flipGeometry.leftMarginInsideCover}px)`);
+
+    for (const st of [partACheck.chipsDay, partACheck.chipsNight]) {
+      assert.equal(st.wrapDisplay, 'flex', 'Los chips del chat contextual deben ir en flex');
+      assert.equal(st.wrapFlexWrap, 'wrap', 'Los chips del chat contextual deben permitir flex-wrap: wrap');
+      assert.ok(st.wrapGap >= 8, `Gap insuficiente entre chips (${st.wrapGap}px)`);
+      assert.ok(st.borderRadius >= 999, `Los chips deben ser redondeados (radius=${st.borderRadius}px)`);
+      assert.ok(st.paddingLeft >= 10 && st.paddingTop >= 5, 'Los chips deben tener padding cómodo');
+    }
+
+    assert.equal(partACheck.tagsNoWrap, true, 'Los hashtags en Álbum no deben saltar a 2 líneas');
+    assert.equal(partACheck.firstRowFootAligned, true, 'El pie de tarjeta y fecha deben quedar alineados en la fila de 3 columnas');
+    assert.ok(partACheck.substackArrowDiff <= 3, `El ícono ↗ en Tracklist debe alinearse al centro (diff=${partACheck.substackArrowDiff}px)`);
+    assert.ok(partACheck.mazoPriceDiff <= 3, `El badge $0+ en Tracklist debe alinearse al centro (diff=${partACheck.mazoPriceDiff}px)`);
+
+    assert.equal(partACheck.quickPeekCoverage, true, 'Experimentos, Mazos, Substack y Bitácora deben tener micro-botón Quick Peek');
+    assert.equal(partACheck.videoHasNoQuickPeek, true, 'Los videos ya usan Ver video y no deben duplicar Quick Peek');
+    assert.equal(partACheck.peekOpen, true, 'Quick Peek debe abrir #lab-modal');
+    assert.equal(partACheck.peekUrlHasFicha, true, 'Quick Peek debe actualizar ?ficha=...');
+    assert.equal(partACheck.peekHasTools, true, 'Quick Peek debe ofrecer Leer en voz alta, Copiar para IA y Copiar enlace');
+    assert.equal(partACheck.peekCopyLabel, '✓ Copiado', 'Copiar enlace desde Quick Peek debe confirmar con ✓ Copiado');
+
     // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
     const beforeClick = await cdp.eval(`(() => {
       const trigger = document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]');

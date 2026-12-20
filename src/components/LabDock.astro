@@ -983,24 +983,42 @@ import Icon from './Icon.astro';
     background: var(--accent);
     color: var(--on-accent);
   }
-  .chips {
+  .chat-body :global(.chips) {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
     margin-top: 10px;
   }
-  .chip {
-    padding: 6px 10px;
+  .chat-body :global(.chip) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 6px 12px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink);
-    font: 600 0.78rem/1.2 var(--font);
+    font: 600 0.78rem/1.25 var(--font);
     cursor: pointer;
     text-align: left;
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease,
+      transform 120ms ease;
   }
-  .chip:hover {
-    border-color: var(--field-border);
+  .chat-body :global(.chip:hover) {
+    border-color: var(--hl);
+    background: color-mix(in srgb, var(--hl) 16%, var(--surface));
+    color: var(--ink);
+  }
+  .chat-body :global(.chip:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+  .chat-body :global(.chip:active) {
+    transform: scale(0.98);
   }
   .chat-body :global(.res-list) {
     list-style: none;
@@ -1267,12 +1285,15 @@ import Icon from './Icon.astro';
       }
       const elapsedStr = fmtTime(elapsedSec);
       const totalStr = fmtTime(totalSec);
+      const hasTrack = Boolean(activeHeading && activeWords.length > 0);
       if (audioElapsed) audioElapsed.textContent = elapsedStr;
       if (audioTotal) audioTotal.textContent = totalStr;
       if (dockNowSub) {
         dockNowSub.textContent = speaking
           ? `${paused ? 'En pausa' : 'Leyendo'} · ${elapsedStr} / ${totalStr}`
-          : 'Toca ▶ en cualquier ficha';
+          : hasTrack
+            ? `Listo · ${elapsedStr} / ${totalStr}`
+            : 'Toca ▶ en cualquier ficha';
       }
       document.dispatchEvent(
         new CustomEvent('lab:audio-progress', {
@@ -1411,11 +1432,12 @@ import Icon from './Icon.astro';
         if (dPlay) dPlay.hidden = isPlaying;
         if (dPause) dPause.hidden = !isPlaying;
       }
+      const hasTrack = Boolean(activeHeading && activeWords.length > 0);
       if (dockNowTitle) {
-        dockNowTitle.textContent = speaking && activeHeading ? activeHeading : 'Escuchar Edhatsu Lab';
+        dockNowTitle.textContent = hasTrack ? activeHeading : 'Escuchar Edhatsu Lab';
       }
       if (dockThumb) {
-        if (speaking && activeCover) {
+        if (hasTrack && activeCover) {
           dockThumb.src = activeCover;
           dockThumb.classList.remove('is-logo');
         } else {
@@ -1518,14 +1540,12 @@ import Icon from './Icon.astro';
       utt.onerror = (ev) => {
         if (myGen !== speechGen) return;
         if (ev.error === 'canceled' || ev.error === 'interrupted') return;
-        if (ev.error === 'not-allowed') {
-          paused = true;
-          stopTicker();
-          syncProgressUI();
-          syncAudioUI();
-          return;
-        }
-        stopSpeech();
+        // Mantener la ficha cargada en .lab-dock (en pausa) en lugar de borrar título/miniatura
+        paused = true;
+        stopTicker();
+        if (audioNow && activeHeading) audioNow.textContent = `En pausa · ${activeHeading}`;
+        syncProgressUI();
+        syncAudioUI();
       };
 
       speaking = true;
@@ -1534,7 +1554,14 @@ import Icon from './Icon.astro';
       startTicker();
       syncProgressUI();
       syncAudioUI();
-      synth.speak(utt);
+      try {
+        synth.speak(utt);
+      } catch {
+        paused = true;
+        stopTicker();
+        syncProgressUI();
+        syncAudioUI();
+      }
     }
 
     function startSpeech(override?: { id?: string; heading: string; text: string; cover?: string }, fromWord = 0) {
@@ -1553,6 +1580,13 @@ import Icon from './Icon.astro';
         activeWords = tokenizeWords(src.text);
       }
       if (!activeWords.length) return;
+      // Sincroniza título, subtítulo, miniatura y estado activo de la tarjeta en el instante del clic
+      speaking = true;
+      paused = false;
+      currentWordIdx = Math.max(0, Math.min(activeWords.length - 1, Math.floor(fromWord)));
+      if (audioNow) audioNow.textContent = activeHeading;
+      syncProgressUI();
+      syncAudioUI();
       speakFromWord(fromWord);
     }
 
@@ -1630,6 +1664,8 @@ import Icon from './Icon.astro';
     audioStop?.addEventListener('click', () => {
       customSpeech = null;
       activeId = '';
+      activeHeading = '';
+      activeCover = '';
       activeWords = [];
       stopSpeech();
     });
