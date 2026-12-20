@@ -15,16 +15,17 @@ draft: true
 
 lessons:
   - number: 1
-    title: 'Antes de encender tu primera campaña en Google Ads'
-    duration: '12 min'
+    title: 'Cómo funciona Google Ads en 2026: campañas, presupuesto y Modo IA'
+    duration: '1:49'
     status: 'disponible'
-    summary: 'Qué revisar en tu oferta, tu página y tu medición antes de gastar el primer dólar.'
+    summary: 'Los tipos de campaña, cómo funciona el presupuesto diario promedio frente al tope mensual, los cambios con IA en 2026 y por qué empezar con una sola campaña.'
     # youtubeId: 'PEGA_AQUI_EL_ID_DE_YOUTUBE'
-    # videoUrl: 'https://www.youtube.com/watch?v=...'
+    videoUrl: 'https://www.tiktok.com/@esedgarnavarro/video/7721264353961430292'
     notes:
-      - 'Define qué cuenta como resultado real (venta, registro o mensaje) antes de elegir objetivo.'
-      - 'Verifica que la página de destino cargue rápido y responda exactamente a lo que busca la persona.'
-      - 'Empieza con un presupuesto controlado que puedas sostener mientras juntas datos reales.'
+      - 'Conoce los 4 tipos principales: Búsqueda (texto), Shopping (foto y precio), Video/Demand Gen y Performance Max.'
+      - 'El presupuesto diario es un promedio, no un tope fijo: Presupuesto mensual ÷ 30.4 = Promedio diario ($10/día equivale a $304/mes; un día puede gastar hasta el doble).'
+      - 'En 2026 conviven AI Max en Búsqueda y anuncios dentro del Modo IA de Google.'
+      - 'Empieza con una sola campaña bien enfocada: Búsqueda para servicios o Shopping para productos.'
     relatedDeck: 'antes-de-lanzar'
 
   - number: 2

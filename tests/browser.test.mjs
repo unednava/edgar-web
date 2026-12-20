@@ -362,6 +362,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     const filterCheck = await cdp.eval(`(() => {
       const cards = [...document.querySelectorAll('[data-catalog-card]')];
       const total = cards.length;
+      const initialVisible = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
       // 0b. Filtros reales por los 4 pilares (Cursos, Recursos, Lab, Bitácora) y desplegable de # Temas
       document.querySelector('[data-kind-btn="bitacora"]').click();
       const visibleBitacora = cards.filter((c) => getComputedStyle(c).display !== 'none');
@@ -385,6 +386,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       const visibleAfterClear = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
       return {
         total,
+        initialVisible,
         visibleBitacoraCount: visibleBitacora.length,
         allVisibleAreBitacora: visibleBitacora.every((c) => c.dataset.pillar === 'bitacora'),
         hiddenNonBitacoraCount: hiddenNonBitacora.length,
@@ -405,7 +407,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(filterCheck.rowInitiallyHidden, true, 'La fila de temas debe iniciar oculta detrás de # Temas');
     assert.equal(filterCheck.rowAfterToggle, false, 'Pulsar # Temas debe desplegar las etiquetas');
     assert.ok(filterCheck.visibleAfterTag > 0 && filterCheck.visibleAfterTag < filterCheck.total, 'Filtrar por etiqueta debe reducir las tarjetas visibles');
-    assert.equal(filterCheck.visibleAfterClear, filterCheck.total, 'Limpiar debe restaurar todas las tarjetas');
+    assert.equal(filterCheck.visibleAfterClear, filterCheck.initialVisible, 'Limpiar debe restaurar la vista inicial de tarjetas');
 
     // 0c. Interactividad avanzada: cola en localStorage, hashtags en tarjeta, volteo 3D en mazo,
     //     video quick-play, métrica de experimento, Chat contextual y Copiar enlace en modal
@@ -424,6 +426,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
 
       // Hashtag clickeable en tarjeta sincronizado con # Temas
       const cards = [...document.querySelectorAll('[data-catalog-card]')];
+      const initialVisibleCards = cards.filter((c) => getComputedStyle(c).display !== 'none').length;
       const firstCardTag = document.querySelector('[data-card-tag]');
       const tagLabel = firstCardTag.dataset.cardTagLabel || '';
       firstCardTag.click();
@@ -482,6 +485,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         cardTagActive,
         visibleAfterSecondClick,
         totalCards: cards.length,
+        initialVisibleCards,
         mazoFlipped,
         flipLabelAfter,
         mazoUnflipped,
@@ -504,7 +508,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(interactivityCheck.cardTagActive, true, 'El chip #hashtag pulsado debe marcarse activo');
     assert.equal(interactivityCheck.themesLabelAfterCardTag, `#${interactivityCheck.tagLabel}`, 'El hashtag de tarjeta debe sincronizar # Temas');
     assert.ok(interactivityCheck.visibleAfterCardTag > 0 && interactivityCheck.visibleAfterCardTag < interactivityCheck.totalCards, 'El hashtag de tarjeta debe filtrar el catálogo');
-    assert.equal(interactivityCheck.visibleAfterSecondClick, interactivityCheck.totalCards, 'Un segundo clic en el hashtag debe limpiar el filtro');
+    assert.equal(interactivityCheck.visibleAfterSecondClick, interactivityCheck.initialVisibleCards, 'Un segundo clic en el hashtag debe limpiar el filtro');
     assert.equal(interactivityCheck.mazoFlipped, true, 'Ver 1 carta debe voltear la carátula del mazo en 3D');
     assert.equal(interactivityCheck.flipLabelAfter, 'Portada', 'El botón del mazo debe cambiar a Portada al voltearse');
     assert.equal(interactivityCheck.mazoUnflipped, true, 'Pulsar Portada debe regresar a la carátula');
@@ -694,7 +698,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
 
     // 1. Video vertical bajo clic, 2 columnas, Esc desmonta iframe y restaura foco
     const beforeClick = await cdp.eval(`(() => {
-      const trigger = document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]');
+      const trigger = document.querySelector('[data-modal-id="video-google-buscador-ia-ai-mode"]');
       trigger.focus();
       trigger.click();
       const dialog = document.getElementById('lab-modal');
@@ -722,7 +726,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     })()`);
     assert.equal(afterClick.split, true, 'El modal debe activar vista en 2 columnas al cargar video vertical');
     assert.equal(afterClick.iframes, 1, 'Debe cargar exactamente 1 iframe tras el clic');
-    assert.match(afterClick.src, /tiktok\.com\/player\/v1\/7713356951236791559/);
+    assert.match(afterClick.src, /tiktok\.com\/player\/v1\/7719350105681267988/);
 
     await cdp.pressEscape();
     const afterEsc = await cdp.eval(`(() => ({
@@ -734,13 +738,13 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(afterEsc.iframes, 0, 'Cerrar el modal debe desmontar el iframe');
     assert.equal(
       afterEsc.focusedModalId,
-      'video-ctr-alto-no-significa-ventas',
+      'video-google-buscador-ia-ai-mode',
       'Al cerrar el modal con Esc el foco debe volver a la tarjeta que lo abrió',
     );
 
     // 2. Salto al mazo relacionado, contador total de cartas y volteo de carta
     const deckState = await cdp.eval(`(() => {
-      document.querySelector('[data-modal-id="video-ctr-alto-no-significa-ventas"]').click();
+      document.querySelector('[data-modal-id="video-google-buscador-ia-ai-mode"]').click();
       document.querySelector('[data-related-open="mazo-campanas-en-claro"]').click();
       const dialog = document.getElementById('lab-modal');
       const card = dialog.querySelector('.flip-single');

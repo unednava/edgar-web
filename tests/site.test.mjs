@@ -21,7 +21,7 @@ function readHtml(rel) {
   return fs.readFileSync(path.join(distDir, rel), 'utf8');
 }
 
-test('genera las 20 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
+test('genera las 22 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
@@ -29,6 +29,8 @@ test('genera las 20 páginas esperadas, el sitemap, el índice de búsqueda y la
     path.join('lab', 'index.html'),
     path.join('lab', 'velocidad-landing-vs-anuncio', 'index.html'),
     path.join('videos', 'index.html'),
+    path.join('videos', 'google-ads-ep1-como-funciona', 'index.html'),
+    path.join('videos', 'apps-con-ia-diamantes-google-play', 'index.html'),
     path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'),
     path.join('videos', 'google-buscador-ia-ai-mode', 'index.html'),
     path.join('videos', 'ctr-alto-no-significa-ventas', 'index.html'),
@@ -49,7 +51,7 @@ test('genera las 20 páginas esperadas, el sitemap, el índice de búsqueda y la
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
-  assert.equal(htmlFiles.length, 20, `Se esperaban 20 páginas HTML y se generaron ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 22, `Se esperaban 22 páginas HTML y se generaron ${htmlFiles.length}`);
 
   assert.ok(
     !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
