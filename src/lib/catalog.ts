@@ -137,7 +137,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
   const [courseEntries, labEntries, videoEntries, logEntries] = await Promise.all([
     getCollection('cursos', (entry) => !entry.data.draft),
     getCollection('lab', (entry) => !entry.data.draft),
-    getCollection('videos'),
+    getCollection('videos', (entry) => !entry.data.draft),
     getCollection('bitacora', (entry) => !entry.data.draft),
   ]);
 

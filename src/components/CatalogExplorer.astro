@@ -464,10 +464,13 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
       }
     }
 
+    // Vista inicial por defecto: Cuadrícula. Solo se respeta Lista si el visitante la eligió antes.
+    let initialMode: 'grid' | 'list' = 'grid';
     try {
       const saved = localStorage.getItem('edhatsu:catalog-view');
-      if (saved === 'list' || saved === 'grid') setView(saved, false);
+      if (saved === 'list' || saved === 'grid') initialMode = saved;
     } catch {}
+    setView(initialMode, false);
 
     for (const vb of viewBtns) {
       vb.addEventListener('click', () => {

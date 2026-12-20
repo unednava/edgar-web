@@ -13,6 +13,7 @@ tags:
   - AIMode
 relatedDeck: "antes-de-lanzar"
 featured: true
+draft: true
 ---
 
 ## De qué trata este video

@@ -206,7 +206,46 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     await cdp.send('Runtime.enable');
     await cdp.setViewport(1440, 900, false);
 
-    // 0. Vista Álbum / Tracklist, recorte de 2 líneas, carátula de mazo, blur/opacidad y Play sincronizado
+    // 0. Vista inicial Cuadrícula por defecto (sin localStorage) y preferencia Lista persistente
+    await cdp.goto(`${baseUrl}/`);
+    const defaultView = await cdp.eval(`(() => {
+      const grid = document.querySelector('[data-card-grid]');
+      const gridBtn = document.querySelector('[data-view-btn="grid"]');
+      const listBtn = document.querySelector('[data-view-btn="list"]');
+      return {
+        view: grid.dataset.view,
+        gridPressed: gridBtn.getAttribute('aria-pressed'),
+        gridActive: gridBtn.classList.contains('active'),
+        listPressed: listBtn.getAttribute('aria-pressed'),
+      };
+    })()`);
+    assert.equal(defaultView.view, 'grid', 'Un visitante nuevo debe entrar en vista Cuadrícula');
+    assert.equal(defaultView.gridPressed, 'true', 'El botón Cuadrícula debe iniciar activo');
+    assert.equal(defaultView.gridActive, true, 'El botón Cuadrícula debe iniciar con clase active');
+    assert.equal(defaultView.listPressed, 'false', 'El botón Lista no debe iniciar activo');
+
+    const listPersist = await cdp.eval(`(() => {
+      document.querySelector('[data-view-btn="list"]').click();
+      return {
+        view: document.querySelector('[data-card-grid]').dataset.view,
+        stored: localStorage.getItem('edhatsu:catalog-view'),
+      };
+    })()`);
+    assert.equal(listPersist.view, 'list', 'Pulsar Lista debe cambiar la vista');
+    assert.equal(listPersist.stored, 'list', 'La preferencia Lista debe guardarse en localStorage');
+    await cdp.goto(`${baseUrl}/`);
+    const afterReload = await cdp.eval(`(() => {
+      const grid = document.querySelector('[data-card-grid]');
+      const listBtn = document.querySelector('[data-view-btn="list"]');
+      const before = { view: grid.dataset.view, listPressed: listBtn.getAttribute('aria-pressed') };
+      document.querySelector('[data-view-btn="grid"]').click();
+      return { ...before, afterGrid: grid.dataset.view };
+    })()`);
+    assert.equal(afterReload.view, 'list', 'Al recargar debe respetarse la preferencia Lista guardada');
+    assert.equal(afterReload.listPressed, 'true', 'El botón Lista debe quedar activo al recargar');
+    assert.equal(afterReload.afterGrid, 'grid', 'Al volver a Cuadrícula debe guardarse la nueva vista');
+
+    // 0a. Vista Cuadrícula: recorte de 2 líneas, carátula de mazo, blur/opacidad y Play sincronizado
     await cdp.goto(`${baseUrl}/`);
     const feedControls = await cdp.eval(`(() => {
       const grid = document.querySelector('[data-card-grid]');
@@ -584,15 +623,39 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       delete document.documentElement.dataset.theme;
       document.getElementById('chat-close')?.click();
 
-      // 4a) Cuadrícula: hashtags en 1 línea con desvanecido suave y pies alineados en la primera fila de 3 columnas
+      // 4a) Cuadrícula: hashtags legibles en fila propia, sin recorte ni máscara, y pies alineados en la primera fila
       const visibleCards = [...document.querySelectorAll('[data-catalog-card]')].filter((c) => !c.hidden);
-      const tagsNoWrap = visibleCards.every((c) => {
+      const tagsReadable = visibleCards.every((c) => {
         const t = c.querySelector('.tags');
         const cs = getComputedStyle(t);
-        const mask = cs.maskImage || cs.webkitMaskImage || '';
-        return cs.flexWrap === 'nowrap' && cs.overflow === 'hidden' && mask.includes('linear-gradient');
+        const mask = cs.maskImage || cs.webkitMaskImage || 'none';
+        const tagBtn = c.querySelector('.tag-btn');
+        const btnCs = getComputedStyle(tagBtn);
+        const cardRect = c.getBoundingClientRect();
+        const tagRect = tagBtn.getBoundingClientRect();
+        const footRect = c.querySelector('.card-foot').getBoundingClientRect();
+        const rightRect = c.querySelector('.foot-right').getBoundingClientRect();
+        return (
+          cs.flexWrap === 'wrap' &&
+          mask === 'none' &&
+          cs.overflow === 'visible' &&
+          btnCs.textOverflow !== 'ellipsis' &&
+          btnCs.whiteSpace === 'nowrap' &&
+          tagRect.right <= cardRect.right + 1 &&
+          tagRect.width >= tagBtn.scrollWidth - 1 &&
+          rightRect.top >= tagRect.bottom - 1 &&
+          footRect.height > 0
+        );
       });
       const firstRowFootTops = visibleCards.slice(0, 3).map((c) => Math.round(c.querySelector('.card-foot').getBoundingClientRect().top));
+      const firstRowInfo = visibleCards.slice(0, 3).map((c) => ({
+        id: c.dataset.cardId,
+        footTop: Math.round(c.querySelector('.card-foot').getBoundingClientRect().top),
+        footH: Math.round(c.querySelector('.card-foot').getBoundingClientRect().height),
+        cardH: Math.round(c.getBoundingClientRect().height),
+        tagsH: Math.round(c.querySelector('.tags').getBoundingClientRect().height),
+        tags: c.querySelector('.tags')?.textContent?.trim(),
+      }));
       const firstRowFootAligned = Math.max(...firstRowFootTops) - Math.min(...firstRowFootTops) <= 2;
 
       // 4b) Al voltear un mazo y cambiar a Lista, debe volver automáticamente a su portada (sin cuadro blanco)
@@ -645,8 +708,9 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         flipGeometry,
         chipsDay,
         chipsNight,
-        tagsNoWrap,
+        tagsReadable,
         firstRowFootAligned,
+        firstRowInfo,
         flippedBeforeList,
         unflippedAfterList,
         flipLabelAfterList,
@@ -680,8 +744,8 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       assert.ok(st.paddingLeft >= 10 && st.paddingTop >= 5, 'Los chips deben tener padding cómodo');
     }
 
-    assert.equal(partACheck.tagsNoWrap, true, 'Los hashtags en Cuadrícula deben mantenerse en 1 línea con recorte/desvanecido limpio');
-    assert.equal(partACheck.firstRowFootAligned, true, 'El pie de tarjeta y fecha deben quedar alineados en la fila de 3 columnas');
+    assert.equal(partACheck.tagsReadable, true, 'Los hashtags en Cuadrícula deben leerse completos en su propia fila, sin recorte ni máscara');
+    assert.equal(partACheck.firstRowFootAligned, true, 'El pie de tarjeta y fecha deben quedar alineados en la fila de 3 columnas: ' + JSON.stringify(partACheck.firstRowInfo));
     assert.equal(partACheck.flippedBeforeList, true, 'El mazo debe voltearse antes de probar el cambio a Lista');
     assert.equal(partACheck.unflippedAfterList, true, 'Al cambiar a Lista, las tarjetas volteadas deben volver automáticamente a su portada');
     assert.equal(partACheck.flipLabelAfterList, 'Ver 1 carta', 'Al volver a portada en Lista el botón debe restaurar Ver 1 carta');
@@ -844,7 +908,98 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       await cdp.pressEscape();
     }
 
-    // 4. Vista móvil 375 px: 0 scroll horizontal en portada, con modal de video abierto y en /bio/
+    // 3c. Curso de Google Ads: portada, Empezar clase 01, notas, reproductor TikTok bajo clic,
+    //     Marcar como vista, progreso persistente en localStorage y sin iframes precargados
+    await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
+    const courseBefore = await cdp.eval(`(() => {
+      const root = document.querySelector('[data-course-root]');
+      const startBtn = root.querySelector('[data-course-start]');
+      return {
+        title: document.querySelector('h1')?.textContent?.trim() || '',
+        startLabel: root.querySelector('[data-course-start-label]')?.textContent?.trim() || '',
+        stageHidden: root.querySelector('[data-lesson-stage]')?.hidden,
+        progressLabel: root.querySelector('[data-course-progress-label]')?.textContent?.trim() || '',
+        progressPct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
+        iframes: document.querySelectorAll('iframe').length,
+      };
+    })()`);
+    assert.match(courseBefore.title, /Curso de Google Ads desde cero/, 'Falta la portada del curso');
+    assert.equal(courseBefore.startLabel, 'Empezar clase 01', 'El botón inicial debe decir Empezar clase 01');
+    assert.equal(courseBefore.stageHidden, true, 'El visor de clase debe iniciar oculto hasta pulsar Empezar');
+    assert.equal(courseBefore.progressPct, '0%', 'El progreso inicial debe ser 0%');
+    assert.equal(courseBefore.iframes, 0, 'La página del curso no debe precargar iframes');
+
+    const courseOpen = await cdp.eval(`(() => {
+      document.querySelector('[data-course-start]').click();
+      const root = document.querySelector('[data-course-root]');
+      const stage = root.querySelector('[data-lesson-stage]');
+      const media = stage.querySelector('[data-stage-media]');
+      return {
+        stageHidden: stage.hidden,
+        stageNum: stage.querySelector('[data-stage-num]')?.textContent?.trim() || '',
+        stageTitle: stage.querySelector('[data-stage-title]')?.textContent?.trim() || '',
+        notesVisible: !stage.querySelector('[data-stage-notes-wrap]')?.hidden,
+        notesCount: stage.querySelectorAll('[data-stage-notes] li').length,
+        hasPlayBtn: Boolean(media.querySelector('[data-embed-play="tiktok"]')),
+        playLabel: media.querySelector('[data-embed-play="tiktok"]')?.textContent?.trim() || '',
+        iframesBefore: document.querySelectorAll('iframe').length,
+      };
+    })()`);
+    assert.equal(courseOpen.stageHidden, false, 'Empezar clase 01 debe abrir el visor');
+    assert.equal(courseOpen.stageNum, 'CLASE 01', 'El visor debe abrir la Clase 01');
+    assert.match(courseOpen.stageTitle, /Cómo funciona Google Ads en 2026/, 'Debe mostrar el título de la Clase 01');
+    assert.equal(courseOpen.notesVisible, true, 'Deben mostrarse las notas de la Clase 01');
+    assert.ok(courseOpen.notesCount >= 4, 'La Clase 01 debe incluir sus notas/resumen');
+    assert.equal(courseOpen.hasPlayBtn, true, 'La Clase 01 debe ofrecer reproductor TikTok bajo clic');
+    assert.match(courseOpen.playLabel, /Reproducir aquí/);
+    assert.equal(courseOpen.iframesBefore, 0, 'No debe haber iframes antes de pulsar reproducir');
+
+    const courseEmbed = await cdp.eval(`(() => {
+      document.querySelector('[data-stage-media] [data-embed-play="tiktok"]').click();
+      const iframe = document.querySelector('[data-stage-media] iframe');
+      return {
+        iframes: document.querySelectorAll('iframe').length,
+        src: iframe?.getAttribute('src') || '',
+      };
+    })()`);
+    assert.equal(courseEmbed.iframes, 1, 'Al pulsar Reproducir aquí debe cargarse 1 iframe');
+    assert.match(courseEmbed.src, /tiktok\.com\/player\/v1\/7721264353961430292/, 'El reproductor debe usar el ID de TikTok de la Clase 01');
+
+    const courseDone = await cdp.eval(`(() => {
+      const root = document.querySelector('[data-course-root]');
+      root.querySelector('[data-stage-toggle-done]').click();
+      const stored = JSON.parse(localStorage.getItem('edhatsu_course_progress:curso-google-ads') || '[]');
+      return {
+        stored,
+        pct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
+        label: root.querySelector('[data-course-progress-label]')?.textContent?.trim() || '',
+        doneLabel: root.querySelector('[data-stage-done-label]')?.textContent?.trim() || '',
+        checkVisible: !root.querySelector('[data-track-check="1"]')?.hidden,
+        startLabel: root.querySelector('[data-course-start-label]')?.textContent?.trim() || '',
+      };
+    })()`);
+    assert.deepEqual(courseDone.stored, [1], 'Marcar como vista debe guardar la clase en localStorage');
+    assert.equal(courseDone.pct, '100%', 'La barra de progreso debe llegar a 100%');
+    assert.match(courseDone.label, /1 de 1 clase vista/);
+    assert.match(courseDone.doneLabel, /Vista/);
+    assert.equal(courseDone.checkVisible, true, 'El tracklist debe mostrar ✓ en la clase vista');
+    assert.match(courseDone.startLabel, /Repasar clase 01/);
+
+    await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
+    const courseReload = await cdp.eval(`(() => {
+      const root = document.querySelector('[data-course-root]');
+      return {
+        pct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
+        checkVisible: !root.querySelector('[data-track-check="1"]')?.hidden,
+        iframes: document.querySelectorAll('iframe').length,
+      };
+    })()`);
+    assert.equal(courseReload.pct, '100%', 'El progreso debe persistir al recargar');
+    assert.equal(courseReload.checkVisible, true, 'La clase vista debe seguir marcada al recargar');
+    assert.equal(courseReload.iframes, 0, 'Al recargar no debe haber iframes precargados');
+    await cdp.eval("localStorage.removeItem('edhatsu_course_progress:curso-google-ads')");
+
+    // 4. Vista móvil 375 px: 0 scroll horizontal en portada, con modal de video abierto, curso y /bio/
     await cdp.setViewport(375, 812, true);
     await cdp.goto(`${baseUrl}/`);
     const mobileHome = await cdp.eval(`(() => ({
@@ -867,6 +1022,19 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.ok(
       mobileModal.scrollWidth <= mobileModal.innerWidth,
       `Scroll horizontal en modal móvil: ${mobileModal.scrollWidth} > ${mobileModal.innerWidth}`,
+    );
+
+    await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
+    const mobileCourse = await cdp.eval(`(() => {
+      document.querySelector('[data-course-start]').click();
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    })()`);
+    assert.ok(
+      mobileCourse.scrollWidth <= mobileCourse.innerWidth,
+      `Scroll horizontal en el curso móvil: ${mobileCourse.scrollWidth} > ${mobileCourse.innerWidth}`,
     );
 
     await cdp.goto(`${baseUrl}/bio/`);

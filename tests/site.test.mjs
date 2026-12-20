@@ -26,10 +26,10 @@ test('genera las 22 páginas esperadas, el sitemap, el índice de búsqueda y la
     'index.html',
     '404.html',
     path.join('cursos', 'index.html'),
+    path.join('cursos', 'curso-google-ads', 'index.html'),
     path.join('lab', 'index.html'),
     path.join('lab', 'velocidad-landing-vs-anuncio', 'index.html'),
     path.join('videos', 'index.html'),
-    path.join('videos', 'google-ads-ep1-como-funciona', 'index.html'),
     path.join('videos', 'apps-con-ia-diamantes-google-play', 'index.html'),
     path.join('videos', 'marketing-sin-recetas-magicas', 'index.html'),
     path.join('videos', 'google-buscador-ia-ai-mode', 'index.html'),
@@ -152,6 +152,7 @@ test('la portada muestra el buscador, filtros de formato, etiqueta EDHATSU LAB y
   }
   assert.ok(html.includes('Cuadrícula'), 'Falta el botón de vista Cuadrícula');
   assert.ok(html.includes('Lista'), 'Falta el botón de vista Lista');
+  assert.match(html, /data-card-grid[^>]*data-view="grid"/, 'La vista inicial por defecto debe ser Cuadrícula');
   assert.ok(html.includes('EDHATSU LAB'), 'La portada no muestra la etiqueta EDHATSU LAB');
   assert.match(html, /Substack/i, 'La portada no incluye el bloque de Substack');
   assert.match(html, /sin calendario fijo/i, 'El bloque de Substack debe dejar claro que no hay calendario fijo');
@@ -311,4 +312,37 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
   assert.match(marca, /name="robots" content="noindex"/, 'La guía interna /marca/ debe llevar noindex');
   assert.ok(marca.includes('/brand/edhatsu-lab-light.svg'), 'Falta la firma SVG clara en /marca/');
   assert.ok(marca.includes('/brand/edhatsu-lab-dark.svg'), 'Falta la firma SVG oscura en /marca/');
+});
+
+
+test('Curso de Google Ads publicado con Clase 01, progreso y sin duplicar el Ep. 1 en Lab', () => {
+  const home = readHtml('index.html');
+  const lab = readHtml(path.join('lab', 'index.html'));
+  const videos = readHtml(path.join('videos', 'index.html'));
+  const curso = readHtml(path.join('cursos', 'curso-google-ads', 'index.html'));
+  const busqueda = JSON.parse(fs.readFileSync(path.join(distDir, 'search-index.json'), 'utf8'));
+
+  assert.ok(!home.includes('data-card-id="video-google-ads-ep1-como-funciona"'), 'El Ep. 1 no debe duplicarse como video suelto en la portada');
+  assert.ok(!lab.includes('data-card-id="video-google-ads-ep1-como-funciona"'), 'El Ep. 1 no debe duplicarse como video suelto en /lab/');
+  assert.ok(!videos.includes('data-card-id="video-google-ads-ep1-como-funciona"'), 'El Ep. 1 no debe listarse como video suelto en /videos/');
+  assert.ok(!videos.includes('"id":"video-google-ads-ep1-como-funciona"'), 'El Ep. 1 no debe estar en el modal de /videos/ como video suelto');
+  assert.ok(!busqueda.some((i) => i.id === 'video-google-ads-ep1-como-funciona'), 'El Ep. 1 no debe estar en search-index como video suelto');
+  assert.ok(!fs.existsSync(path.join(distDir, 'videos', 'google-ads-ep1-como-funciona')), 'No debe generarse la ficha suelta del Ep. 1');
+
+  const courseCards = home.match(/data-card-id="curso-curso-google-ads"/g) || [];
+  assert.equal(courseCards.length, 1, 'El curso debe aparecer como una sola tarjeta en la portada');
+  assert.ok(home.includes('/cursos/curso-google-ads/'), 'La portada debe enlazar al curso publicado');
+
+  assert.match(curso, /Curso de Google Ads desde cero/, 'Falta el título del curso');
+  assert.match(curso, /data-course-start/, 'Falta el botón Empezar clase 01');
+  assert.match(curso, /Empezar clase 01/, 'El botón inicial debe decir Empezar clase 01');
+  assert.match(curso, /data-lesson-stage/, 'Falta el visor de clase');
+  assert.match(curso, /data-stage-toggle-done/, 'Falta el botón Marcar como vista');
+  assert.match(curso, /data-course-progress-fill/, 'Falta la barra de progreso');
+  const astroAssets = fs.readdirSync(path.join(distDir, '_astro')).filter((f) => f.endsWith('.js'));
+  const courseScript = astroAssets.some((f) => fs.readFileSync(path.join(distDir, '_astro', f), 'utf8').includes('edhatsu_course_progress'));
+  assert.ok(courseScript, 'El progreso debe guardarse en localStorage');
+  assert.match(curso, /7721264353961430292/, 'La Clase 01 debe conservar el ID de TikTok para el reproductor');
+  assert.match(curso, /NOTAS DE LA CLASE/, 'Faltan las notas de la clase');
+  assert.ok(!curso.includes('<iframe'), 'La ficha del curso no debe precargar iframes');
 });

@@ -42,6 +42,7 @@ const videos = defineCollection({
     relatedDeck: z.string().optional(),
     cover: z.string().optional(),
     featured: z.boolean().default(false),
+    draft: z.boolean().default(false),
   }),
 });
 

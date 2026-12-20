@@ -8,7 +8,7 @@ import { site } from '../../data/site';
 import { platformLabels, formatShortDate } from '../../lib/catalog';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('videos');
+  const entries = await getCollection('videos', (e) => !e.data.draft);
   return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
 }
 

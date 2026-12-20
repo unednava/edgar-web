@@ -24,10 +24,17 @@ const sortedLessons = [...d.lessons].sort((a, b) => a.number - b.number);
 const availableLessons = sortedLessons.filter((l) => l.status === 'disponible');
 const firstAvailable = availableLessons[0];
 
+function extractTikTokId(url?: string): string | undefined {
+  if (!url) return undefined;
+  const match = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i) ?? url.match(/\/video\/(\d+)/i);
+  return match?.[1];
+}
+
 const enrichedLessons = sortedLessons.map((lesson) => {
   const deck = lesson.relatedDeck ? products.find((p) => p.id === lesson.relatedDeck) : undefined;
   return {
     ...lesson,
+    tiktokId: extractTikTokId(lesson.videoUrl),
     numLabel: String(lesson.number).padStart(2, '0'),
     relatedDeckHref: deck ? productUrl(deck) : undefined,
     relatedDeckTitle: deck ? deck.title : undefined,
@@ -476,6 +483,60 @@ const copyText = [
     border: 0;
     display: block;
   }
+  .stage-media :global(.course-embed-facade) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 22px 18px;
+    border-radius: 12px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    text-align: center;
+  }
+  .stage-media :global(.course-embed-play) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--hl);
+    color: #141414;
+    font: 800 0.9rem/1 var(--font);
+    cursor: pointer;
+  }
+  .stage-media :global(.course-embed-note) {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+  .stage-media :global(.course-embed-vertical) {
+    height: min(62dvh, 520px);
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0e1013;
+  }
+  .stage-media :global(.course-embed-vertical iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .stage-media :global(.course-media-links) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
   .stage-media :global(.video-placeholder) {
     padding: 18px;
     border-radius: 12px;
@@ -664,6 +725,7 @@ const copyText = [
     summary?: string;
     youtubeId?: string;
     videoUrl?: string;
+    tiktokId?: string;
     notes: string[];
     downloadUrl?: string;
     downloadLabel?: string;
@@ -798,17 +860,59 @@ const copyText = [
           });
           box.append(img, play);
           stageMedia.appendChild(box);
+        } else if (lesson.tiktokId) {
+          // Reproductor oficial de TikTok bajo clic (0 iframes hasta pulsar)
+          const facade = document.createElement('div');
+          facade.className = 'course-embed-facade';
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'course-embed-play';
+          play.dataset.embedPlay = 'tiktok';
+          play.textContent = '▶ Reproducir aquí';
+          const note = document.createElement('span');
+          note.className = 'course-embed-note';
+          note.textContent = 'REPRODUCTOR VERTICAL DE TIKTOK · CARGA AL PULSAR';
+          play.addEventListener('click', () => {
+            const wrap = document.createElement('div');
+            wrap.className = 'course-embed-vertical';
+            const ifr = document.createElement('iframe');
+            ifr.src = `https://www.tiktok.com/player/v1/${lesson.tiktokId}?autoplay=1&rel=0`;
+            ifr.title = lesson.title;
+            ifr.allow = 'fullscreen; autoplay; encrypted-media; picture-in-picture';
+            ifr.allowFullscreen = true;
+            wrap.appendChild(ifr);
+            facade.replaceWith(wrap);
+          });
+          facade.append(play, note);
+          stageMedia.appendChild(facade);
+
+          if (lesson.videoUrl) {
+            const links = document.createElement('div');
+            links.className = 'course-media-links';
+            const ext = document.createElement('a');
+            ext.className = 'btn btn-ghost';
+            ext.href = lesson.videoUrl;
+            ext.target = '_blank';
+            ext.rel = 'noopener noreferrer';
+            ext.textContent = 'Abrir en TikTok ↗';
+            links.appendChild(ext);
+            stageMedia.appendChild(links);
+          }
         } else if (lesson.videoUrl) {
           const ph = document.createElement('div');
           ph.className = 'video-placeholder';
           const p = document.createElement('span');
-          p.textContent = 'Video disponible en plataforma externa.';
+          let platform = 'la plataforma externa';
+          if (/instagram\.com/i.test(lesson.videoUrl)) platform = 'Reels';
+          else if (/tiktok\.com/i.test(lesson.videoUrl)) platform = 'TikTok';
+          else if (/youtube\.com|youtu\.be/i.test(lesson.videoUrl)) platform = 'YouTube';
+          p.textContent = `Este video se abre en ${platform}, no dentro de esta página.`;
           const a = document.createElement('a');
           a.className = 'btn btn-primary';
           a.href = lesson.videoUrl;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
-          a.textContent = 'Ver clase ↗';
+          a.textContent = `Abrir en ${platform} ↗`;
           ph.append(p, a);
           stageMedia.appendChild(ph);
         } else {

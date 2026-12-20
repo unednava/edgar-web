@@ -163,7 +163,15 @@ const expHoverMetric =
                 </div>
                 <div class="art-metric">
                   <span class="art-metric-k mono">VIDEO VERTICAL</span>
-                  <strong class="art-metric-v">{item.duration ? `Ver aquí · ${item.duration}` : 'Reproducir aquí'}</strong>
+                  <strong class="art-metric-v">
+                    {hasInlineVideo
+                      ? item.duration
+                        ? `Ver aquí · ${item.duration}`
+                        : 'Reproducir aquí'
+                      : item.duration
+                        ? `Abrir en ${item.platform ? platformLabels[item.platform] : 'la red'} · ${item.duration}`
+                        : `Abrir en ${item.platform ? platformLabels[item.platform] : 'la red'}`}
+                  </strong>
                 </div>
               </div>
             )}
@@ -1005,37 +1013,30 @@ const expHoverMetric =
     max-height: calc(1.48em * 2);
   }
 
-  /* Pie de tarjeta fuera de <a>: hashtags en 1 línea + fecha + micro-botones */
+  /* Pie de tarjeta fuera de <a>: hashtags en fila propia + fecha y micro-botones debajo */
   .card-foot {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
-    min-height: 52px;
+    min-height: 112px;
     margin-top: auto;
     padding: 10px 16px 14px;
     border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   }
   .tags {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
-    flex: 1;
+    min-height: 52px;
+    align-content: center;
     min-width: 0;
-    overflow: hidden;
-    padding-right: 12px;
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%);
   }
   .tag-btn {
     display: inline-block;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
+    flex: 0 0 auto;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     cursor: pointer;
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
@@ -1051,12 +1052,13 @@ const expHoverMetric =
     font-weight: 700;
   }
   .foot-right {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 6px;
-    flex: none;
+    width: 100%;
   }
   .date {
+    margin-right: auto;
     font-size: 0.72rem;
     color: var(--muted);
     white-space: nowrap;
@@ -1175,10 +1177,19 @@ const expHoverMetric =
     max-height: 1.48em;
   }
   :global([data-view='list']) .card-foot {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 0;
+    width: auto;
+    align-self: center;
     border-top: 0;
     padding: 0;
     margin-top: 0;
     flex: none;
+  }
+  :global([data-view='list']) .foot-right {
+    width: auto;
   }
   :global([data-view='list']) .tags,
   :global([data-view='list']) .date {
