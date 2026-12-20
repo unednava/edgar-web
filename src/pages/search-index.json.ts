@@ -6,6 +6,7 @@ export const GET: APIRoute = async () => {
   const payload = catalog.map((item) => ({
     id: item.id,
     kind: item.kind,
+    pillar: item.pillar,
     title: item.title,
     summary: item.summary,
     date: item.date,

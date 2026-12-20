@@ -1,0 +1,101 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import CatalogExplorer from '../../components/CatalogExplorer.astro';
+import SectionBanner from '../../components/SectionBanner.astro';
+import { site } from '../../data/site';
+import { getCatalog, getAllTags } from '../../lib/catalog';
+
+const all = await getCatalog();
+const courses = all.filter((i) => i.pillar === 'cursos');
+const tags = getAllTags(courses);
+---
+
+<Base
+  title={`Cursos · ${site.name}`}
+  description="Cursos paso a paso con tracklist numerado de clases: campañas, medición y automatizaciones con presupuesto real."
+>
+  <Header />
+  <main id="principal" class="wrap page">
+    <SectionBanner
+      kicker="EDHATSU LAB // CURSOS"
+      title="Cursos paso a paso"
+      lead="Series ordenadas por clase, como un álbum con su propio tracklist numerado. Cada curso se publica clase por clase con video, notas y recursos relacionados."
+      countLabel={courses.length > 0 ? `${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'}` : 'En preparación'}
+      icon="book"
+      cutoutSrc="/collage/cerebro.webp"
+      cutoutWidth={94}
+      cutoutHeight={78}
+    />
+
+    {
+      courses.length > 0 ? (
+        <CatalogExplorer
+          items={courses}
+          tags={tags}
+          hideKindPills={true}
+          placeholder="Buscar en cursos..."
+        />
+      ) : (
+        <div class="empty-course card">
+          <p class="mono status">CURSO EN PREPARACIÓN · GOOGLE ADS</p>
+          <p class="empty-title">El primer curso está listo en borrador para empezar por la Clase 01.</p>
+          <p class="empty-desc">
+            Aquí aparecerán los cursos ordenados con portada, progreso guardado en tu navegador y tracklist numerado
+            clase por clase. Mientras sale la primera clase, puedes explorar los experimentos, videos y recursos
+            descargables.
+          </p>
+          <div class="empty-actions">
+            <a href="/lab/" class="btn btn-primary">
+              Ver el Lab
+            </a>
+            <a href="/recursos/" class="btn btn-ghost">
+              Ver recursos
+            </a>
+          </div>
+        </div>
+      )
+    }
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(24px, 4vw, 44px) clamp(48px, 6vw, 72px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .empty-course {
+    padding: 24px;
+    border-style: dashed;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 64ch;
+  }
+  .status {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .empty-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .empty-desc {
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+</style>

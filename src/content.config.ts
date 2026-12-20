@@ -59,4 +59,33 @@ const bitacora = defineCollection({
   }),
 });
 
-export const collections = { lab, videos, bitacora };
+const courseLessonSchema = z.object({
+  number: z.number().int().positive(), // 1, 2, 3... -> se muestra como 01, 02, 03
+  title: z.string(),
+  duration: z.string().optional(), // ej. "12 min"
+  status: z.enum(['disponible', 'proximamente']).default('proximamente'),
+  summary: z.string().optional(),
+  youtubeId: z.string().optional(),
+  videoUrl: z.string().optional(),
+  notes: z.array(z.string()).default([]),
+  downloadUrl: z.string().optional(),
+  downloadLabel: z.string().optional(),
+  relatedDeck: z.string().optional(), // id de recurso en src/data/shop.ts (ej. 'antes-de-lanzar')
+});
+
+const cursos = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/cursos' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.string(), // YYYY-MM-DD
+    summary: z.string(),
+    status: z.enum(['en-curso', 'completo', 'proximamente']).default('en-curso'),
+    cover: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    lessons: z.array(courseLessonSchema).default([]),
+    featured: z.boolean().default(false),
+    draft: z.boolean().default(false), // borradores internos: no se publican
+  }),
+});
+
+export const collections = { lab, videos, bitacora, cursos };

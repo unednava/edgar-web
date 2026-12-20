@@ -362,9 +362,16 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     const filterCheck = await cdp.eval(`(() => {
       const cards = [...document.querySelectorAll('[data-catalog-card]')];
       const total = cards.length;
+      // 0b. Filtros reales por los 4 pilares (Cursos, Recursos, Lab, Bitácora) y desplegable de # Temas
       document.querySelector('[data-kind-btn="bitacora"]').click();
       const visibleBitacora = cards.filter((c) => getComputedStyle(c).display !== 'none');
-      const hiddenNonBitacora = cards.filter((c) => c.dataset.kind !== 'bitacora' && getComputedStyle(c).display === 'none');
+      const hiddenNonBitacora = cards.filter((c) => c.dataset.pillar !== 'bitacora' && getComputedStyle(c).display === 'none');
+      document.querySelector('[data-kind-btn="lab"]').click();
+      const visibleLab = cards.filter((c) => getComputedStyle(c).display !== 'none');
+      const labHasExpAndVideo =
+        visibleLab.some((c) => c.dataset.kind === 'experimento') && visibleLab.some((c) => c.dataset.kind === 'video');
+      document.querySelector('[data-kind-btn="recursos"]').click();
+      const visibleRecursos = cards.filter((c) => getComputedStyle(c).display !== 'none');
       document.querySelector('[data-kind-btn="todo"]').click();
       const toggle = document.querySelector('[data-tags-toggle]');
       const tagRow = document.querySelector('[data-tag-row]');
@@ -379,16 +386,22 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       return {
         total,
         visibleBitacoraCount: visibleBitacora.length,
-        allVisibleAreBitacora: visibleBitacora.every((c) => c.dataset.kind === 'bitacora'),
+        allVisibleAreBitacora: visibleBitacora.every((c) => c.dataset.pillar === 'bitacora'),
         hiddenNonBitacoraCount: hiddenNonBitacora.length,
+        labHasExpAndVideo,
+        visibleRecursosCount: visibleRecursos.length,
+        allVisibleAreRecursos: visibleRecursos.every((c) => c.dataset.pillar === 'recursos'),
         rowInitiallyHidden,
         rowAfterToggle,
         visibleAfterTag,
         visibleAfterClear,
       };
     })()`);
-    assert.equal(filterCheck.allVisibleAreBitacora, true, 'Al filtrar por Bitácora solo deben verse tarjetas de Bitácora');
-    assert.ok(filterCheck.visibleBitacoraCount >= 1 && filterCheck.hiddenNonBitacoraCount > 0, 'Las tarjetas de otros formatos deben ocultarse con display: none');
+    assert.equal(filterCheck.allVisibleAreBitacora, true, 'Al filtrar por Bitácora solo deben verse tarjetas del pilar Bitácora (notas + Substack)');
+    assert.ok(filterCheck.visibleBitacoraCount >= 2 && filterCheck.hiddenNonBitacoraCount > 0, 'Bitácora debe agrupar notas y Substack, ocultando el resto');
+    assert.equal(filterCheck.labHasExpAndVideo, true, 'Lab debe agrupar Experimentos y Videos conservando sus formatos');
+    assert.equal(filterCheck.allVisibleAreRecursos, true, 'Recursos debe mostrar solo tarjetas del pilar Recursos');
+    assert.ok(filterCheck.visibleRecursosCount >= 3, 'Recursos debe incluir los 3 mazos actuales');
     assert.equal(filterCheck.rowInitiallyHidden, true, 'La fila de temas debe iniciar oculta detrás de # Temas');
     assert.equal(filterCheck.rowAfterToggle, false, 'Pulsar # Temas debe desplegar las etiquetas');
     assert.ok(filterCheck.visibleAfterTag > 0 && filterCheck.visibleAfterTag < filterCheck.total, 'Filtrar por etiqueta debe reducir las tarjetas visibles');
@@ -567,18 +580,26 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       delete document.documentElement.dataset.theme;
       document.getElementById('chat-close')?.click();
 
-      // 4a) Álbum: hashtags en 1 línea y pies alineados en la primera fila de 3 columnas
+      // 4a) Cuadrícula: hashtags en 1 línea con desvanecido suave y pies alineados en la primera fila de 3 columnas
       const visibleCards = [...document.querySelectorAll('[data-catalog-card]')].filter((c) => !c.hidden);
       const tagsNoWrap = visibleCards.every((c) => {
         const t = c.querySelector('.tags');
         const cs = getComputedStyle(t);
-        return cs.flexWrap === 'nowrap' && cs.overflow === 'hidden';
+        const mask = cs.maskImage || cs.webkitMaskImage || '';
+        return cs.flexWrap === 'nowrap' && cs.overflow === 'hidden' && mask.includes('linear-gradient');
       });
       const firstRowFootTops = visibleCards.slice(0, 3).map((c) => Math.round(c.querySelector('.card-foot').getBoundingClientRect().top));
       const firstRowFootAligned = Math.max(...firstRowFootTops) - Math.min(...firstRowFootTops) <= 2;
 
-      // 4b) Tracklist: ↗ en Substack y $0+ en Mazos centrados verticalmente con botones de acción
+      // 4b) Al voltear un mazo y cambiar a Lista, debe volver automáticamente a su portada (sin cuadro blanco)
+      mazoFlipBtn.click();
+      const flippedBeforeList = mazoCard.classList.contains('is-flipped');
       listBtn.click();
+      const unflippedAfterList = !mazoCard.classList.contains('is-flipped');
+      const flipLabelAfterList = mazoFlipBtn.querySelector('[data-deck-flip-label]')?.textContent || '';
+      const viewToggleLabels = [gridBtn.textContent.trim(), listBtn.textContent.trim()];
+
+      // 4c) Lista: ↗ en Substack y $0+ en Mazos centrados verticalmente con botones de acción
       const centerDiff = (row, selector) => {
         const el = row.querySelector(selector);
         const ref = row.querySelector('.cover-play');
@@ -622,6 +643,10 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         chipsNight,
         tagsNoWrap,
         firstRowFootAligned,
+        flippedBeforeList,
+        unflippedAfterList,
+        flipLabelAfterList,
+        viewToggleLabels,
         substackArrowDiff,
         mazoPriceDiff,
         quickPeekCoverage,
@@ -651,8 +676,12 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       assert.ok(st.paddingLeft >= 10 && st.paddingTop >= 5, 'Los chips deben tener padding cómodo');
     }
 
-    assert.equal(partACheck.tagsNoWrap, true, 'Los hashtags en Álbum no deben saltar a 2 líneas');
+    assert.equal(partACheck.tagsNoWrap, true, 'Los hashtags en Cuadrícula deben mantenerse en 1 línea con recorte/desvanecido limpio');
     assert.equal(partACheck.firstRowFootAligned, true, 'El pie de tarjeta y fecha deben quedar alineados en la fila de 3 columnas');
+    assert.equal(partACheck.flippedBeforeList, true, 'El mazo debe voltearse antes de probar el cambio a Lista');
+    assert.equal(partACheck.unflippedAfterList, true, 'Al cambiar a Lista, las tarjetas volteadas deben volver automáticamente a su portada');
+    assert.equal(partACheck.flipLabelAfterList, 'Ver 1 carta', 'Al volver a portada en Lista el botón debe restaurar Ver 1 carta');
+    assert.deepEqual(partACheck.viewToggleLabels, ['Cuadrícula', 'Lista'], 'El selector de vista debe llamarse Cuadrícula / Lista');
     assert.ok(partACheck.substackArrowDiff <= 3, `El ícono ↗ en Tracklist debe alinearse al centro (diff=${partACheck.substackArrowDiff}px)`);
     assert.ok(partACheck.mazoPriceDiff <= 3, `El badge $0+ en Tracklist debe alinearse al centro (diff=${partACheck.mazoPriceDiff}px)`);
 

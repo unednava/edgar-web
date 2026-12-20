@@ -8,21 +8,21 @@ import { site } from '../../data/site';
 import { getCatalog, getAllTags } from '../../lib/catalog';
 
 const all = await getCatalog();
-const logs = all.filter((i) => i.kind === 'bitacora');
+const logs = all.filter((i) => i.pillar === 'bitacora');
 const tags = getAllTags(logs);
 ---
 
 <Base
   title={`Bitácora · ${site.name}`}
-  description="Fuera de turno: notas personales, videojuegos y apuntes sueltos fuera del trabajo de campañas."
+  description="Fuera de turno: notas personales, ensayos de Substack y apuntes del día a día."
 >
   <Header />
   <main id="principal" class="wrap page">
     <SectionBanner
       kicker="> FUERA DE TURNO // BITÁCORA"
-      title="Videojuegos y notas personales"
-      lead="El espacio sin agenda de Edhatsu Lab: cosas que juego, leo o pruebo cuando apago el administrador de anuncios. Esto vive solo aquí y no se manda por correo."
-      countLabel={`${logs.length} ${logs.length === 1 ? 'nota' : 'notas'}`}
+      title="Notas y ensayos de Substack"
+      lead="El espacio sin agenda de Edhatsu Lab: notas personales, apuntes fuera de turno y ensayos largos publicados en Substack."
+      countLabel={`${logs.length} ${logs.length === 1 ? 'entrada' : 'entradas'}`}
       icon="terminal"
       cutoutSrc="/collage/bombilla-estrellas.webp"
       cutoutWidth={88}

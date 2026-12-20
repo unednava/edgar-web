@@ -1,5 +1,5 @@
 ---
-import { site, substack } from '../data/site';
+import { site } from '../data/site';
 import Icon from './Icon.astro';
 
 const pathname = Astro.url.pathname;
@@ -17,16 +17,9 @@ const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.s
     </a>
 
     <div class="links" id="site-menu">
-      <a href="/lab/" data-nav-filter="todo" aria-current={isActive('/lab/') ? 'page' : undefined}>Lab</a>
-      <a href="/videos/" data-nav-filter="video" aria-current={isActive('/videos/') ? 'page' : undefined}>Videos</a>
-      <a href="/recursos/" data-nav-filter="mazo" aria-current={isActive('/recursos/') ? 'page' : undefined}>Mazos</a>
-      {
-        substack && (
-          <a href={substack.home} data-nav-filter="substack" target="_blank" rel="noopener noreferrer" class="ext">
-            Substack <span aria-hidden="true">↗</span>
-          </a>
-        )
-      }
+      <a href="/cursos/" data-nav-filter="cursos" aria-current={isActive('/cursos/') ? 'page' : undefined}>Cursos</a>
+      <a href="/recursos/" data-nav-filter="recursos" aria-current={isActive('/recursos/') ? 'page' : undefined}>Recursos</a>
+      <a href="/lab/" data-nav-filter="lab" aria-current={isActive('/lab/') || isActive('/videos/') ? 'page' : undefined}>Lab</a>
       <a href="/bitacora/" data-nav-filter="bitacora" aria-current={isActive('/bitacora/') ? 'page' : undefined}>Bitácora</a>
       <a href="/sobre-mi/" data-open-about aria-current={isActive('/sobre-mi/') ? 'page' : undefined}>Sobre mí</a>
     </div>

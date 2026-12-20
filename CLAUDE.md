@@ -46,8 +46,13 @@ La web es un **laboratorio técnico abierto, buscable y modal-first**, 100 % est
   abierto de pruebas.» + «Aquí comparto lo que funciona, lo que no y cuánto cuesta.»), tarjeta de última
   publicación, buscador instantáneo + «Preguntar IA», pastillas de formato y tema, feed inicial y bloque
   de Substack al final.
-- **Colecciones:** `src/content/{lab,videos,bitacora}` en Markdown (Astro Content Collections,
-  definidas en `src/content.config.ts`). Los mazos vienen de `src/data/shop.ts` y los ensayos de
+- **Organización en 4 pilares (+ `Todo`):** la navegación, las tarjetas destacadas y los filtros del catálogo se agrupan en 4 secciones claras, alineadas con la analogía musical (publicaciones sueltas = sencillos; cursos ordenados = álbumes con tracklist numerado; interruptor de vista = **Cuadrícula / Lista**):
+  1. **Cursos (`/cursos/`):** series paso a paso con portada tipo disco, progreso guardado en el navegador (`localStorage`), botón «Empezar clase 01» / «Continuar» y tracklist numerado (`01`, `02`, `03`...) con clases disponibles y próximas atenuadas como «Próximamente» sin fechas fijas. En la portada cada curso aparece como una sola tarjeta. Borrador listo: `src/content/cursos/curso-google-ads.md` (`draft: true`).
+  2. **Recursos (`/recursos/`):** antes «Mazos». Reúne los 3 mazos actuales (`antes-de-lanzar`, `campanas-en-claro`, `pideselo-a-la-ia`) y futuros kits, plantillas, checklists o prompts sin romper enlaces.
+  3. **Lab (`/lab/`):** agrupa los **Experimentos** (`EXP-*`) y los **Videos sueltos** (Reels, TikTok, YouTube), conservando sus etiquetas propias por formato (`/videos/` sigue activo como directorio).
+  4. **Bitácora (`/bitacora/`):** agrupa las **Notas** («Fuera de turno») y los **ensayos de Substack** (conservando su indicador de Substack `↗`).
+- **Colecciones:** `src/content/{cursos,lab,videos,bitacora}` en Markdown (Astro Content Collections,
+  definidas en `src/content.config.ts`). Los recursos/mazos vienen de `src/data/shop.ts` y los ensayos de
   Substack de `src/data/blog.ts` (RSS en compilación). Los archivos con `draft: true` se filtran en
   `getCatalog()` y en `getStaticPaths`.
 - **Fichas con botón «Copiar para IA» (`CopyForAI.astro`):** cada ficha ofrece un resumen en
@@ -163,7 +168,8 @@ monoespaciados, y dos atmósferas reales que cambian con el tema.
 | Mazos: textos, precio (`Gratis` / `$0+`), Gumroad| `src/data/shop.ts`              |
 | Catálogo unificado y etiquetas (`getCatalog`)    | `src/lib/catalog.ts`            |
 | Índice estático de búsqueda                      | `src/pages/search-index.json.ts` → `/search-index.json` |
-| Colecciones de contenido                         | `src/content.config.ts` y `src/content/{lab,videos,bitacora}/*.md` |
+| Colecciones de contenido                         | `src/content.config.ts` y `src/content/{cursos,lab,videos,bitacora}/*.md` |
+| Cursos paso a paso (borrador Google Ads)         | `src/content/cursos/<id>.md`, `src/pages/cursos/index.astro`, `src/pages/cursos/[id].astro` |
 | Entrada de video (YouTube, TikTok, Reels)        | `src/content/videos/<id>.md`    |
 | Experimento del Lab                              | `src/content/lab/<id>.md`       |
 | Entrada de bitácora («Fuera de turno»)          | `src/content/bitacora/<id>.md`  |

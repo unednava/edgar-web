@@ -1,7 +1,7 @@
 ---
 // Explorador interactivo del laboratorio: buscador unificado + pastillas deslizables por formato y tema.
 // Funciona 100 % en el navegador sin dependencias externas.
-import type { CatalogItem, CatalogKind } from '../lib/catalog';
+import type { CatalogItem, CatalogKind, CatalogPillar } from '../lib/catalog';
 import CatalogCard from './CatalogCard.astro';
 import Icon from './Icon.astro';
 
@@ -10,7 +10,7 @@ interface Props {
   tags: string[];
   initialLimit?: number;
   showArchiveLink?: boolean;
-  defaultKind?: CatalogKind | 'todo';
+  defaultKind?: CatalogPillar | CatalogKind | 'todo';
   hideKindPills?: boolean;
   placeholder?: string;
 }
@@ -22,17 +22,16 @@ const {
   showArchiveLink = false,
   defaultKind = 'todo',
   hideKindPills = false,
-  placeholder = 'Buscar experimentos, videos, mazos o temas (ej. MetaAds, IA)...',
+  placeholder = 'Buscar cursos, recursos, experimentos, videos o temas...',
 } = Astro.props;
 
-type FormatIcon = 'grid' | 'flask' | 'play' | 'layers' | 'article' | 'terminal';
+type FormatIcon = 'grid' | 'book' | 'layers' | 'flask' | 'terminal';
 
-const formats: { id: CatalogKind | 'todo'; label: string; icon: FormatIcon }[] = [
+const formats: { id: CatalogPillar | 'todo'; label: string; icon: FormatIcon }[] = [
   { id: 'todo', label: 'Todo', icon: 'grid' },
-  { id: 'experimento', label: 'Experimentos', icon: 'flask' },
-  { id: 'video', label: 'Videos', icon: 'play' },
-  { id: 'mazo', label: 'Mazos', icon: 'layers' },
-  { id: 'substack', label: 'Substack', icon: 'article' },
+  { id: 'cursos', label: 'Cursos', icon: 'book' },
+  { id: 'recursos', label: 'Recursos', icon: 'layers' },
+  { id: 'lab', label: 'Lab', icon: 'flask' },
   { id: 'bitacora', label: 'Bitácora', icon: 'terminal' },
 ];
 
@@ -128,20 +127,20 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
           class="view-btn active mono"
           data-view-btn="grid"
           aria-pressed="true"
-          title="Vista Álbum (carátulas)"
+          title="Vista Cuadrícula"
         >
           <Icon name="grid" size={14} />
-          <span>Álbum</span>
+          <span>Cuadrícula</span>
         </button>
         <button
           type="button"
           class="view-btn mono"
           data-view-btn="list"
           aria-pressed="false"
-          title="Vista Tracklist (lista compacta)"
+          title="Vista Lista"
         >
           <Icon name="list" size={14} />
-          <span>Tracklist</span>
+          <span>Lista</span>
         </button>
       </div>
       {
@@ -436,8 +435,22 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
     const cardGrid = root.querySelector<HTMLElement>('[data-card-grid]');
     const cards = [...root.querySelectorAll<HTMLElement>('[data-catalog-card]')];
 
+    function resetFlippedDecks() {
+      for (const card of cards) {
+        if (!card.classList.contains('is-flipped')) continue;
+        card.classList.remove('is-flipped');
+        const flipBtn = card.querySelector<HTMLButtonElement>('[data-deck-flip]');
+        if (flipBtn) {
+          flipBtn.setAttribute('aria-pressed', 'false');
+          const lbl = flipBtn.querySelector<HTMLElement>('[data-deck-flip-label]');
+          if (lbl) lbl.textContent = 'Ver 1 carta';
+        }
+      }
+    }
+
     function setView(mode: 'grid' | 'list', persist = true) {
       if (!cardGrid) return;
+      if (mode === 'list') resetFlippedDecks();
       cardGrid.dataset.view = mode;
       for (const vb of viewBtns) {
         const isAct = vb.dataset.viewBtn === mode;
@@ -624,10 +637,11 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
 
       for (const card of cards) {
         const cardKind = card.dataset.kind ?? '';
+        const cardPillar = card.dataset.pillar ?? '';
         const cardTags = (card.dataset.tags ?? '').split(',').filter(Boolean);
         const search = card.dataset.search ?? '';
 
-        const matchKind = activeKind === 'todo' || cardKind === activeKind;
+        const matchKind = activeKind === 'todo' || cardPillar === activeKind || cardKind === activeKind;
         const matchTag = !activeTag || cardTags.includes(activeTag);
         const matchQuery = !q || search.includes(q);
         const matches = matchKind && matchTag && matchQuery;

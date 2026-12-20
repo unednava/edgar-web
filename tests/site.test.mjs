@@ -21,10 +21,11 @@ function readHtml(rel) {
   return fs.readFileSync(path.join(distDir, rel), 'utf8');
 }
 
-test('genera las 19 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
+test('genera las 20 páginas esperadas, el sitemap, el índice de búsqueda y la redirección de mentorías', () => {
   const expected = [
     'index.html',
     '404.html',
+    path.join('cursos', 'index.html'),
     path.join('lab', 'index.html'),
     path.join('lab', 'velocidad-landing-vs-anuncio', 'index.html'),
     path.join('videos', 'index.html'),
@@ -48,7 +49,7 @@ test('genera las 19 páginas esperadas, el sitemap, el índice de búsqueda y la
   for (const rel of expected) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Falta ${rel} en dist/`);
   }
-  assert.equal(htmlFiles.length, 19, `Se esperaban 19 páginas HTML y se generaron ${htmlFiles.length}`);
+  assert.equal(htmlFiles.length, 20, `Se esperaban 20 páginas HTML y se generaron ${htmlFiles.length}`);
 
   assert.ok(
     !fs.existsSync(path.join(distDir, 'mentorias', 'index.html')),
@@ -144,9 +145,11 @@ test('la portada muestra el buscador, filtros de formato, etiqueta EDHATSU LAB y
   const html = readHtml('index.html');
 
   assert.match(html, /data-search-input/, 'La portada no tiene el buscador instantáneo');
-  for (const kind of ['todo', 'experimento', 'video', 'mazo', 'substack', 'bitacora']) {
-    assert.match(html, new RegExp(`data-kind-btn="${kind}"`), `Falta el filtro de formato ${kind} en la portada`);
+  for (const pillar of ['todo', 'cursos', 'recursos', 'lab', 'bitacora']) {
+    assert.match(html, new RegExp(`data-kind-btn="${pillar}"`), `Falta el filtro de pilar ${pillar} en la portada`);
   }
+  assert.ok(html.includes('Cuadrícula'), 'Falta el botón de vista Cuadrícula');
+  assert.ok(html.includes('Lista'), 'Falta el botón de vista Lista');
   assert.ok(html.includes('EDHATSU LAB'), 'La portada no muestra la etiqueta EDHATSU LAB');
   assert.match(html, /Substack/i, 'La portada no incluye el bloque de Substack');
   assert.match(html, /sin calendario fijo/i, 'El bloque de Substack debe dejar claro que no hay calendario fijo');

@@ -5,54 +5,59 @@ import Footer from '../components/Footer.astro';
 import CatalogExplorer from '../components/CatalogExplorer.astro';
 import Icon from '../components/Icon.astro';
 import { site, newsletter, substack } from '../data/site';
-import { getCatalog, getAllTags, kindLabels, formatShortDate, type CatalogKind } from '../lib/catalog';
+import { getCatalog, getAllTags, kindLabels, formatShortDate, type CatalogKind, type CatalogPillar } from '../lib/catalog';
 
 const catalog = await getCatalog();
 const tags = getAllTags(catalog);
 const latest = catalog[0];
 
-const countByKind = (kind: CatalogKind) => catalog.filter((i) => i.kind === kind).length;
+const countByPillar = (pillar: CatalogPillar) => catalog.filter((i) => i.pillar === pillar).length;
 const firstVideoCover = catalog.find((i) => i.kind === 'video' && i.cover)?.cover ?? '/collage/megafono.webp';
 const firstMazoCover = catalog.find((i) => i.kind === 'mazo' && i.cover)?.cover ?? '/recursos/antes-de-lanzar.webp';
+const firstCourseCover = catalog.find((i) => i.kind === 'curso' && i.cover)?.cover;
+const courseCount = countByPillar('cursos');
+const resourceCount = countByPillar('recursos');
+const labCount = countByPillar('lab');
+const logCount = countByPillar('bitacora');
 
 const formatCards: {
-  kind: CatalogKind;
+  pillar: CatalogPillar;
   title: string;
   count: string;
-  icon: 'play' | 'layers' | 'flask' | 'terminal';
+  icon: 'book' | 'layers' | 'flask' | 'terminal';
   thumb: string;
   isCutout?: boolean;
   tone: 'video' | 'mazo' | 'exp' | 'log';
 }[] = [
   {
-    kind: 'video',
-    title: 'Videos',
-    count: `${countByKind('video')} ${countByKind('video') === 1 ? 'video' : 'videos'}`,
-    icon: 'play',
-    thumb: firstVideoCover,
+    pillar: 'cursos',
+    title: 'Cursos',
+    count: courseCount > 0 ? `${courseCount} ${courseCount === 1 ? 'curso' : 'cursos'}` : 'En preparación',
+    icon: 'book',
+    thumb: firstCourseCover ?? '/collage/cerebro.webp',
+    isCutout: !firstCourseCover,
     tone: 'video',
   },
   {
-    kind: 'mazo',
-    title: 'Mazos',
-    count: `${countByKind('mazo')} ${countByKind('mazo') === 1 ? 'mazo' : 'mazos'}`,
+    pillar: 'recursos',
+    title: 'Recursos',
+    count: `${resourceCount} ${resourceCount === 1 ? 'recurso' : 'recursos'}`,
     icon: 'layers',
     thumb: firstMazoCover,
     tone: 'mazo',
   },
   {
-    kind: 'experimento',
-    title: 'Experimentos',
-    count: `${countByKind('experimento')} ${countByKind('experimento') === 1 ? 'prueba' : 'pruebas'}`,
+    pillar: 'lab',
+    title: 'Lab',
+    count: `${labCount} ${labCount === 1 ? 'ficha' : 'fichas'}`,
     icon: 'flask',
-    thumb: '/collage/lupa.webp',
-    isCutout: true,
+    thumb: firstVideoCover,
     tone: 'exp',
   },
   {
-    kind: 'bitacora',
+    pillar: 'bitacora',
     title: 'Bitácora',
-    count: `${countByKind('bitacora')} ${countByKind('bitacora') === 1 ? 'nota' : 'notas'}`,
+    count: `${logCount} ${logCount === 1 ? 'entrada' : 'entradas'}`,
     icon: 'terminal',
     thumb: '/collage/bombilla-estrellas.webp',
     isCutout: true,
@@ -60,7 +65,8 @@ const formatCards: {
   },
 ];
 
-const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'article' | 'terminal'> = {
+const latestIconByKind: Record<CatalogKind, 'book' | 'flask' | 'play' | 'layers' | 'article' | 'terminal'> = {
+  curso: 'book',
   experimento: 'flask',
   video: 'play',
   mazo: 'layers',
@@ -112,7 +118,7 @@ const latestIconByKind: Record<CatalogKind, 'flask' | 'play' | 'layers' | 'artic
             <button
               type="button"
               class:list={['format-tile', `ft-${fc.tone}`]}
-              data-jump-kind={fc.kind}
+              data-jump-kind={fc.pillar}
               aria-pressed="false"
             >
               <span class="ft-top">

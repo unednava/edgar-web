@@ -7,6 +7,7 @@ import {
   getCatalog,
   platformLabels,
   statusLabels,
+  courseStatusLabels,
   formatShortDate,
 } from '../lib/catalog';
 import { site, about, journey, brands, substack } from '../data/site';
@@ -37,6 +38,7 @@ const modalPayload = JSON.stringify({
     platformLabel: item.platform ? platformLabels[item.platform] : undefined,
     altPlatformLabel: item.altPlatform ? platformLabels[item.altPlatform] : undefined,
     statusLabel: item.status ? statusLabels[item.status] : undefined,
+    courseStatusLabel: item.courseStatus ? courseStatusLabels[item.courseStatus] : undefined,
   })),
   about: aboutData,
 }).replace(/</g, '\\u003c');
@@ -747,7 +749,7 @@ const modalPayload = JSON.stringify({
 
   interface ModalItem {
     id: string;
-    kind: 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
+    kind: 'curso' | 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
     title: string;
     summary: string;
     date: string;
@@ -759,6 +761,11 @@ const modalPayload = JSON.stringify({
     code?: string;
     status?: 'funciono' | 'fallo' | 'en-curso';
     statusLabel?: string;
+    courseStatus?: 'en-curso' | 'completo' | 'proximamente';
+    courseStatusLabel?: string;
+    lessonCount?: number;
+    availableLessonCount?: number;
+    lessonsPreview?: { number: number; title: string; duration?: string; status: 'disponible' | 'proximamente' }[];
     cost?: string;
     hypothesis?: string;
     result?: string;
@@ -1155,7 +1162,18 @@ const modalPayload = JSON.stringify({
       if (bodyEl) bodyEl.scrollTop = 0;
 
       // Cabecera según tipo
-      if (item.kind === 'mazo') {
+      if (item.kind === 'curso') {
+        badgesEl.append(document.createTextNode('CURSO'));
+        if (item.courseStatusLabel) badgesEl.append(makeBadge(item.courseStatusLabel, 'm-badge-hl'));
+        if (typeof item.availableLessonCount === 'number') {
+          badgesEl.append(
+            makeBadge(
+              `${item.availableLessonCount} ${item.availableLessonCount === 1 ? 'clase disponible' : 'clases disponibles'}`,
+              'm-badge-soft',
+            ),
+          );
+        }
+      } else if (item.kind === 'mazo') {
         badgesEl.append(document.createTextNode(item.formatLabel ? `MAZO · ${item.formatLabel}` : 'MAZO'));
         if (item.priceLabel) badgesEl.append(makeBadge(item.priceLabel === '$0+' ? 'GRATIS / $0+' : item.priceLabel, 'm-badge-hl'));
       } else if (item.kind === 'video') {
@@ -1187,7 +1205,27 @@ const modalPayload = JSON.stringify({
       }
 
       // Cuerpo según tipo
-      if (item.kind === 'mazo') {
+      if (item.kind === 'curso') {
+        const box = document.createElement('div');
+        box.className = 'm-box';
+        const bh = document.createElement('div');
+        bh.className = 'm-box-head';
+        bh.textContent = 'TRACKLIST DEL CURSO';
+        box.appendChild(bh);
+        if (item.lessonsPreview && item.lessonsPreview.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'm-bullets';
+          for (const l of item.lessonsPreview) {
+            const li = document.createElement('li');
+            const num = String(l.number).padStart(2, '0');
+            li.textContent = `${num}. ${l.title}${l.status === 'proximamente' ? ' · Próximamente' : l.duration ? ` · ${l.duration}` : ''}`;
+            ul.appendChild(li);
+          }
+          box.appendChild(ul);
+        }
+        contentEl.appendChild(box);
+        ctasEl.appendChild(makeLink('Abrir curso →', item.href, 'btn btn-primary', false));
+      } else if (item.kind === 'mazo') {
         renderDeckInteractive(item);
         if (item.gumroad) {
           ctasEl.appendChild(
@@ -1387,7 +1425,7 @@ const modalPayload = JSON.stringify({
         }
       }
 
-      if (!item.external) {
+      if (!item.external && item.kind !== 'curso') {
         ctasEl.appendChild(makeLink('Ver ficha completa →', item.href, 'btn btn-ghost', false));
       }
 

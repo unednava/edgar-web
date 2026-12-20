@@ -5,7 +5,15 @@ import { getCollection } from 'astro:content';
 import { products, formatPrice, productUrl, whatsappLink, type SampleCard } from '../data/shop';
 import { latestPosts } from '../data/blog';
 
-export type CatalogKind = 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
+export type CatalogKind = 'curso' | 'experimento' | 'video' | 'mazo' | 'substack' | 'bitacora';
+export type CatalogPillar = 'cursos' | 'recursos' | 'lab' | 'bitacora';
+
+export interface CourseLessonPreview {
+  number: number;
+  title: string;
+  duration?: string;
+  status: 'disponible' | 'proximamente';
+}
 
 export interface RelatedItem {
   id: string;
@@ -17,6 +25,7 @@ export interface RelatedItem {
 export interface CatalogItem {
   id: string;
   kind: CatalogKind;
+  pillar: CatalogPillar;
   title: string;
   summary: string;
   date: string; // YYYY-MM-DD
@@ -26,6 +35,10 @@ export interface CatalogItem {
   // Metadatos específicos según el tipo de ficha
   code?: string; // EXP-001
   status?: 'funciono' | 'fallo' | 'en-curso';
+  courseStatus?: 'en-curso' | 'completo' | 'proximamente';
+  lessonCount?: number;
+  availableLessonCount?: number;
+  lessonsPreview?: CourseLessonPreview[];
   cost?: string;
   hypothesis?: string;
   result?: string;
@@ -87,11 +100,25 @@ function parseMarkdownCompact(raw: string | undefined): { paragraphs: string[]; 
 }
 
 export const kindLabels: Record<CatalogKind, string> = {
+  curso: 'Curso',
   experimento: 'Experimento',
   video: 'Video',
-  mazo: 'Mazo',
+  mazo: 'Recurso',
   substack: 'Substack',
   bitacora: 'Bitácora',
+};
+
+export const pillarLabels: Record<CatalogPillar, string> = {
+  cursos: 'Cursos',
+  recursos: 'Recursos',
+  lab: 'Lab',
+  bitacora: 'Bitácora',
+};
+
+export const courseStatusLabels: Record<'en-curso' | 'completo' | 'proximamente', string> = {
+  'en-curso': 'En curso',
+  completo: 'Completo',
+  proximamente: 'Próximamente',
 };
 
 export const statusLabels: Record<'funciono' | 'fallo' | 'en-curso', string> = {
@@ -107,13 +134,77 @@ export const platformLabels: Record<'youtube' | 'tiktok' | 'instagram', string> 
 };
 
 export async function getCatalog(): Promise<CatalogItem[]> {
-  const [labEntries, videoEntries, logEntries] = await Promise.all([
+  const [courseEntries, labEntries, videoEntries, logEntries] = await Promise.all([
+    getCollection('cursos', (entry) => !entry.data.draft),
     getCollection('lab', (entry) => !entry.data.draft),
     getCollection('videos'),
     getCollection('bitacora', (entry) => !entry.data.draft),
   ]);
 
   const items: CatalogItem[] = [];
+
+  for (const entry of courseEntries) {
+    const d = entry.data;
+    const { paragraphs, bullets } = parseMarkdownCompact(entry.body);
+    const sortedLessons = [...d.lessons].sort((a, b) => a.number - b.number);
+    const availableCount = sortedLessons.filter((l) => l.status === 'disponible').length;
+    const lessonLines = sortedLessons.map(
+      (l) => `${String(l.number).padStart(2, '0')}. ${l.title}${l.status === 'proximamente' ? ' (Próximamente)' : l.duration ? ` (${l.duration})` : ''}`,
+    );
+    const copyText = [
+      `# Curso: ${d.title}`,
+      `Estado: ${courseStatusLabels[d.status]} · ${availableCount} ${availableCount === 1 ? 'clase disponible' : 'clases disponibles'}`,
+      '',
+      d.summary,
+      ...(lessonLines.length ? ['', '## Tracklist de clases', ...lessonLines.map((l) => `- ${l}`)] : []),
+      '',
+      `Fuente: Edhatsu Lab (/cursos/${entry.id}/)`,
+    ].join('\n');
+    const readText = [
+      `Curso ${d.title}. ${courseStatusLabels[d.status]}.`,
+      d.summary,
+      ...paragraphs,
+      ...sortedLessons.map((l) => `Clase ${l.number}: ${l.title}`),
+    ].join('. ');
+
+    items.push({
+      id: `curso-${entry.id}`,
+      kind: 'curso',
+      pillar: 'cursos',
+      title: d.title,
+      summary: d.summary,
+      date: d.date,
+      href: `/cursos/${entry.id}/`,
+      external: false,
+      tags: d.tags,
+      courseStatus: d.status,
+      lessonCount: sortedLessons.length,
+      availableLessonCount: availableCount,
+      lessonsPreview: sortedLessons.map((l) => ({
+        number: l.number,
+        title: l.title,
+        duration: l.duration,
+        status: l.status,
+      })),
+      cover: d.cover,
+      featured: d.featured,
+      bodyParagraphs: paragraphs,
+      bullets: bullets.length ? bullets : lessonLines.slice(0, 5),
+      copyText,
+      readText,
+      searchText: [
+        'curso',
+        d.title,
+        d.summary,
+        courseStatusLabels[d.status],
+        d.tags.join(' '),
+        sortedLessons.map((l) => l.title).join(' '),
+        entry.body ?? '',
+      ]
+        .join(' ')
+        .toLowerCase(),
+    });
+  }
 
   for (const entry of labEntries) {
     const d = entry.data;
@@ -134,6 +225,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     items.push({
       id: `lab-${entry.id}`,
       kind: 'experimento',
+      pillar: 'lab',
       title: d.title,
       summary: d.summary,
       date: d.date,
@@ -191,6 +283,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     items.push({
       id: `video-${entry.id}`,
       kind: 'video',
+      pillar: 'lab',
       title: d.title,
       summary: d.summary,
       date: d.date,
@@ -244,6 +337,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     items.push({
       id: `mazo-${p.id}`,
       kind: 'mazo',
+      pillar: 'recursos',
       title: p.title,
       summary: p.description,
       date: p.date,
@@ -285,6 +379,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     items.push({
       id: `substack-${post.url.split('/').filter(Boolean).pop() ?? 'post'}`,
       kind: 'substack',
+      pillar: 'bitacora',
       title: post.title,
       summary: excerpt,
       date: post.date || '2026-11-01',
@@ -316,6 +411,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
     items.push({
       id: `bitacora-${entry.id}`,
       kind: 'bitacora',
+      pillar: 'bitacora',
       title: d.title,
       summary: d.summary,
       date: d.date,

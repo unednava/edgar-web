@@ -1,0 +1,892 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import CopyForAI from '../../components/CopyForAI.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../data/site';
+import { products, productUrl, formatPrice } from '../../data/shop';
+import { courseStatusLabels, formatShortDate } from '../../lib/catalog';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('cursos', (e) => !e.data.draft);
+  return entries.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const sortedLessons = [...d.lessons].sort((a, b) => a.number - b.number);
+const availableLessons = sortedLessons.filter((l) => l.status === 'disponible');
+const firstAvailable = availableLessons[0];
+
+const enrichedLessons = sortedLessons.map((lesson) => {
+  const deck = lesson.relatedDeck ? products.find((p) => p.id === lesson.relatedDeck) : undefined;
+  return {
+    ...lesson,
+    numLabel: String(lesson.number).padStart(2, '0'),
+    relatedDeckHref: deck ? productUrl(deck) : undefined,
+    relatedDeckTitle: deck ? deck.title : undefined,
+    relatedDeckPrice: deck ? formatPrice(deck) : undefined,
+  };
+});
+
+const coursePayload = JSON.stringify({
+  courseId: entry.id,
+  lessons: enrichedLessons,
+}).replace(/</g, '\\u003c');
+
+const copyText = [
+  `# Curso: ${d.title}`,
+  `Estado: ${courseStatusLabels[d.status]} · ${availableLessons.length} ${availableLessons.length === 1 ? 'clase disponible' : 'clases disponibles'}`,
+  '',
+  d.summary,
+  '',
+  '## Tracklist',
+  ...enrichedLessons.map(
+    (l) => `- ${l.numLabel}. ${l.title}${l.status === 'proximamente' ? ' (Próximamente)' : l.duration ? ` (${l.duration})` : ''}`,
+  ),
+  '',
+  `URL: ${new URL(`/cursos/${entry.id}/`, Astro.site).href}`,
+].join('\n');
+---
+
+<Base title={`${d.title} · Cursos · ${site.name}`} description={d.summary} image={d.cover}>
+  <Header />
+  <main id="principal" class="wrap course-page" data-course-root data-course-id={entry.id}>
+    <nav class="crumb mono" aria-label="Ruta">
+      <a href="/">Edhatsu Lab</a>
+      <span aria-hidden="true">/</span>
+      <a href="/cursos/">Cursos</a>
+      <span aria-hidden="true">/</span>
+      <span>{d.title}</span>
+    </nav>
+
+    <!-- Portada del curso (cabecera estilo disco) -->
+    <header class="course-hero card">
+      <div class="album-art">
+        {
+          d.cover ? (
+            <img src={d.cover} alt={d.title} loading="eager" decoding="async" />
+          ) : (
+            <div class="album-art-fallback" aria-hidden="true">
+              <span class="album-kicker mono">EDHATSU LAB · CURSO</span>
+              <span class="album-icon"><Icon name="book" size={44} /></span>
+              <span class="album-sub mono">{courseStatusLabels[d.status].toUpperCase()}</span>
+            </div>
+          )
+        }
+      </div>
+
+      <div class="hero-info">
+        <div class="hero-badges mono">
+          <span class="pill-kind">
+            <Icon name="book" size={12} />
+            CURSO
+          </span>
+          <span class="stamp stamp-wip">{courseStatusLabels[d.status]}</span>
+          <span class="hero-date">{formatShortDate(d.date)}</span>
+        </div>
+
+        <h1 class="course-title">{d.title}</h1>
+        <p class="course-summary">{d.summary}</p>
+
+        {
+          d.tags.length > 0 && (
+            <div class="hero-tags">
+              {d.tags.map((t) => (
+                <span class="tag">#{t}</span>
+              ))}
+            </div>
+          )
+        }
+
+        <div class="progress-box">
+          <div class="progress-head mono">
+            <span data-course-progress-label>
+              0 de {availableLessons.length} {availableLessons.length === 1 ? 'clase vista' : 'clases vistas'}
+            </span>
+            <span data-course-progress-pct>0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" data-course-progress-fill style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          {
+            firstAvailable ? (
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-course-start
+                data-first-lesson={firstAvailable.number}
+              >
+                <Icon name="play" size={15} />
+                <span data-course-start-label>Empezar clase {String(firstAvailable.number).padStart(2, '0')}</span>
+              </button>
+            ) : (
+              <span class="btn btn-ghost is-disabled">Próximamente</span>
+            )
+          }
+          <CopyForAI markdown={copyText} />
+        </div>
+      </div>
+    </header>
+
+    <!-- Visor de clase activa -->
+    <section class="lesson-stage card" id="lesson-stage" data-lesson-stage hidden aria-live="polite">
+      <div class="stage-head">
+        <div class="stage-meta mono">
+          <span class="stage-num" data-stage-num>CLASE 01</span>
+          <span class="stage-dur" data-stage-dur></span>
+        </div>
+        <button type="button" class="done-btn mono" data-stage-toggle-done aria-pressed="false">
+          <Icon name="check" size={14} />
+          <span data-stage-done-label>Marcar como vista</span>
+        </button>
+      </div>
+
+      <h2 class="stage-title" data-stage-title></h2>
+      <p class="stage-summary" data-stage-summary></p>
+
+      <div class="stage-media" data-stage-media></div>
+
+      <div class="stage-notes" data-stage-notes-wrap hidden>
+        <h3 class="mono stage-subhead">NOTAS DE LA CLASE</h3>
+        <ul class="notes-list" data-stage-notes></ul>
+      </div>
+
+      <div class="stage-resources" data-stage-resources hidden></div>
+    </section>
+
+    <!-- Tracklist numerado -->
+    <section class="tracklist-section" aria-labelledby="tracklist-title">
+      <div class="tracklist-head">
+        <h2 id="tracklist-title">Tracklist de clases</h2>
+        <p class="mono tracklist-count">
+          {availableLessons.length} {availableLessons.length === 1 ? 'disponible' : 'disponibles'}
+          {sortedLessons.length > availableLessons.length ? ` · ${sortedLessons.length - availableLessons.length} próximamente` : ''}
+        </p>
+      </div>
+
+      <ol class="tracklist card">
+        {
+          enrichedLessons.map((lesson) =>
+            lesson.status === 'disponible' ? (
+              <li class="track-row" data-track-item={lesson.number}>
+                <button
+                  type="button"
+                  class="track-btn"
+                  data-select-lesson={lesson.number}
+                  aria-pressed="false"
+                >
+                  <span class="track-num mono">{lesson.numLabel}</span>
+                  <span class="track-copy">
+                    <strong class="track-title">{lesson.title}</strong>
+                    {lesson.summary && <span class="track-sub">{lesson.summary}</span>}
+                  </span>
+                  <span class="track-right mono">
+                    {lesson.duration && <span class="track-dur">{lesson.duration}</span>}
+                    <span class="track-check" data-track-check={lesson.number} aria-label="Clase vista" hidden>
+                      ✓
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ) : (
+              <li class="track-row is-upcoming" aria-disabled="true">
+                <div class="track-upcoming">
+                  <span class="track-num mono">{lesson.numLabel}</span>
+                  <span class="track-copy">
+                    <strong class="track-title">{lesson.title}</strong>
+                  </span>
+                  <span class="upcoming-pill mono">Próximamente</span>
+                </div>
+              </li>
+            ),
+          )
+        }
+      </ol>
+    </section>
+
+    <section class="course-body prose">
+      <Content />
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<script type="application/json" id="course-data" set:html={coursePayload} />
+
+<style>
+  .course-page {
+    padding-block: clamp(22px, 4vw, 40px) clamp(52px, 7vw, 80px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .crumb a {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .crumb a:hover {
+    text-decoration: underline;
+    color: var(--ink);
+  }
+
+  /* Cabecera tipo portada de disco */
+  .course-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px;
+    align-items: center;
+  }
+  .album-art {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .album-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .album-art-fallback {
+    width: 100%;
+    height: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(var(--dot) 1px, transparent 1px),
+      linear-gradient(145deg, var(--surface) 15%, color-mix(in srgb, var(--hl) 24%, var(--surface)) 100%);
+    background-size: 16px 16px, auto;
+  }
+  .album-kicker,
+  .album-sub {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .album-icon {
+    color: var(--ink);
+    opacity: 0.82;
+  }
+
+  .hero-info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+  }
+  .pill-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--hl) 30%, var(--surface-2));
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .hero-date {
+    color: var(--muted);
+  }
+  .course-title {
+    font-size: clamp(1.5rem, 3.2vw, 2.15rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+  }
+  .course-summary {
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 60ch;
+  }
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .progress-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 420px;
+  }
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .progress-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--hl);
+    transition: width 220ms var(--ease-out);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .is-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* Visor de clase activa */
+  .lesson-stage {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lesson-stage[hidden] {
+    display: none;
+  }
+  .stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .stage-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .stage-num {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--hl);
+    color: #141414;
+  }
+  .done-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .done-btn:hover {
+    border-color: var(--field-border);
+  }
+  .done-btn[aria-pressed='true'] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #ffffff;
+  }
+  .stage-title {
+    font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+    line-height: 1.25;
+    font-weight: 800;
+  }
+  .stage-summary {
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .stage-media :global(.course-video-box) {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0e1013;
+  }
+  .stage-media :global(.course-video-box img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0.88;
+  }
+  .stage-media :global(.course-video-play) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: fit-content;
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--hl);
+    color: #141414;
+    font: 800 0.9rem/1 var(--font);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .stage-media :global(.course-video-box iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .stage-media :global(.video-placeholder) {
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px dashed var(--line);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stage-subhead {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .notes-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .stage-resources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .stage-resources[hidden],
+  .stage-notes[hidden] {
+    display: none;
+  }
+
+  /* Tracklist numerado */
+  .tracklist-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tracklist-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tracklist-head h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .tracklist-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .tracklist {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .track-btn,
+  .track-upcoming {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+  }
+  .track-btn {
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .track-btn:hover {
+    background: var(--surface-2);
+  }
+  .track-btn.is-active {
+    background: color-mix(in srgb, var(--hl) 16%, var(--surface));
+    border-color: color-mix(in srgb, var(--hl) 75%, var(--line));
+  }
+  .track-num {
+    flex: none;
+    width: 30px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .track-btn.is-active .track-num {
+    color: var(--ink);
+  }
+  .track-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .track-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .track-sub {
+    font-size: 0.84rem;
+    color: var(--ink-2);
+    line-height: 1.4;
+  }
+  .track-right {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .track-check {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 800;
+  }
+  .track-check[hidden] {
+    display: none;
+  }
+  .track-row.is-upcoming {
+    opacity: 0.58;
+  }
+  .upcoming-pill {
+    flex: none;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .course-body {
+    max-width: 68ch;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+
+  @media (max-width: 760px) {
+    .course-hero {
+      grid-template-columns: 1fr;
+    }
+    .album-art {
+      max-width: 240px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-fill {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  interface EnrichedLesson {
+    number: number;
+    numLabel: string;
+    title: string;
+    duration?: string;
+    status: 'disponible' | 'proximamente';
+    summary?: string;
+    youtubeId?: string;
+    videoUrl?: string;
+    notes: string[];
+    downloadUrl?: string;
+    downloadLabel?: string;
+    relatedDeckHref?: string;
+    relatedDeckTitle?: string;
+    relatedDeckPrice?: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-course-root]');
+  const dataEl = document.getElementById('course-data');
+
+  if (root && dataEl) {
+    const parsed = JSON.parse(dataEl.textContent || '{}') as {
+      courseId: string;
+      lessons: EnrichedLesson[];
+    };
+    const storageKey = `edhatsu_course_progress:${parsed.courseId}`;
+    const available = parsed.lessons.filter((l) => l.status === 'disponible');
+    const lessonMap = new Map(available.map((l) => [l.number, l]));
+
+    const progressLabel = root.querySelector<HTMLElement>('[data-course-progress-label]');
+    const progressPct = root.querySelector<HTMLElement>('[data-course-progress-pct]');
+    const progressFill = root.querySelector<HTMLElement>('[data-course-progress-fill]');
+    const startBtn = root.querySelector<HTMLButtonElement>('[data-course-start]');
+    const startLabel = root.querySelector<HTMLElement>('[data-course-start-label]');
+
+    const stage = root.querySelector<HTMLElement>('[data-lesson-stage]');
+    const stageNum = root.querySelector<HTMLElement>('[data-stage-num]');
+    const stageDur = root.querySelector<HTMLElement>('[data-stage-dur]');
+    const stageTitle = root.querySelector<HTMLElement>('[data-stage-title]');
+    const stageSummary = root.querySelector<HTMLElement>('[data-stage-summary]');
+    const stageMedia = root.querySelector<HTMLElement>('[data-stage-media]');
+    const stageNotesWrap = root.querySelector<HTMLElement>('[data-stage-notes-wrap]');
+    const stageNotes = root.querySelector<HTMLElement>('[data-stage-notes]');
+    const stageResources = root.querySelector<HTMLElement>('[data-stage-resources]');
+    const toggleDoneBtn = root.querySelector<HTMLButtonElement>('[data-stage-toggle-done]');
+    const doneLabel = root.querySelector<HTMLElement>('[data-stage-done-label]');
+
+    const trackBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-select-lesson]')];
+    const trackChecks = [...root.querySelectorAll<HTMLElement>('[data-track-check]')];
+
+    let completed = new Set<number>();
+    let activeLessonNum: number | null = null;
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          completed = new Set(arr.filter((n): n is number => typeof n === 'number' && lessonMap.has(n)));
+        }
+      } catch {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...completed]));
+      } catch {}
+    }
+
+    function nextPendingLesson(): EnrichedLesson | undefined {
+      return available.find((l) => !completed.has(l.number)) ?? available[0];
+    }
+
+    function syncProgressUI() {
+      const total = available.length;
+      const done = completed.size;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      if (progressLabel) {
+        progressLabel.textContent = `${done} de ${total} ${total === 1 ? 'clase vista' : 'clases vistas'}`;
+      }
+      if (progressPct) progressPct.textContent = `${pct}%`;
+      if (progressFill) progressFill.style.width = `${pct}%`;
+
+      for (const chk of trackChecks) {
+        const num = Number(chk.dataset.trackCheck);
+        chk.hidden = !completed.has(num);
+      }
+
+      if (startLabel) {
+        const next = nextPendingLesson();
+        if (next) {
+          if (done === 0) startLabel.textContent = `Empezar clase ${next.numLabel}`;
+          else if (done < total) startLabel.textContent = `Continuar clase ${next.numLabel}`;
+          else startLabel.textContent = `Repasar clase ${available[0].numLabel}`;
+        }
+      }
+
+      if (activeLessonNum !== null && toggleDoneBtn && doneLabel) {
+        const isDone = completed.has(activeLessonNum);
+        toggleDoneBtn.setAttribute('aria-pressed', String(isDone));
+        doneLabel.textContent = isDone ? 'Vista ✓' : 'Marcar como vista';
+      }
+    }
+
+    function openLesson(num: number, scrollIntoView = false) {
+      const lesson = lessonMap.get(num);
+      if (!lesson || !stage) return;
+      activeLessonNum = num;
+      stage.hidden = false;
+
+      if (stageNum) stageNum.textContent = `CLASE ${lesson.numLabel}`;
+      if (stageDur) stageDur.textContent = lesson.duration ?? '';
+      if (stageTitle) stageTitle.textContent = lesson.title;
+      if (stageSummary) {
+        stageSummary.textContent = lesson.summary ?? '';
+        stageSummary.hidden = !lesson.summary;
+      }
+
+      if (stageMedia) {
+        stageMedia.replaceChildren();
+        if (lesson.youtubeId) {
+          const box = document.createElement('div');
+          box.className = 'course-video-box';
+          const img = document.createElement('img');
+          img.src = `https://i.ytimg.com/vi/${lesson.youtubeId}/hqdefault.jpg`;
+          img.alt = lesson.title;
+          img.loading = 'lazy';
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'course-video-play';
+          play.textContent = '▶ Reproducir clase';
+          play.addEventListener('click', () => {
+            const ifr = document.createElement('iframe');
+            ifr.src = `https://www.youtube-nocookie.com/embed/${lesson.youtubeId}?autoplay=1`;
+            ifr.title = lesson.title;
+            ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+            ifr.allowFullscreen = true;
+            box.replaceChildren(ifr);
+          });
+          box.append(img, play);
+          stageMedia.appendChild(box);
+        } else if (lesson.videoUrl) {
+          const ph = document.createElement('div');
+          ph.className = 'video-placeholder';
+          const p = document.createElement('span');
+          p.textContent = 'Video disponible en plataforma externa.';
+          const a = document.createElement('a');
+          a.className = 'btn btn-primary';
+          a.href = lesson.videoUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = 'Ver clase ↗';
+          ph.append(p, a);
+          stageMedia.appendChild(ph);
+        } else {
+          const ph = document.createElement('div');
+          ph.className = 'video-placeholder';
+          ph.textContent = 'Video en preparación para esta clase. Ya puedes revisar las notas y el recurso asociado.';
+          stageMedia.appendChild(ph);
+        }
+      }
+
+      if (stageNotesWrap && stageNotes) {
+        stageNotes.replaceChildren();
+        if (lesson.notes.length > 0) {
+          for (const note of lesson.notes) {
+            const li = document.createElement('li');
+            li.textContent = note;
+            stageNotes.appendChild(li);
+          }
+          stageNotesWrap.hidden = false;
+        } else {
+          stageNotesWrap.hidden = true;
+        }
+      }
+
+      if (stageResources) {
+        stageResources.replaceChildren();
+        if (lesson.downloadUrl) {
+          const a = document.createElement('a');
+          a.className = 'btn btn-primary';
+          a.href = lesson.downloadUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = lesson.downloadLabel || 'Descargar recurso ↗';
+          stageResources.appendChild(a);
+        }
+        if (lesson.relatedDeckHref && lesson.relatedDeckTitle) {
+          const a = document.createElement('a');
+          a.className = 'btn btn-ghost';
+          a.href = lesson.relatedDeckHref;
+          a.textContent = `Recurso relacionado: ${lesson.relatedDeckTitle}${lesson.relatedDeckPrice ? ` (${lesson.relatedDeckPrice})` : ''} →`;
+          stageResources.appendChild(a);
+        }
+        stageResources.hidden = stageResources.children.length === 0;
+      }
+
+      for (const btn of trackBtns) {
+        const isAct = Number(btn.dataset.selectLesson) === num;
+        btn.classList.toggle('is-active', isAct);
+        btn.setAttribute('aria-pressed', String(isAct));
+      }
+
+      syncProgressUI();
+      if (scrollIntoView) {
+        stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    loadProgress();
+    syncProgressUI();
+
+    startBtn?.addEventListener('click', () => {
+      const target = nextPendingLesson();
+      if (target) openLesson(target.number, true);
+    });
+
+    for (const btn of trackBtns) {
+      btn.addEventListener('click', () => {
+        const num = Number(btn.dataset.selectLesson);
+        if (num) openLesson(num, true);
+      });
+    }
+
+    toggleDoneBtn?.addEventListener('click', () => {
+      if (activeLessonNum === null) return;
+      if (completed.has(activeLessonNum)) completed.delete(activeLessonNum);
+      else completed.add(activeLessonNum);
+      saveProgress();
+      syncProgressUI();
+    });
+  }
+</script>
