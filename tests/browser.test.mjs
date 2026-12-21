@@ -274,6 +274,20 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       const firstRowHeights = summaryStatsGrid.slice(0, 3).map((s) => s.cardHeight);
       const uniformFirstRow = Math.max(...firstRowHeights) - Math.min(...firstRowHeights) <= 1;
 
+      // 1b) Que el botón Ver video en Reels no se monte sobre el título de la carátula
+      const reelCards = visibleCards.filter((c) => c.dataset.kind === 'video' && c.classList.contains('title-on-cover'));
+      const reelOverlap = reelCards.map((c) => {
+        const titleRect = c.querySelector('.cover-title-big').getBoundingClientRect();
+        const btnRect = c.querySelector('.cover-video-btn').getBoundingClientRect();
+        return {
+          id: c.dataset.cardId,
+          titleBottom: Math.round(titleRect.bottom),
+          btnTop: Math.round(btnRect.top),
+          gap: Math.round(btnRect.top - titleRect.bottom),
+        };
+      });
+      const reelButtonsClearTitle = reelOverlap.every((r) => r.gap >= 4);
+
       // 2) Carátula del mazo "Pídeselo a la IA" con object-fit: contain
       const deckImg = document.querySelector('article.lab-card .card-cover img[src="/recursos/pideselo-a-la-ia.webp"]');
       const deckObjectFit = deckImg ? getComputedStyle(deckImg).objectFit : '';
@@ -358,6 +372,8 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         summaryAllClamped: summaryStatsGrid.every((s) => s.height <= s.maxAllowed && s.webkitLineClamp === String(s.lines) && s.overflow === 'hidden'),
         summaryMaxList,
         uniformFirstRow,
+        reelButtonsClearTitle,
+        reelOverlap,
         deckObjectFit,
         albumState,
         switchedState,
@@ -377,6 +393,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     );
     assert.ok(feedControls.summaryMaxList <= 0, 'El resumen en Tracklist no debe exceder 1 línea');
     assert.equal(feedControls.uniformFirstRow, true, 'Las 3 tarjetas de la fila deben mantener altura uniforme');
+    assert.equal(feedControls.reelButtonsClearTitle, true, 'El botón Ver video no debe montarse sobre el título en Reels: ' + JSON.stringify(feedControls.reelOverlap));
     assert.equal(feedControls.deckObjectFit, 'contain', 'La carátula de Pídeselo a la IA debe usar object-fit: contain');
     assert.equal(feedControls.albumState.modalOpen, false, 'El Play directo en tarjeta no debe abrir el modal');
     if (feedControls.hasSpeech) {
@@ -984,6 +1001,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         prevDisabled: root.querySelector('[data-track-prev]').disabled,
         nextDisabled: root.querySelector('[data-track-next]').disabled,
         doneHidden: root.querySelector('[data-stage-toggle-done]').hidden,
+        doneDisplay: getComputedStyle(root.querySelector('[data-stage-toggle-done]')).display,
         upcoming: Boolean(root.querySelector('[data-stage-media] .video-placeholder')),
       });
       root.querySelector('[data-track-next]').click();
@@ -1018,10 +1036,12 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(courseNav.afterNext.counter, 'Pista 02 / 04', 'El contador debe actualizarse a Pista 02 / 04');
     assert.equal(courseNav.afterNext.upcoming, true, 'La pista 02 próxima debe mostrarse como próximamente');
     assert.equal(courseNav.afterNext.doneHidden, true, 'Una pista próxima no debe permitir marcarse como vista');
+    assert.equal(courseNav.afterNext.doneDisplay, 'none', 'El botón Marcar como vista debe quedar oculto en pistas Próximamente');
     assert.equal(courseNav.afterNext.prevDisabled, false, '← Anterior debe habilitarse al salir de la pista 01');
     assert.equal(courseNav.afterNext.nextDisabled, false, 'Siguiente → debe seguir habilitado en la pista 02');
     assert.equal(courseNav.afterPrev.num, 'Pista 01', '← Anterior debe volver a la pista 01');
     assert.equal(courseNav.afterPrev.prevDisabled, true, '← Anterior debe deshabilitarse en la pista 01');
+    assert.notEqual(courseNav.afterPrev.doneDisplay, 'none', 'Al volver a una pista disponible debe reaparecer Marcar como vista');
     assert.equal(courseNav.afterKeyRight.num, 'Pista 02', 'La flecha → del teclado debe avanzar de pista');
     assert.equal(courseNav.afterKeyLeft.num, 'Pista 01', 'La flecha ← del teclado debe retroceder de pista');
     assert.equal(courseNav.afterChip3.num, 'Pista 03', 'La tira horizontal debe saltar directo a la pista 03');
@@ -1033,7 +1053,11 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       const doneBtn = root.querySelector('[data-stage-toggle-done]');
       doneBtn.click();
       const stored = JSON.parse(localStorage.getItem('edhatsu_course_progress:curso-google-ads') || '[]');
+      const chip1 = root.querySelector('[data-select-lesson="1"]');
+      const checkRect = chip1.querySelector('.track-check').getBoundingClientRect();
+      const chipTitleRect = chip1.querySelector('.track-chip-title').getBoundingClientRect();
       return {
+        trackCheckGap: Math.round(checkRect.left - chipTitleRect.right),
         stored,
         pct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
         label: root.querySelector('[data-course-progress-label]')?.textContent?.trim() || '',
@@ -1052,6 +1076,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(courseDone.pressed, 'true', 'El botón de completado debe quedar pulsado');
     assert.ok(!courseDone.doneBtnText.includes('✓'), 'El check debe ser solo el ícono, no texto duplicado');
     assert.equal(courseDone.checkVisible, true, 'La tira debe mostrar ✓ en la clase vista');
+    assert.ok(courseDone.trackCheckGap >= 2, `El check verde no debe tocar el título de la pista (separación=${courseDone.trackCheckGap}px)`);
     assert.match(courseDone.startLabel, /Repasar clase 01/);
 
     await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
