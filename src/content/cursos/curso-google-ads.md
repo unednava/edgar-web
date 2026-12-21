@@ -7,7 +7,7 @@ title: 'Curso de Google Ads desde cero'
 date: '2026-12-20'
 summary: 'Cómo estructurar, medir y optimizar campañas en Google Ads con presupuesto real, explicado clase por clase y sin recetas mágicas.'
 status: 'en-curso'
-tags: ['GoogleAds', 'Campañas', 'Curso']
+tags: ['GoogleAds', 'Campañas']
 featured: true
 draft: false
 
@@ -18,6 +18,7 @@ lessons:
     status: 'disponible'
     summary: 'Antes de encender tu primera campaña en Google Ads: los tipos de campaña, cómo funciona el presupuesto diario promedio (y su tope mensual), los cambios con IA en 2026 y por qué empezar con una sola campaña.'
     videoUrl: 'https://www.tiktok.com/@esedgarnavarro/video/7721264353961430292'
+    altVideoUrl: 'https://www.instagram.com/edhatsu/reel/DhKOnL2tQ9i/'
     notes:
       - 'Los 4 tipos principales: Búsqueda (anuncios de texto cuando alguien busca), Shopping (foto y precio de producto), Video/Demand Gen y Performance Max (reparte anuncios en todos los canales con ayuda de IA).'
       - 'El presupuesto diario es un promedio, no un tope fijo: Presupuesto mensual ÷ 30.4 = Promedio diario ($10/día equivale a $304/mes con 10 × 30.4; un día con más búsquedas puede gastar hasta el doble, pero no pasa del tope mensual).'
@@ -40,5 +41,3 @@ lessons:
 ---
 
 Este curso se publica clase por clase, sin calendario rígido, mostrando campañas y criterios reales que uso en cuentas activas.
-
-La **Clase 01** también está disponible en [Instagram Reels (@edhatsu)](https://www.instagram.com/edhatsu/reel/DhKOnL2tQ9i/).

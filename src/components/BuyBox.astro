@@ -21,8 +21,8 @@ const wa = whatsappLink(p);
     {
       // Sin ?wanted=true: gumroad.js añade ?overlay=true y abre el modal encima de la web.
     }
-    <a class="btn btn-primary" href={p.gumroad} rel="noopener">
-      {isPwyw ? 'Descargar ($0+)' : 'Descargar gratis'}
+    <a class="btn btn-primary" href={p.gumroad} target="_blank" rel="noopener noreferrer">
+      {isPwyw ? 'Descargar ($0+) ↗' : 'Descargar gratis ↗'}
     </a>
     {
       isPwyw && wa && (
@@ -35,8 +35,8 @@ const wa = whatsappLink(p);
   <p class="note">
     {
       isPwyw
-        ? 'Se abre aquí mismo en Gumroad: puedes escribir $0 para bajarlo gratis o aportar lo que quieras para apoyar el laboratorio.'
-        : 'La descarga se abre aquí mismo sin salir de la web: dejas tu correo y te llega al momento.'
+        ? 'Se abre en Gumroad en una pestaña nueva: puedes escribir $0 para bajarlo gratis o aportar lo que quieras para apoyar el laboratorio.'
+        : 'Se abre en Gumroad en una pestaña nueva: dejas tu correo y te llega al momento.'
     }
   </p>
 </div>
@@ -75,6 +75,12 @@ const wa = whatsappLink(p);
   }
   .actions .btn {
     flex: 1 1 180px;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
   }
   .actions :global(.logo-full) {
     display: none;

@@ -68,6 +68,7 @@ const courseLessonSchema = z.object({
   summary: z.string().optional(),
   youtubeId: z.string().optional(),
   videoUrl: z.string().optional(),
+  altVideoUrl: z.string().optional(), // enlace alternativo (ej. Instagram Reels)
   notes: z.array(z.string()).default([]),
   downloadUrl: z.string().optional(),
   downloadLabel: z.string().optional(),

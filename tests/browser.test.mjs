@@ -260,12 +260,14 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         const p = c.querySelector('.card-summary');
         const cs = getComputedStyle(p);
         const lh = parseFloat(cs.lineHeight);
+        const lines = c.classList.contains('title-on-cover') ? 3 : 2;
         return {
           display: cs.display,
           webkitLineClamp: cs.webkitLineClamp,
           overflow: cs.overflow,
           height: p.getBoundingClientRect().height,
-          maxAllowed: lh * 2 + 2,
+          maxAllowed: lh * lines + 2,
+          lines,
           cardHeight: Math.round(c.getBoundingClientRect().height),
         };
       });
@@ -353,7 +355,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         afterGrid,
         hasSpeech,
         summaryDisplays: [...new Set(summaryStatsGrid.map((s) => s.display))],
-        summaryAllClamped: summaryStatsGrid.every((s) => s.height <= s.maxAllowed && s.webkitLineClamp === '2' && s.overflow === 'hidden'),
+        summaryAllClamped: summaryStatsGrid.every((s) => s.height <= s.maxAllowed && s.webkitLineClamp === String(s.lines) && s.overflow === 'hidden'),
         summaryMaxList,
         uniformFirstRow,
         deckObjectFit,
@@ -371,7 +373,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(
       feedControls.summaryAllClamped,
       true,
-      `El resumen en Álbum no debe exceder 2 líneas exactas (displays: ${feedControls.summaryDisplays.join(', ')})`,
+      `El resumen en Álbum no debe exceder sus líneas (2 con portada, 3 sin portada) (displays: ${feedControls.summaryDisplays.join(', ')})`,
     );
     assert.ok(feedControls.summaryMaxList <= 0, 'El resumen en Tracklist no debe exceder 1 línea');
     assert.equal(feedControls.uniformFirstRow, true, 'Las 3 tarjetas de la fila deben mantener altura uniforme');
@@ -674,10 +676,14 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         const r2 = ref.getBoundingClientRect();
         return Math.abs((r1.top + r1.height / 2) - (r2.top + r2.height / 2));
       };
+      const listCardHeights = [...document.querySelectorAll('[data-catalog-card]')].map((c) =>
+        Math.round(c.getBoundingClientRect().height),
+      );
+      const listUniform = Math.max(...listCardHeights) - Math.min(...listCardHeights) <= 1;
       const substackRow = document.querySelector('.lab-card.kind-substack');
-      const mazoRow = document.querySelector('.lab-card.kind-mazo .price-pill')?.closest('.lab-card');
+      const mazoRow = document.querySelector('.lab-card.kind-mazo');
       const substackArrowDiff = centerDiff(substackRow, '.ext-arrow');
-      const mazoPriceDiff = centerDiff(mazoRow, '.price-pill');
+      const mazoPriceLabel = mazoRow.querySelector('.cover-label')?.textContent?.trim() || '';
       gridBtn.click();
 
       // 5) Vista rápida (Quick Peek) en fichas no-video (Experimentos, Mazos, Substack, Bitácora)
@@ -702,6 +708,7 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       await new Promise((r) => setTimeout(r, 30));
       const peekCopyLabel = document.getElementById('modal-copy-link-label')?.textContent || '';
       dialog.close();
+      await new Promise((r) => setTimeout(r, 40));
 
       return {
         dockSync,
@@ -716,7 +723,9 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
         flipLabelAfterList,
         viewToggleLabels,
         substackArrowDiff,
-        mazoPriceDiff,
+        mazoPriceLabel,
+        listUniform,
+        listCardHeights,
         quickPeekCoverage,
         videoHasNoQuickPeek,
         peekOpen,
@@ -751,7 +760,8 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.equal(partACheck.flipLabelAfterList, 'Ver 1 carta', 'Al volver a portada en Lista el botón debe restaurar Ver 1 carta');
     assert.deepEqual(partACheck.viewToggleLabels, ['Cuadrícula', 'Lista'], 'El selector de vista debe llamarse Cuadrícula / Lista');
     assert.ok(partACheck.substackArrowDiff <= 3, `El ícono ↗ en Tracklist debe alinearse al centro (diff=${partACheck.substackArrowDiff}px)`);
-    assert.ok(partACheck.mazoPriceDiff <= 3, `El badge $0+ en Tracklist debe alinearse al centro (diff=${partACheck.mazoPriceDiff}px)`);
+    assert.match(partACheck.mazoPriceLabel, /^Mazo · \$0\+$/, 'La etiqueta del mazo debe indicar Mazo · $0+ una sola vez');
+    assert.equal(partACheck.listUniform, true, 'En vista Lista todas las tarjetas deben mantener la misma altura: ' + JSON.stringify(partACheck.listCardHeights));
 
     assert.equal(partACheck.quickPeekCoverage, true, 'Experimentos, Mazos, Substack y Bitácora deben tener micro-botón Quick Peek');
     assert.equal(partACheck.videoHasNoQuickPeek, true, 'Los videos ya usan Ver video y no deben duplicar Quick Peek');
@@ -908,72 +918,128 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       await cdp.pressEscape();
     }
 
-    // 3c. Curso de Google Ads: portada, Empezar clase 01, notas, reproductor TikTok bajo clic,
-    //     Marcar como vista, progreso persistente en localStorage y sin iframes precargados
+    // 3c. Curso de Google Ads en formato horizontal tipo álbum / audiolibro
     await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
     const courseBefore = await cdp.eval(`(() => {
       const root = document.querySelector('[data-course-root]');
-      const startBtn = root.querySelector('[data-course-start]');
+      const stage = root.querySelector('[data-lesson-stage]');
+      const media = stage.querySelector('[data-stage-media]');
+      const links = [...media.querySelectorAll('.course-media-links a')].map((a) => ({
+        text: a.textContent.trim(),
+        href: a.getAttribute('href'),
+        target: a.getAttribute('target'),
+      }));
+      const strip = root.querySelector('[data-track-strip]');
       return {
         title: document.querySelector('h1')?.textContent?.trim() || '',
         startLabel: root.querySelector('[data-course-start-label]')?.textContent?.trim() || '',
-        stageHidden: root.querySelector('[data-lesson-stage]')?.hidden,
-        progressLabel: root.querySelector('[data-course-progress-label]')?.textContent?.trim() || '',
-        progressPct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
+        stageHidden: stage.hidden,
+        stageNum: root.querySelector('[data-stage-num]')?.textContent?.trim() || '',
+        stageTitle: root.querySelector('[data-stage-title]')?.textContent?.trim() || '',
+        notesVisible: !root.querySelector('[data-stage-notes-wrap]')?.hidden,
+        notesCount: root.querySelectorAll('[data-stage-notes] li').length,
         iframes: document.querySelectorAll('iframe').length,
+        externalBox: Boolean(media.querySelector('.course-external-box')),
+        links,
+        prevDisabled: root.querySelector('[data-track-prev]').disabled,
+        nextDisabled: root.querySelector('[data-track-next]').disabled,
+        counter: root.querySelector('[data-track-counter]')?.textContent?.trim() || '',
+        chips: root.querySelectorAll('[data-select-lesson]').length,
+        stripOverflow: getComputedStyle(strip).overflowX,
+        doneLabel: root.querySelector('[data-stage-done-label]')?.textContent?.trim() || '',
+        hasPlayerIframeSrc: document.documentElement.innerHTML.includes('tiktok.com/player/v1/'),
       };
     })()`);
     assert.match(courseBefore.title, /Curso de Google Ads desde cero/, 'Falta la portada del curso');
     assert.equal(courseBefore.startLabel, 'Empezar clase 01', 'El botón inicial debe decir Empezar clase 01');
-    assert.equal(courseBefore.stageHidden, true, 'El visor de clase debe iniciar oculto hasta pulsar Empezar');
-    assert.equal(courseBefore.progressPct, '0%', 'El progreso inicial debe ser 0%');
-    assert.equal(courseBefore.iframes, 0, 'La página del curso no debe precargar iframes');
+    assert.equal(courseBefore.stageHidden, false, 'La pista activa debe mostrarse directamente');
+    assert.equal(courseBefore.stageNum, 'Pista 01', 'La pista activa inicial debe ser la 01');
+    assert.match(courseBefore.stageTitle, /Cómo funciona Google Ads en 2026/, 'Debe mostrar el título de la pista 01');
+    assert.equal(courseBefore.notesVisible, true, 'Deben mostrarse las notas de la pista 01');
+    assert.ok(courseBefore.notesCount >= 4, 'La pista 01 debe incluir sus notas');
+    assert.equal(courseBefore.iframes, 0, 'No debe haber iframes ni reproductor roto');
+    assert.equal(courseBefore.externalBox, true, 'La pista 01 debe usar el bloque honesto de video externo');
+    assert.equal(courseBefore.hasPlayerIframeSrc, false, 'No debe usarse el player de TikTok que devuelve Video currently unavailable');
+    assert.deepEqual(
+      courseBefore.links.map((l) => l.text),
+      ['Abrir en TikTok ↗', 'Instagram Reels ↗'],
+      'Los botones de TikTok e Instagram Reels deben estar juntos dentro del bloque del reproductor',
+    );
+    assert.match(courseBefore.links[0].href, /tiktok\.com\/@esedgarnavarro\/video\/7721264353961430292/);
+    assert.match(courseBefore.links[1].href, /instagram\.com\/edhatsu\/reel\/DhKOnL2tQ9i/);
+    assert.ok(courseBefore.links.every((l) => l.target === '_blank'), 'Los enlaces externos deben abrir en pestaña nueva');
+    assert.equal(courseBefore.prevDisabled, true, '← Anterior debe iniciar deshabilitado en la pista 01');
+    assert.equal(courseBefore.nextDisabled, false, 'Siguiente → debe iniciar habilitado');
+    assert.equal(courseBefore.counter, 'Pista 01 / 04', 'El contador debe indicar Pista 01 / 04');
+    assert.equal(courseBefore.chips, 4, 'La tira horizontal debe tener las 4 pistas');
+    assert.equal(courseBefore.stripOverflow, 'auto', 'La tira de pistas debe ser horizontalmente deslizable');
+    assert.equal(courseBefore.doneLabel, 'Marcar como vista', 'La etiqueta inicial de completado debe ser Marcar como vista');
 
-    const courseOpen = await cdp.eval(`(() => {
-      document.querySelector('[data-course-start]').click();
+    const courseNav = await cdp.eval(`(() => {
       const root = document.querySelector('[data-course-root]');
-      const stage = root.querySelector('[data-lesson-stage]');
-      const media = stage.querySelector('[data-stage-media]');
-      return {
-        stageHidden: stage.hidden,
-        stageNum: stage.querySelector('[data-stage-num]')?.textContent?.trim() || '',
-        stageTitle: stage.querySelector('[data-stage-title]')?.textContent?.trim() || '',
-        notesVisible: !stage.querySelector('[data-stage-notes-wrap]')?.hidden,
-        notesCount: stage.querySelectorAll('[data-stage-notes] li').length,
-        hasPlayBtn: Boolean(media.querySelector('[data-embed-play="tiktok"]')),
-        playLabel: media.querySelector('[data-embed-play="tiktok"]')?.textContent?.trim() || '',
-        iframesBefore: document.querySelectorAll('iframe').length,
-      };
-    })()`);
-    assert.equal(courseOpen.stageHidden, false, 'Empezar clase 01 debe abrir el visor');
-    assert.equal(courseOpen.stageNum, 'CLASE 01', 'El visor debe abrir la Clase 01');
-    assert.match(courseOpen.stageTitle, /Cómo funciona Google Ads en 2026/, 'Debe mostrar el título de la Clase 01');
-    assert.equal(courseOpen.notesVisible, true, 'Deben mostrarse las notas de la Clase 01');
-    assert.ok(courseOpen.notesCount >= 4, 'La Clase 01 debe incluir sus notas/resumen');
-    assert.equal(courseOpen.hasPlayBtn, true, 'La Clase 01 debe ofrecer reproductor TikTok bajo clic');
-    assert.match(courseOpen.playLabel, /Reproducir aquí/);
-    assert.equal(courseOpen.iframesBefore, 0, 'No debe haber iframes antes de pulsar reproducir');
+      const read = () => ({
+        num: root.querySelector('[data-stage-num]')?.textContent?.trim() || '',
+        title: root.querySelector('[data-stage-title]')?.textContent?.trim() || '',
+        counter: root.querySelector('[data-track-counter]')?.textContent?.trim() || '',
+        prevDisabled: root.querySelector('[data-track-prev]').disabled,
+        nextDisabled: root.querySelector('[data-track-next]').disabled,
+        doneHidden: root.querySelector('[data-stage-toggle-done]').hidden,
+        upcoming: Boolean(root.querySelector('[data-stage-media] .video-placeholder')),
+      });
+      root.querySelector('[data-track-next]').click();
+      const afterNext = read();
+      root.querySelector('[data-track-prev]').click();
+      const afterPrev = read();
 
-    const courseEmbed = await cdp.eval(`(() => {
-      document.querySelector('[data-stage-media] [data-embed-play="tiktok"]').click();
-      const iframe = document.querySelector('[data-stage-media] iframe');
-      return {
-        iframes: document.querySelectorAll('iframe').length,
-        src: iframe?.getAttribute('src') || '',
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const afterKeyRight = read();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      const afterKeyLeft = read();
+
+      root.querySelector('[data-select-lesson="3"]').click();
+      const afterChip3 = read();
+
+      const stage = root.querySelector('[data-lesson-stage]');
+      const touchEvent = (type, x, y) => {
+        const ev = new Event(type, { bubbles: true });
+        Object.defineProperty(ev, 'changedTouches', { value: [{ clientX: x, clientY: y }] });
+        return ev;
       };
+      stage.dispatchEvent(touchEvent('touchstart', 100, 120));
+      stage.dispatchEvent(touchEvent('touchend', 320, 122));
+      const afterSwipePrev = read();
+
+      root.querySelector('[data-select-lesson="1"]').click();
+      const backToFirst = read();
+
+      return { afterNext, afterPrev, afterKeyRight, afterKeyLeft, afterChip3, afterSwipePrev, backToFirst };
     })()`);
-    assert.equal(courseEmbed.iframes, 1, 'Al pulsar Reproducir aquí debe cargarse 1 iframe');
-    assert.match(courseEmbed.src, /tiktok\.com\/player\/v1\/7721264353961430292/, 'El reproductor debe usar el ID de TikTok de la Clase 01');
+    assert.equal(courseNav.afterNext.num, 'Pista 02', 'Siguiente → debe pasar a la pista 02');
+    assert.equal(courseNav.afterNext.counter, 'Pista 02 / 04', 'El contador debe actualizarse a Pista 02 / 04');
+    assert.equal(courseNav.afterNext.upcoming, true, 'La pista 02 próxima debe mostrarse como próximamente');
+    assert.equal(courseNav.afterNext.doneHidden, true, 'Una pista próxima no debe permitir marcarse como vista');
+    assert.equal(courseNav.afterNext.prevDisabled, false, '← Anterior debe habilitarse al salir de la pista 01');
+    assert.equal(courseNav.afterNext.nextDisabled, false, 'Siguiente → debe seguir habilitado en la pista 02');
+    assert.equal(courseNav.afterPrev.num, 'Pista 01', '← Anterior debe volver a la pista 01');
+    assert.equal(courseNav.afterPrev.prevDisabled, true, '← Anterior debe deshabilitarse en la pista 01');
+    assert.equal(courseNav.afterKeyRight.num, 'Pista 02', 'La flecha → del teclado debe avanzar de pista');
+    assert.equal(courseNav.afterKeyLeft.num, 'Pista 01', 'La flecha ← del teclado debe retroceder de pista');
+    assert.equal(courseNav.afterChip3.num, 'Pista 03', 'La tira horizontal debe saltar directo a la pista 03');
+    assert.equal(courseNav.afterSwipePrev.num, 'Pista 02', 'Deslizar a la derecha en móvil debe volver a la pista anterior');
+    assert.equal(courseNav.backToFirst.num, 'Pista 01', 'La tira debe permitir volver a la pista 01');
 
     const courseDone = await cdp.eval(`(() => {
       const root = document.querySelector('[data-course-root]');
-      root.querySelector('[data-stage-toggle-done]').click();
+      const doneBtn = root.querySelector('[data-stage-toggle-done]');
+      doneBtn.click();
       const stored = JSON.parse(localStorage.getItem('edhatsu_course_progress:curso-google-ads') || '[]');
       return {
         stored,
         pct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
         label: root.querySelector('[data-course-progress-label]')?.textContent?.trim() || '',
         doneLabel: root.querySelector('[data-stage-done-label]')?.textContent?.trim() || '',
+        doneBtnText: doneBtn.textContent.replace(/\\s+/g, ' ').trim(),
+        pressed: doneBtn.getAttribute('aria-pressed'),
         checkVisible: !root.querySelector('[data-track-check="1"]')?.hidden,
         startLabel: root.querySelector('[data-course-start-label]')?.textContent?.trim() || '',
       };
@@ -981,8 +1047,11 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
     assert.deepEqual(courseDone.stored, [1], 'Marcar como vista debe guardar la clase en localStorage');
     assert.equal(courseDone.pct, '100%', 'La barra de progreso debe llegar a 100%');
     assert.match(courseDone.label, /1 de 1 clase vista/);
-    assert.match(courseDone.doneLabel, /Vista/);
-    assert.equal(courseDone.checkVisible, true, 'El tracklist debe mostrar ✓ en la clase vista');
+    assert.equal(courseDone.doneLabel, 'Vista', 'El botón de completado debe mostrar solo Vista');
+    assert.equal(courseDone.doneBtnText, 'Vista', 'El botón no debe duplicar el check (nada de ✓ Vista ✓)');
+    assert.equal(courseDone.pressed, 'true', 'El botón de completado debe quedar pulsado');
+    assert.ok(!courseDone.doneBtnText.includes('✓'), 'El check debe ser solo el ícono, no texto duplicado');
+    assert.equal(courseDone.checkVisible, true, 'La tira debe mostrar ✓ en la clase vista');
     assert.match(courseDone.startLabel, /Repasar clase 01/);
 
     await cdp.goto(`${baseUrl}/cursos/curso-google-ads/`);
@@ -991,13 +1060,71 @@ test('navegador real: modal de video, salto a mazo, foco en Esc y 0 scroll horiz
       return {
         pct: root.querySelector('[data-course-progress-pct]')?.textContent?.trim() || '',
         checkVisible: !root.querySelector('[data-track-check="1"]')?.hidden,
+        doneLabel: root.querySelector('[data-stage-done-label]')?.textContent?.trim() || '',
         iframes: document.querySelectorAll('iframe').length,
       };
     })()`);
     assert.equal(courseReload.pct, '100%', 'El progreso debe persistir al recargar');
     assert.equal(courseReload.checkVisible, true, 'La clase vista debe seguir marcada al recargar');
+    assert.equal(courseReload.doneLabel, 'Vista', 'Al recargar la pista vista debe mostrar solo Vista');
     assert.equal(courseReload.iframes, 0, 'Al recargar no debe haber iframes precargados');
     await cdp.eval("localStorage.removeItem('edhatsu_course_progress:curso-google-ads')");
+
+    // 3d. Recursos: portada visible de Antes de lanzar, Gratis único y flecha ↗ sin salto de línea
+    await cdp.goto(`${baseUrl}/recursos/`);
+    const recursosCheck = await cdp.eval(`(() => {
+      const card = [...document.querySelectorAll('article.product')].find((c) => c.textContent.includes('Antes de lanzar'));
+      const img = card?.querySelector('.cover img');
+      const priceText = card?.querySelector('.price')?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+      const coverBg = card ? getComputedStyle(card.querySelector('.cover')).backgroundColor : '';
+      return {
+        imgSrc: img?.getAttribute('src') || '',
+        imgComplete: Boolean(img?.complete),
+        naturalWidth: img?.naturalWidth || 0,
+        loading: img?.getAttribute('loading') || '',
+        coverBg,
+        priceText,
+        gratisCount: (priceText.match(/Gratis/gi) || []).length,
+      };
+    })()`);
+    assert.equal(recursosCheck.imgSrc, '/recursos/antes-de-lanzar.webp', 'La tarjeta de Antes de lanzar debe mostrar su portada');
+    assert.equal(recursosCheck.imgComplete, true, 'La portada de Antes de lanzar debe estar cargada');
+    assert.ok(recursosCheck.naturalWidth > 0, 'La portada de Antes de lanzar debe tener imagen visible');
+    assert.equal(recursosCheck.loading, 'eager', 'La portada de Antes de lanzar no debe quedar diferida');
+    assert.ok(!/255,\\s*243,\\s*184/.test(recursosCheck.coverBg), 'La portada no debe quedar con fondo amarillo sólido');
+    assert.equal(recursosCheck.priceText, 'Gratis', 'La tarjeta de Antes de lanzar debe decir solo Gratis');
+    assert.equal(recursosCheck.gratisCount, 1, 'Gratis no debe repetirse');
+
+    await cdp.goto(`${baseUrl}/recursos/campanas-en-claro/`);
+    const buyCheck = await cdp.eval(`(() => {
+      const actions = document.querySelector('.buy .actions');
+      const btnBol = [...actions.querySelectorAll('a')].find((a) => a.textContent.includes('Aportar en bolívares'));
+      const btnDl = [...actions.querySelectorAll('a')].find((a) => a.textContent.includes('Descargar'));
+      const cs = getComputedStyle(btnBol);
+      const rect = btnBol.getBoundingClientRect();
+      const note = document.querySelector('.buy .note')?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+      return {
+        bolText: btnBol.textContent.trim(),
+        whiteSpace: cs.whiteSpace,
+        display: cs.display,
+        height: Math.round(rect.height),
+        fontSize: parseFloat(cs.fontSize),
+        dlText: btnDl.textContent.replace(/\\s+/g, ' ').trim(),
+        dlTarget: btnDl.getAttribute('target'),
+        dlRel: btnDl.getAttribute('rel') || '',
+        note,
+        hasAquiMismo: note.includes('aquí mismo'),
+      };
+    })()`);
+    assert.match(buyCheck.bolText, /^Aportar en bolívares ↗$/, 'El botón de bolívares debe mantener la flecha ↗');
+    assert.equal(buyCheck.whiteSpace, 'nowrap', 'El botón Aportar en bolívares ↗ no debe permitir salto de línea');
+    assert.ok(buyCheck.display === 'inline-flex' || buyCheck.display === 'flex', 'El botón debe alinear el texto y la flecha en una sola línea');
+    assert.ok(buyCheck.height <= 54, `La flecha ↗ no debe saltar a una segunda línea (alto=${buyCheck.height}px, mínimo del botón 46px)`);
+    assert.match(buyCheck.dlText, /Descargar \(\$0\+\) ↗/, 'El botón de descarga debe indicar que abre fuera');
+    assert.equal(buyCheck.dlTarget, '_blank', 'Descargar ($0+) ↗ debe abrir Gumroad en pestaña nueva');
+    assert.match(buyCheck.dlRel, /noopener/, 'El enlace externo debe llevar rel=noopener');
+    assert.equal(buyCheck.hasAquiMismo, false, 'El aviso no debe prometer abrir el modal aquí mismo');
+    assert.match(buyCheck.note, /pestaña nueva/, 'El aviso debe explicar que se abre en una pestaña nueva');
 
     // 4. Vista móvil 375 px: 0 scroll horizontal en portada, con modal de video abierto, curso y /bio/
     await cdp.setViewport(375, 812, true);

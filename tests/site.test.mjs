@@ -315,7 +315,62 @@ test('Fase 2: dock flotante (audio + Chat del Lab), cartas volteables, prompt ed
 });
 
 
-test('Curso de Google Ads publicado con Clase 01, progreso y sin duplicar el Ep. 1 en Lab', () => {
+function extractCatalogCards(html) {
+  const parts = html.split('<article').slice(1);
+  return parts.map((chunk) => chunk.split('</article>')[0]);
+}
+
+test('Portada sin corte: todas las fichas publicadas visibles y sin "Ver archivo completo →"', () => {
+  const home = readHtml('index.html');
+  const search = JSON.parse(fs.readFileSync(path.join(distDir, 'search-index.json'), 'utf8'));
+  const cards = extractCatalogCards(home);
+
+  assert.ok(!home.includes('Ver archivo completo'), 'La portada no debe mostrar el enlace Ver archivo completo →');
+  assert.ok(!home.includes('archive-link'), 'No debe quedar el enlace de archivo junto al selector Cuadrícula / Lista');
+  assert.equal(cards.length, search.length, `La portada debe mostrar todas las fichas publicadas (${search.length})`);
+  assert.ok(cards.length >= 13, 'La portada debe mostrar todas las fichas publicadas sin cortar en 12');
+  assert.ok(!/\b12 de \d+/.test(home), 'El contador de la portada no debe cortar en 12 de N');
+  for (const card of cards) {
+    assert.ok(!/\shidden(\s|>|=)/.test(card.slice(0, card.indexOf('>') + 1)), 'Ninguna ficha publicada debe iniciar oculta en la portada');
+  }
+});
+
+test('Tarjetas con regla de cero repetición: una sola etiqueta, título protagonista y sin tags redundantes', () => {
+  const home = readHtml('index.html');
+  const cards = extractCatalogCards(home);
+
+  for (const card of cards) {
+    const labelMatches = card.match(/class="cover-label/g) || [];
+    assert.equal(labelMatches.length, 1, 'Cada tarjeta debe tener exactamente 1 etiqueta discreta arriba a la izquierda');
+    assert.ok(!card.includes('meta-top'), 'La tarjeta no debe repetir categoría/precio debajo de la carátula');
+    assert.ok(!card.includes('VIDEO VERTICAL'), 'No debe quedar la etiqueta repetida VIDEO VERTICAL');
+    assert.ok(!card.includes('Ver aquí · Reel'), 'No debe quedar la promesa repetida Ver aquí · Reel / TikTok');
+    assert.ok(!card.includes('REELS · TIKTOK'), 'No debe quedar REELS · TIKTOK duplicado');
+    assert.ok(!card.includes('>_ Bitácora'), 'No debe quedar >_ Bitácora duplicado');
+    assert.ok(!card.includes('#Notas'), 'No debe mostrarse el hashtag redundante #Notas en Bitácora');
+    assert.ok(!card.includes('#Curso'), 'No debe mostrarse el hashtag redundante #Curso en Cursos');
+  }
+
+  const titleCards = cards.filter((c) => c.includes('title-on-cover'));
+  assert.ok(titleCards.length >= 7, 'Bitácora, Reels sin foto, Experimentos y Substack deben llevar título en la carátula');
+  for (const card of titleCards) {
+    assert.match(card, /class="cover-title-big"[^>]*>[^<]+/, 'Las fichas sin portada propia deben mostrar el título grande en la carátula');
+  }
+  const bitacora = titleCards.find((c) => c.includes('kind-bitacora'));
+  assert.ok(bitacora && bitacora.includes('cover-title-big'), 'La Bitácora debe llevar el título en la carátula');
+  assert.ok(bitacora.includes('cover-label') && bitacora.includes('>Bitácora<'), 'La Bitácora debe tener solo la etiqueta Bitácora arriba');
+
+  const courseCard = cards.find((c) => c.includes('data-card-id="curso-curso-google-ads"'));
+  assert.ok(courseCard, 'Falta la tarjeta del curso en portada');
+  assert.ok(courseCard.includes('Curso · 1 clase'), 'La tarjeta Curso debe llevar la etiqueta Curso · 1 clase');
+  assert.ok(!courseCard.includes('Curso · 1 clase') || !courseCard.includes('#Curso'), 'La tarjeta Curso no debe repetir #Curso');
+
+  const mazoGratis = cards.find((c) => c.includes('data-card-id="mazo-antes-de-lanzar"'));
+  assert.ok(mazoGratis && mazoGratis.includes('Mazo · Gratis'), 'La tarjeta de mazo gratis debe decir Mazo · Gratis');
+  assert.ok(!mazoGratis.includes('Gratis gratis'), 'La tarjeta no debe repetir Gratis gratis');
+});
+
+test('Curso de Google Ads en formato horizontal, sin duplicar el Ep. 1 en Lab', () => {
   const home = readHtml('index.html');
   const lab = readHtml(path.join('lab', 'index.html'));
   const videos = readHtml(path.join('videos', 'index.html'));
@@ -336,13 +391,56 @@ test('Curso de Google Ads publicado con Clase 01, progreso y sin duplicar el Ep.
   assert.match(curso, /Curso de Google Ads desde cero/, 'Falta el título del curso');
   assert.match(curso, /data-course-start/, 'Falta el botón Empezar clase 01');
   assert.match(curso, /Empezar clase 01/, 'El botón inicial debe decir Empezar clase 01');
-  assert.match(curso, /data-lesson-stage/, 'Falta el visor de clase');
-  assert.match(curso, /data-stage-toggle-done/, 'Falta el botón Marcar como vista');
+  assert.match(curso, /data-lesson-stage/, 'Falta el escenario de la pista activa');
+  assert.match(curso, /data-stage-toggle-done/, 'Falta el botón de completado');
   assert.match(curso, /data-course-progress-fill/, 'Falta la barra de progreso');
-  const astroAssets = fs.readdirSync(path.join(distDir, '_astro')).filter((f) => f.endsWith('.js'));
-  const courseScript = astroAssets.some((f) => fs.readFileSync(path.join(distDir, '_astro', f), 'utf8').includes('edhatsu_course_progress'));
-  assert.ok(courseScript, 'El progreso debe guardarse en localStorage');
-  assert.match(curso, /7721264353961430292/, 'La Clase 01 debe conservar el ID de TikTok para el reproductor');
-  assert.match(curso, /NOTAS DE LA CLASE/, 'Faltan las notas de la clase');
+
+  // Formato horizontal tipo álbum / audiolibro
+  assert.match(curso, /data-track-prev[^>]*>← Anterior</, 'Falta el control ← Anterior');
+  assert.match(curso, /data-track-next[^>]*>Siguiente →</, 'Falta el control Siguiente →');
+  assert.match(curso, /data-track-counter[^>]*>Pista 01 \/ 04</, 'Falta el contador Pista 01 / 04');
+  assert.match(curso, /data-track-strip/, 'Falta la tira horizontal deslizable de pistas');
+  assert.equal((curso.match(/data-select-lesson="\d+"/g) || []).length, 4, 'La tira debe mostrar las 4 pistas (01 a 04)');
+  assert.ok(!curso.includes('pill-kind'), 'La cabecera compacta no debe repetir la etiqueta CURSO');
+  assert.ok(!curso.includes('EDHATSU LAB · CURSO'), 'La portada del curso no debe repetir CURSO en el arte');
+  assert.match(curso, /NOTAS DE LA PISTA/, 'Faltan las notas de la pista');
+  assert.ok(!curso.includes('Vista ✓'), 'El botón de completado no debe duplicar el check');
+
+  // Video Clase 01: bloque honesto sin iframe roto, con TikTok y Reels agrupados
   assert.ok(!curso.includes('<iframe'), 'La ficha del curso no debe precargar iframes');
+  assert.ok(!curso.includes('tiktok.com/player/v1/'), 'No debe usarse el reproductor de TikTok que devuelve Video currently unavailable');
+  assert.ok(curso.includes('https://www.tiktok.com/@esedgarnavarro/video/7721264353961430292'), 'Falta el enlace de TikTok de la Clase 01');
+  assert.ok(curso.includes('https://www.instagram.com/edhatsu/reel/DhKOnL2tQ9i/'), 'Falta el enlace de Instagram Reels de la Clase 01');
+  const scriptFiles = fs.readdirSync(path.join(distDir, '_astro')).filter((f) => f.endsWith('.js'));
+  const courseScripts = scriptFiles.map((f) => fs.readFileSync(path.join(distDir, '_astro', f), 'utf8'));
+  const courseJs = courseScripts.find((js) => js.includes('edhatsu_course_progress')) || '';
+  assert.ok(courseJs, 'El progreso debe guardarse en localStorage');
+  assert.ok(courseJs.includes('course-external-box'), 'La Clase 01 debe mostrar un bloque honesto de video externo');
+  assert.ok(courseJs.includes('Abrir en TikTok') || courseJs.includes('Abrir en '), 'El bloque debe incluir el botón para TikTok');
+  assert.ok(courseJs.includes('Instagram Reels ↗'), 'El bloque debe agrupar el botón de Instagram Reels junto a TikTok');
+  assert.ok(courseJs.includes('ArrowLeft') && courseJs.includes('ArrowRight'), 'La navegación debe responder a las flechas ← y →');
+  assert.ok(courseJs.includes('`Vista`') && courseJs.includes('Marcar como vista'), 'El botón de completado debe mostrar solo Vista sin doble check');
+  assert.ok(!courseJs.includes('Vista ✓'), 'El script no debe generar el doble check Vista ✓');
+});
+
+test('Recursos: portada de Antes de lanzar, Gratis único y textos honestos en Campañas en claro', () => {
+  const recursos = readHtml(path.join('recursos', 'index.html'));
+  const antes = readHtml(path.join('recursos', 'antes-de-lanzar', 'index.html'));
+  const campanas = readHtml(path.join('recursos', 'campanas-en-claro', 'index.html'));
+
+  assert.ok(recursos.includes('/recursos/antes-de-lanzar.webp'), 'La portada de Antes de lanzar debe estar referenciada en /recursos/');
+  assert.ok(/<img[^>]+src="\/recursos\/antes-de-lanzar\.webp"[^>]+loading="eager"/.test(recursos), 'La portada de Antes de lanzar no debe cargarse en diferido');
+  assert.ok(!recursos.includes('Gratis gratis'), 'La tarjeta de Antes de lanzar no debe decir Gratis gratis');
+  assert.ok(!/<span[^>]*class="currency"[^>]*>gratis</i.test(recursos), 'No debe imprimirse la palabra gratis junto a Gratis');
+
+  assert.ok(!campanas.includes('Se abre aquí mismo'), 'Campañas en claro no debe prometer abrir el modal aquí mismo');
+  assert.match(campanas, /Se abre en Gumroad en una pestaña nueva/, 'El aviso debe ser honesto sobre que abre en Gumroad en otra pestaña');
+  assert.match(campanas, /Descargar \(\$0\+\) ↗/, 'El botón de descarga debe indicar que abre fuera');
+  assert.match(campanas, /target="_blank"[^>]*rel="noopener noreferrer"[^>]*>\s*Descargar \(\$0\+\)/, 'La descarga de Gumroad debe abrir en pestaña nueva');
+  assert.ok(campanas.includes('Aportar en bolívares ↗'), 'Falta el botón Aportar en bolívares ↗');
+  // El CSS debe impedir que la flecha ↗ salte de línea.
+  const cssFiles = fs.readdirSync(path.join(distDir, '_astro')).filter((f) => f.endsWith('.css'));
+  const cssAll = cssFiles.map((f) => fs.readFileSync(path.join(distDir, '_astro', f), 'utf8')).join('\n');
+  assert.match(cssAll, /\.actions\[[^\]]*\]\s*\.btn\[[^\]]*\]\{[^}]*white-space:\s*nowrap/, 'Los botones de BuyBox deben usar white-space: nowrap');
+  assert.ok(!antes.includes('Gratis gratis'), 'La ficha Antes de lanzar no debe decir Gratis gratis');
 });

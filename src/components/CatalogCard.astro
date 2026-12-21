@@ -2,13 +2,7 @@
 // Tarjeta uniforme "Carátula 4:3 + Ficha" para Edhatsu Lab.
 // Todas las tarjetas mantienen la misma proporción y altura en vista Álbum
 // y se compactan en filas horizontales en vista Tracklist.
-import {
-  type CatalogItem,
-  statusLabels,
-  courseStatusLabels,
-  platformLabels,
-  formatShortDate,
-} from '../lib/catalog';
+import { type CatalogItem, courseStatusLabels, formatShortDate } from '../lib/catalog';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -18,25 +12,44 @@ interface Props {
 
 const { item, hiddenByDefault = false } = Astro.props;
 
-const statusClass =
-  item.status === 'funciono' ? 'stamp-ok' : item.status === 'fallo' ? 'stamp-fail' : 'stamp-wip';
+const shortStatus =
+  item.status === 'funciono' ? 'Funcionó' : item.status === 'fallo' ? 'Falló' : 'En curso';
 
-const coverBadge =
+const hasOwnCover = item.kind === 'curso' || item.kind === 'mazo' || Boolean(item.cover);
+const titleOnCover = !hasOwnCover;
+
+const basePlatform =
+  item.platform === 'youtube' ? 'Video' : item.platform === 'tiktok' ? 'TikTok' : 'Reel';
+const cleanDuration =
+  item.duration && !/reel|tiktok|video/i.test(item.duration) ? item.duration : '';
+
+const coverLabel =
   item.kind === 'curso'
-    ? item.availableLessonCount
-      ? `${item.availableLessonCount} ${item.availableLessonCount === 1 ? 'clase' : 'clases'}`
-      : courseStatusLabels[item.courseStatus ?? 'en-curso']
-    : item.kind === 'mazo' && item.totalCards
-      ? `${item.totalCards} cartas`
-      : item.kind === 'video' && item.duration
-        ? item.duration
-        : item.kind === 'experimento' && item.code
-          ? item.code
-          : item.kind === 'substack'
-            ? 'Ensayo'
-            : item.kind === 'bitacora'
-              ? item.category || 'Nota'
+    ? `Curso · ${
+        item.availableLessonCount
+          ? `${item.availableLessonCount} ${item.availableLessonCount === 1 ? 'clase' : 'clases'}`
+          : courseStatusLabels[item.courseStatus ?? 'en-curso']
+      }`
+    : item.kind === 'mazo'
+      ? `Mazo · ${item.priceLabel ?? 'Gratis'}`
+      : item.kind === 'video'
+        ? cleanDuration
+          ? `${basePlatform} · ${cleanDuration}`
+          : basePlatform
+        : item.kind === 'experimento'
+          ? `${item.code ?? 'EXP'} · ${shortStatus}`
+          : item.kind === 'bitacora'
+            ? 'Bitácora'
+            : item.kind === 'substack'
+              ? 'Substack'
               : '';
+
+const displayTags = item.tags.filter((t) => {
+  const low = t.toLowerCase();
+  if (item.kind === 'bitacora' && low === 'notas') return false;
+  if (item.kind === 'curso' && low === 'curso') return false;
+  return true;
+});
 
 const artIcon =
   item.kind === 'curso'
@@ -61,7 +74,7 @@ const expHoverMetric =
 ---
 
 <article
-  class:list={['lab-card', `kind-${item.kind}`, { 'has-cover': Boolean(item.cover), 'is-overflow': hiddenByDefault }]}
+  class:list={['lab-card', `kind-${item.kind}`, { 'has-cover': Boolean(item.cover), 'title-on-cover': titleOnCover, 'is-overflow': hiddenByDefault }]}
   data-catalog-card
   data-card-id={item.id}
   data-kind={item.kind}
@@ -89,21 +102,12 @@ const expHoverMetric =
           <div class="deck-flipper">
             <div class="deck-face deck-face-front">
               {item.cover ? (
-                <img src={item.cover} alt="" loading="lazy" decoding="async" />
+                <img src={item.cover} alt="" loading="eager" decoding="async" />
               ) : (
                 <div class="cover-art" aria-hidden="true">
                   <span class="art-wm">
                     <Icon name="layers" size={92} />
                   </span>
-                  <div class="art-content">
-                    <div class="art-top-row">
-                      <span class="art-code mono">{item.formatLabel ?? 'MAZO PDF'}</span>
-                    </div>
-                    <div class="art-metric">
-                      <span class="art-metric-k mono">CARTAS</span>
-                      <strong class="art-metric-v">{item.totalCards ? `${item.totalCards} cartas` : 'Mazo imprimible'}</strong>
-                    </div>
-                  </div>
                 </div>
               )}
             </div>
@@ -114,95 +118,21 @@ const expHoverMetric =
             </div>
           </div>
         ) : item.cover ? (
-          <img src={item.cover} alt="" loading="lazy" decoding="async" />
+          <img src={item.cover} alt="" loading="eager" decoding="async" />
+        ) : titleOnCover ? (
+          <div class="cover-art is-title-card">
+            <span class="art-wm" aria-hidden="true">
+              <Icon name={artIcon} size={92} />
+            </span>
+            <strong class="cover-title-big">{item.title}</strong>
+          </div>
         ) : (
           <div class="cover-art" aria-hidden="true">
             <span class="art-wm">
               <Icon name={artIcon} size={92} />
             </span>
-
-            {item.kind === 'curso' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">CURSO</span>
-                  <span class="stamp stamp-wip">{courseStatusLabels[item.courseStatus ?? 'en-curso']}</span>
-                </div>
-                <div class="art-metric">
-                  <span class="art-metric-k mono">TRACKLIST</span>
-                  <strong class="art-metric-v">
-                    {item.availableLessonCount
-                      ? `${item.availableLessonCount} ${item.availableLessonCount === 1 ? 'clase lista' : 'clases listas'}`
-                      : 'En preparación'}
-                  </strong>
-                </div>
-              </div>
-            )}
-
-            {item.kind === 'experimento' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">{item.code ?? 'EXP'}</span>
-                  {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
-                </div>
-                {item.cost && (
-                  <div class="art-metric">
-                    <span class="art-metric-k mono">COSTO</span>
-                    <strong class="art-metric-v">{item.cost}</strong>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {item.kind === 'video' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">
-                    {item.platform ? platformLabels[item.platform] : 'Video'}
-                    {item.altPlatform ? ` · ${platformLabels[item.altPlatform]}` : ''}
-                  </span>
-                </div>
-                <div class="art-metric">
-                  <span class="art-metric-k mono">VIDEO VERTICAL</span>
-                  <strong class="art-metric-v">
-                    {hasInlineVideo
-                      ? item.duration
-                        ? `Ver aquí · ${item.duration}`
-                        : 'Reproducir aquí'
-                      : item.duration
-                        ? `Abrir en ${item.platform ? platformLabels[item.platform] : 'la red'} · ${item.duration}`
-                        : `Abrir en ${item.platform ? platformLabels[item.platform] : 'la red'}`}
-                  </strong>
-                </div>
-              </div>
-            )}
-
-            {item.kind === 'bitacora' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">&gt; FUERA DE TURNO</span>
-                </div>
-                <div class="art-metric">
-                  <span class="art-metric-k mono">BITÁCORA</span>
-                  <strong class="art-metric-v">{item.category ? `#${item.category}` : 'Apuntes del Lab'}</strong>
-                </div>
-              </div>
-            )}
-
-            {item.kind === 'substack' && (
-              <div class="art-content">
-                <div class="art-top-row">
-                  <span class="art-code mono">SUBSTACK · ENSAYO</span>
-                </div>
-                <div class="art-metric">
-                  <span class="art-metric-k mono">LECTURA LARGA</span>
-                  <strong class="art-metric-v">Edhatsu en Substack ↗</strong>
-                </div>
-              </div>
-            )}
           </div>
         )}
-
-        {coverBadge && <span class="cover-badge mono">{coverBadge}</span>}
 
         {item.kind === 'experimento' && (
           <span class="exp-hover-metric mono" aria-hidden="true">{expHoverMetric}</span>
@@ -213,6 +143,8 @@ const expHoverMetric =
         </div>
       </div>
     </a>
+
+    {coverLabel && <span class="cover-label mono">{coverLabel}</span>}
 
     {item.kind === 'mazo' && (
       <button
@@ -247,90 +179,17 @@ const expHoverMetric =
     data-modal-id={item.kind === 'curso' ? undefined : item.id}
   >
     <div class="card-body">
-      <div class="meta-top">
-        {
-          item.kind === 'curso' && (
-            <>
-              <span class="kind-pill curso-pill mono">
-                <Icon name="book" size={12} />
-                Curso
-              </span>
-              <span class="stamp stamp-wip">{courseStatusLabels[item.courseStatus ?? 'en-curso']}</span>
-            </>
-          )
-        }
-
-        {
-          item.kind === 'experimento' && (
-            <>
-              <span class="kind-pill mono">
-                <Icon name="flask" size={12} />
-                {item.code ?? 'EXP'}
-              </span>
-              {item.status && <span class:list={['stamp', statusClass]}>{statusLabels[item.status]}</span>}
-            </>
-          )
-        }
-
-        {
-          item.kind === 'mazo' && (
-            <>
-              <span class="kind-pill mono">
-                <Icon name="layers" size={12} />
-                Mazo
-              </span>
-              {item.priceLabel && <span class="price-pill mono">{item.priceLabel}</span>}
-            </>
-          )
-        }
-
-        {
-          item.kind === 'video' && (
-            <>
-              <span class="kind-pill mono">
-                <Icon name="play" size={11} />
-                {item.platform ? platformLabels[item.platform] : 'Video'}
-              </span>
-              {item.hasDownload && <span class="file-pill mono">+ Archivo</span>}
-            </>
-          )
-        }
-
-        {
-          item.kind === 'substack' && (
-            <>
-              <span class="kind-pill substack-pill mono">
-                <Icon name="article" size={12} />
-                Substack
-              </span>
-              <span class="ext-arrow" aria-hidden="true">↗</span>
-            </>
-          )
-        }
-
-        {
-          item.kind === 'bitacora' && (
-            <>
-              <span class="log-pill mono">
-                <Icon name="terminal" size={12} />
-                Bitácora
-              </span>
-              {item.category && <span class="sub-meta mono">{item.category}</span>}
-            </>
-          )
-        }
-      </div>
-
       <div class="card-copy">
         <h3 class="card-title">{item.title}</h3>
         <p class="card-summary">{item.summary}</p>
+        {item.kind === 'substack' && <span class="ext-arrow" aria-hidden="true">↗</span>}
       </div>
     </div>
   </a>
 
   <div class="card-foot">
     <div class="tags">
-      {item.tags.slice(0, 2).map((t) => (
+      {displayTags.slice(0, 2).map((t) => (
         <button
           type="button"
           class="tag tag-btn"
@@ -633,6 +492,45 @@ const expHoverMetric =
   }
   :global([data-theme='dark']) .art-wm {
     opacity: 0.09;
+  }
+  .cover-art.is-title-card {
+    justify-content: flex-end;
+    padding: 46px 16px 14px;
+  }
+  .cover-title-big {
+    position: relative;
+    z-index: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: clamp(1.02rem, 1.85vw, 1.3rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .cover-label {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4;
+    max-width: calc(100% - 108px);
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(20, 20, 20, 0.82);
+    color: #f4f4f0;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :global([data-theme='dark']) .cover-label {
+    background: rgba(244, 244, 240, 0.9);
+    color: #141414;
   }
   .art-content {
     position: relative;
@@ -1002,7 +900,7 @@ const expHoverMetric =
     max-height: calc(1.3em * 2);
   }
   .card-summary {
-    margin-top: 6px;
+    margin-top: 2px;
     font-size: 0.875rem;
     line-height: 1.48;
     color: var(--ink-2);
@@ -1011,6 +909,16 @@ const expHoverMetric =
     -webkit-line-clamp: 2;
     overflow: hidden;
     max-height: calc(1.48em * 2);
+  }
+  .title-on-cover .card-summary {
+    -webkit-line-clamp: 3;
+    max-height: calc(1.48em * 3);
+  }
+  .title-on-cover .card-title {
+    display: none;
+  }
+  .ext-arrow {
+    display: none;
   }
 
   /* Pie de tarjeta fuera de <a>: hashtags en fila propia + fecha y micro-botones debajo */
@@ -1116,8 +1024,17 @@ const expHoverMetric =
     justify-content: center;
   }
   :global([data-view='list']) .art-content,
-  :global([data-view='list']) .cover-badge {
+  :global([data-view='list']) .cover-badge,
+  :global([data-view='list']) .cover-label,
+  :global([data-view='list']) .cover-title-big {
     display: none;
+  }
+  :global([data-view='list']) .title-on-cover .card-title {
+    display: block;
+  }
+  :global([data-view='list']) .title-on-cover .card-summary {
+    -webkit-line-clamp: 1;
+    max-height: 1.48em;
   }
   :global([data-view='list']) .art-wm {
     position: static;
@@ -1135,6 +1052,9 @@ const expHoverMetric =
   }
   :global([data-view='list']) .kind-substack .card-body {
     padding-right: 28px;
+  }
+  :global([data-view='list']) .kind-substack .ext-arrow {
+    display: inline-flex;
   }
   :global([data-view='list']) .price-pill,
   :global([data-view='list']) .ext-arrow {

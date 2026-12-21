@@ -9,7 +9,6 @@ interface Props {
   items: CatalogItem[];
   tags: string[];
   initialLimit?: number;
-  showArchiveLink?: boolean;
   defaultKind?: CatalogPillar | CatalogKind | 'todo';
   hideKindPills?: boolean;
   placeholder?: string;
@@ -19,7 +18,6 @@ const {
   items,
   tags,
   initialLimit,
-  showArchiveLink = false,
   defaultKind = 'todo',
   hideKindPills = false,
   placeholder = 'Buscar cursos, recursos, experimentos, videos o temas...',
@@ -143,13 +141,6 @@ const visibleCount = initialLimit ? Math.min(items.length, initialLimit) : items
           <span>Lista</span>
         </button>
       </div>
-      {
-        showArchiveLink && (
-          <a href="/lab/" class="archive-link mono">
-            Ver archivo completo →
-          </a>
-        )
-      }
     </div>
   </div>
 

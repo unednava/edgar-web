@@ -4,7 +4,6 @@ date: "2026-12-16"
 summary: "Después de probar varias aplicaciones de notas, volví a lo más simple: un archivo de texto y una regla clara para no acumular pendientes."
 category: "notas"
 tags:
-  - Notas
   - Orden
   - Proceso
 featured: true
