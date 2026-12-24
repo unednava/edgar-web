@@ -333,6 +333,13 @@ para redirigir enlaces viejos a `/`. No añadir enlaces a Mentorías en el menú
 - Edhatsu Lab v1 se está preparando en la rama `edhatsu-lab`; cuando Edgar apruebe el resultado, se
   integra a `main` y se verifica en vivo (incluida la redirección 301 de `/mentorias/`).
 
+## Almacenamiento de archivos (Cloudflare R2)
+
+- **Bucket:** `edhatsu-media` (región `ENAM`, clase `Standard`).
+- **URL pública temporal (`r2.dev`):** `https://pub-76053d042809494983db76db7178f6c9.r2.dev` (habilitada en `img-src` de `public/_headers`).
+- **Uso previsto:** descargas PDF de recursos e imágenes (con CORS de lectura `GET`/`HEAD` para `https://web.edgar14np.workers.dev` y `http://localhost:4321`).
+- **Nota:** cuando se active el dominio propio, reemplazar la URL temporal por el subdominio definitivo (por ejemplo `media.edhatsu.com`).
+
 ## Dominio propio (preparado, no activado)
 
 1. Comprar el dominio en Cloudflare Registrar (queda ya en la misma cuenta).
